@@ -1,10 +1,9 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link2, Loader2, Upload, X } from "lucide-react";
 
 import { uploadAsset } from "@/api/asset";
 import type { Capabilities, GenerationOp, RefKind } from "@/api/model/type";
-import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,9 +14,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { RatioIcon } from "@/components/ratio-icon";
 import { cn } from "@/lib/utils";
 import type { ParamAsset } from "@/types";
+import { ParamChoices } from "./param-choices";
 import { MediaPreview, VideoPoster } from "./media-preview";
 import { OfficialVoicePicker } from "./official-voice-picker";
 import {
@@ -72,147 +71,44 @@ const isRatioParam = (field: ParamEntry) =>
     (option) => RATIO_RE.test(String(option)) || /^auto$/i.test(String(option)),
   );
 
-/** 比例：带比例图形的网格按钮 */
-function RatioGrid({
-  field,
-  value,
-  disabled,
-  onChange,
-}: {
-  field: ParamEntry;
-  value: unknown;
-  disabled?: boolean;
-  onChange: (value: unknown) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={paramDisplayLabel(field)} className="grid grid-cols-4 gap-1">
-      {(field.options ?? []).map((option) => {
-        const active = String(option) === String(value);
-        return (
-          <button
-            key={String(option)}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            disabled={disabled}
-            className={cn(
-              "flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-              active
-                ? "border-foreground/60 bg-accent text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            onClick={() => onChange(option)}
-          >
-            <RatioIcon ratio={String(option)} />
-            {paramDisplayValue(field, option)}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** 等宽分段按钮，一眼看全；选项很多时退回下拉 */
-function SegmentedControl({
-  label,
-  options,
-  value,
-  disabled,
-  invalid,
-  onChange,
-}: {
-  label: string;
-  options: Array<{ value: string | number | boolean; text: string }>;
-  value: unknown;
-  disabled?: boolean;
-  invalid?: boolean;
-  onChange: (value: unknown) => void;
-}) {
-  const { t } = useTranslation("generation");
-  if (options.length > 6) {
-    return (
-      <OptionSelect
-        aria-label={label}
-        invalid={invalid}
-        size="sm"
-        className="text-xs"
-        disabled={disabled}
-        value={value === undefined ? "" : String(value)}
-        placeholder={t("parameterPanel.select")}
-        options={options.map((item) => ({ value: String(item.value), label: item.text }))}
-        onValueChange={(next) => {
-          const option = options.find((item) => String(item.value) === next);
-          onChange(option?.value);
-        }}
-      />
-    );
-  }
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className={cn(
-        "bg-muted flex gap-0.5 rounded-lg p-0.5",
-        invalid && "ring-destructive/40 ring-1",
-      )}
-    >
-      {options.map((option) => {
-        const active = String(option.value) === String(value);
-        return (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            disabled={disabled}
-            className={cn(
-              "min-w-0 flex-1 truncate rounded-md px-2 py-1 text-xs transition-colors disabled:opacity-50",
-              active
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            onClick={() => onChange(option.value)}
-          >
-            {option.text}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** 数字参数（如时长）：滑块 + 数字输入框 + 单位，滑块下标注最短 / 最长 */
 function NumberControl({
   field,
   value,
   disabled,
-  invalid,
+  errorId,
   onChange,
 }: {
   field: ParamEntry;
   value: unknown;
   disabled?: boolean;
-  invalid?: boolean;
+  errorId?: string;
   onChange: (value: unknown) => void;
 }) {
   const { t } = useTranslation("generation");
+  /** 清空输入时先留出下一位数字的位置，失焦才在输入框里显示默认值。 */
+  const [editingEmpty, setEditingEmpty] = useState(false);
   const min = field.min ?? 0;
   const max = field.max ?? min;
   const n = typeof value === "number" ? value : Number(value);
   const current = Number.isFinite(n) ? n : min;
+  const sliderValue = Math.min(Math.max(current, min), max);
   const unit = field.unit === "秒" ? t("parameterPanel.secondUnit") : field.unit;
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <input
           type="range"
+          aria-invalid={!!errorId}
+          aria-describedby={errorId}
+          aria-valuetext={paramDisplayValue(field, sliderValue)}
           aria-label={paramDisplayLabel(field)}
           min={min}
           max={max}
           step={field.step ?? 1}
-          value={Math.min(Math.max(current, min), max)}
+          value={sliderValue}
           disabled={disabled}
-          className="nodrag accent-foreground h-1.5 min-w-0 flex-1 cursor-pointer disabled:opacity-50"
+          className="nodrag accent-foreground focus-visible:outline-node-ring h-8 min-w-0 flex-1 cursor-pointer rounded-lg focus-visible:outline-2 disabled:opacity-50"
           onChange={(event) => onChange(Number(event.target.value))}
         />
         <Input
@@ -222,12 +118,15 @@ function NumberControl({
           max={max}
           step={field.step ?? 1}
           disabled={disabled}
-          aria-invalid={invalid}
+          aria-invalid={!!errorId}
+          aria-describedby={errorId}
           aria-label={t("parameterPanel.numericValue", { label: paramDisplayLabel(field) })}
-          className="h-7 w-16 px-2 text-xs tabular-nums"
-          value={value === undefined || value === null ? "" : String(value)}
+          className="h-9 w-[4.75rem] rounded-xl px-2 text-center text-base tabular-nums sm:text-sm"
+          value={editingEmpty || value === undefined || value === null ? "" : String(value)}
+          onBlur={() => setEditingEmpty(false)}
           onChange={(event) => {
             const raw = event.target.value;
+            setEditingEmpty(raw === "");
             onChange(raw === "" ? undefined : Number(raw));
           }}
         />
@@ -258,7 +157,8 @@ export function ParamRow({
   const { t } = useTranslation("generation");
   const label = paramDisplayLabel(field);
   const value = effectiveValue(field, params, field.name);
-  const invalid = !!error;
+  const id = useId();
+  const errorId = error ? id : undefined;
   const set = (next: unknown) => onChange(field.name, next);
   let control;
   if (field.type === "number") {
@@ -267,45 +167,54 @@ export function ParamRow({
         field={field}
         value={value}
         disabled={disabled}
-        invalid={invalid}
+        errorId={errorId}
         onChange={set}
       />
     );
   } else if (field.type === "boolean") {
     control = (
-      <SegmentedControl
+      <ParamChoices
         label={label}
         options={[
           { value: true, text: t("parameterPanel.on") },
           { value: false, text: t("parameterPanel.off") },
         ]}
         value={value === true}
+        errorId={errorId}
         disabled={disabled}
         onChange={set}
       />
     );
-  } else if (isRatioParam(field)) {
-    control = <RatioGrid field={field} value={value} disabled={disabled} onChange={set} />;
   } else {
+    const ratios = isRatioParam(field);
     control = (
-      <SegmentedControl
+      <ParamChoices
         label={label}
         options={(field.options ?? []).map((option) => ({
           value: option,
           text: paramDisplayValue(field, option),
+          ratio: ratios ? String(option) : undefined,
         }))}
         value={value}
         disabled={disabled}
-        invalid={invalid}
+        errorId={errorId}
         onChange={set}
       />
     );
   }
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-muted-foreground text-xs">{label}</span>
+    <div
+      className="flex min-w-0 flex-col gap-1.5"
+      data-slot="generation-param"
+      data-param={field.name}
+    >
+      <span className="text-foreground/80 text-xs font-medium wrap-anywhere">{label}</span>
       {control}
-      {error && <p className="text-destructive text-xs">{error}</p>}
+      {error && (
+        <p id={errorId} role="alert" className="text-destructive text-xs wrap-anywhere">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -529,8 +438,10 @@ export function VideoParamPanel({
   return (
     <div
       className={cn(
-        "nowheel flex flex-col gap-2.5 overflow-y-auto px-1 py-0.5",
-        section === "refs" ? "max-h-56" : "max-h-72",
+        "nowheel flex min-w-0 flex-col gap-3.5 px-1 py-1",
+        section !== "params" && "overflow-y-auto overscroll-contain",
+        section === "refs" && "max-h-56",
+        section === "all" && "max-h-72",
       )}
     >
       {textOnly && (

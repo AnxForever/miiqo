@@ -59,7 +59,7 @@ export function CanvasHeader({
               !state.ended && hasCanvasCapability(session, "rename") ? commands.rename : undefined
             }
             status={editable ? state.saveStatus : undefined}
-            save={() => void commands.retrySync()}
+            save={commands.retrySync}
             openConflicts={openConflicts}
             syncing={syncing}
           />

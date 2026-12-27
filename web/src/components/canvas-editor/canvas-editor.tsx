@@ -706,11 +706,11 @@ const EditableCanvasEditor = memo(function EditableCanvasEditor({
       if (ok) rememberCanvasTitle(canvas.id, next);
       else {
         setLocalTitle(previous);
-        canvasNotice("error", "改名没保存上，请稍后再试", { id: "rename-failed" });
+        canvasNotice("error", t("identity.renameFailed"), { id: "rename-failed" });
       }
       return ok;
     },
-    [canvas.id, editable, graphAdapter.title, rename, title],
+    [canvas.id, editable, graphAdapter.title, rename, title, t],
   );
   useEffect(
     () => () => {
@@ -1548,7 +1548,7 @@ const EditableCanvasEditor = memo(function EditableCanvasEditor({
                                       if (recovery?.kind === "restored") {
                                         // 内容来自本地草稿，云端还没有：标脏让它排上传
                                         changed();
-                                        canvasNotice("info", "已恢复上次未同步的改动", {
+                                        canvasNotice("info", t("identity.savedDraft"), {
                                           id: "draft-restored",
                                         });
                                       }
@@ -1697,9 +1697,10 @@ const EditableCanvasEditor = memo(function EditableCanvasEditor({
                                   />
                                   <ConflictDialog
                                     open={conflict !== null || draftConflict !== null}
+                                    latest={conflict ?? canvas}
+                                    getDraft={() => draftConflict ?? getGraph()}
                                     onLoadLatest={() => {
                                       if (draftConflict) {
-                                        // 打开时的冲突：当前编辑器本来就是云端最新，丢掉草稿即可
                                         discardDraft();
                                         setDraftConflict(null);
                                         return;
@@ -1708,38 +1709,33 @@ const EditableCanvasEditor = memo(function EditableCanvasEditor({
                                       localSync?.dismissConflict();
                                       onConflict(conflict);
                                     }}
-                                    onSaveAsCopy={async () => {
-                                      if (!localSync || (!conflict && !draftConflict)) return;
-                                      const graph = draftConflict ?? getGraph();
-                                      if (!graph) return;
-                                      try {
-                                        const copy = await localSync.saveCopy(
-                                          `${title} 副本`,
-                                          graph,
-                                        );
-                                        const openPath = copyOpenPath
-                                          ? copyOpenPath(copy.id)
-                                          : `/canvas/${copy.id}`;
-                                        canvasNotice("success", `已另存为「${copy.title}」`, {
+                                    onSaveAsCopy={async (graph) => {
+                                      if (!localSync) throw new Error("Missing canvas storage");
+                                      // 给副本后缀预留空间，导入的画布名称可能已达到服务端 255 字上限。
+                                      const suffix = t("identity.copyTitle", { title: "" });
+                                      const name = Array.from(title)
+                                        .slice(0, 255 - Array.from(suffix).length)
+                                        .join("");
+                                      const copy = await localSync.saveCopy(
+                                        t("identity.copyTitle", { title: name }),
+                                        graph,
+                                      );
+                                      const openPath = copyOpenPath
+                                        ? copyOpenPath(copy.id)
+                                        : `/canvas/${copy.id}`;
+                                      canvasNotice(
+                                        "success",
+                                        t("identity.copySaved", { title: copy.title }),
+                                        {
                                           id: "save-as-copy",
                                           action: openPath
-                                            ? { label: "打开", onClick: () => navigate(openPath) }
+                                            ? {
+                                                label: t("identity.openCopy"),
+                                                onClick: () => navigate(openPath),
+                                              }
                                             : undefined,
-                                        });
-                                      } catch {
-                                        canvasNotice("error", "另存失败，请稍后重试", {
-                                          id: "save-as-failed",
-                                        });
-                                        return;
-                                      }
-                                      if (draftConflict) {
-                                        discardDraft();
-                                        setDraftConflict(null);
-                                        return;
-                                      }
-                                      if (!conflict) return;
-                                      localSync?.dismissConflict();
-                                      onConflict(conflict);
+                                        },
+                                      );
                                     }}
                                   />
 

@@ -1,23 +1,35 @@
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import type { AssetDto } from "@/api/asset/type";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
-  actOnFilingBatch,
-  exportFilingBatch,
-  getFilingBatch,
-  listFilingBatches,
-  type FilingBatch,
-  type FilingBatchAction,
-  type FilingBatchItem,
-  type FilingBatchPage,
-} from "@/api/virtual-human/filing-batch";
+  ArrowLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Loader2,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCw,
+  X,
+} from "lucide-react";
+import type { AssetDto } from "@/api/asset/type";
+import type { FilingBatch } from "@/api/virtual-human/filing-batch";
+import look from "@/assets/auth/look.webp";
+import monitor from "@/assets/auth/monitor.webp";
+import jump from "@/assets/auth/jump.webp";
+import { Logo } from "@/components/brand/logo";
+import { EmptyMark } from "@/components/home/empty-mark";
+import { Segmented } from "@/components/home/segmented";
 import { DialogSession } from "@/components/dialog-session";
 import { AssetCover } from "@/components/assets/asset-card";
 import { Button } from "@/components/ui/button";
 import { HumanDetailDialog } from "@/components/virtual-human/human-detail-dialog";
+import { filingPreviews } from "@/utils/virtual-human/virtual-human";
+import { useFilingRecords } from "@/hooks/use-filing-records";
 import type { useVirtualHumans } from "@/hooks/use-virtual-humans";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -25,11 +37,11 @@ import {
 } from "@/components/ui/sheet";
 import {
   filingBatchSummary,
-  filingItemLabel,
-  filingItemReason,
-  formatFilingDuration,
+  filingImages,
   type FilingBatchFilter,
 } from "@/utils/virtual-human/filing-batch";
+import { copyFilingText, filingTime, FilingResultRows } from "./filing-results";
+export { FilingResultRows };
 
 type FilingRecordsProps = {
   open: boolean;
@@ -42,12 +54,25 @@ type FilingRecordsProps = {
   onImageReplaced?: (previous: AssetDto, next: AssetDto) => void;
 };
 
-const filters: { id: FilingBatchFilter; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "running", label: "进行中" },
-  { id: "attention", label: "需处理" },
-  { id: "finished", label: "已完成" },
-];
+const filters = ["all", "running", "attention", "finished"] as const;
+const errors = {
+  list: "filing.loadError",
+  more: "filing.moreError",
+  detail: "filing.detailError",
+  sync: "filing.syncError",
+  action: "filing.operationError",
+  export: "filing.exportError",
+} as const;
+const barColors = {
+  activeCount: "bg-emerald-500",
+  failedCount: "bg-destructive",
+  uncertainCount: "bg-beam",
+  checkCount: "bg-beam",
+  pausedCount: "bg-muted-foreground/60",
+  runningCount: "bg-status-running motion-safe:animate-pulse",
+  skippedCount: "bg-muted-foreground/50",
+  removedCount: "bg-muted-foreground/40",
+};
 
 export function FilingRecords({
   open,
@@ -60,6 +85,10 @@ export function FilingRecords({
 }: FilingRecordsProps) {
   const [destination, setDestination] = useState<{ id: string; imageId?: string } | null>(null);
   const list = humans?.humans ?? [];
+  const previews = useMemo(
+    () => previewAssets ?? filingPreviews(humans?.humans ?? []),
+    [previewAssets, humans?.humans],
+  );
   const openHuman = humans
     ? (id: string, imageId?: string) => {
         setDestination({ id, imageId });
@@ -70,13 +99,16 @@ export function FilingRecords({
   return (
     <>
       <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-        <SheetContent className="w-full max-w-full sm:w-[33rem] sm:max-w-[33rem]">
+        <SheetContent
+          showCloseButton={false}
+          className="bg-chrome border-chrome-border gap-3 backdrop-blur-2xl data-[side=right]:w-full data-[side=right]:sm:max-w-[33rem] motion-reduce:transition-none"
+        >
           <DialogSession open={open}>
             <FilingRecordsBody
               seed={seed}
               onHuman={openHuman}
               open={open}
-              previewAssets={previewAssets}
+              previewAssets={previews}
             />
           </DialogSession>
         </SheetContent>
@@ -115,258 +147,236 @@ export function FilingRecordsBody({
   assetIds,
   embedded,
 }: Omit<FilingRecordsProps, "onClose"> & { assetIds?: ReadonlySet<string>; embedded?: boolean }) {
-  const [batch, setBatch] = useState(seed ?? null);
-  const [page, setPage] = useState<FilingBatchPage | null>(null);
-  const [filter, setFilter] = useState<FilingBatchFilter>("all");
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [refresh, setRefresh] = useState(0);
-  const id = batch?.id;
-  const summary = batch && filingBatchSummary(batch.items);
-  const visibleBatches = page?.items.filter(
-    (item) => !assetIds || item.items.some((row) => assetIds.has(row.asset_id)),
+  const { t } = useTranslation("editor");
+  const records = useFilingRecords(open, seed);
+  const { batch, page, filter, pending, failure } = records;
+  const busy = pending !== null;
+  const listing = useRef<HTMLDivElement>(null);
+  const [previous, setPrevious] = useState<string | null>(null);
+  const scroll = useRef(0);
+  const alert = failure && t(errors[failure.kind]);
+  const visible = page?.items.filter(
+    (row) =>
+      !assetIds ||
+      row.items.some(
+        (item) =>
+          assetIds.has(item.asset_id) ||
+          (item.current_asset_id && assetIds.has(item.current_asset_id)),
+      ),
   );
-  const running =
-    summary &&
-    (summary.running - summary.processingAwaitingRefresh > (batch.paused ? summary.queued : 0) ||
-      summary.uncertain + summary.processingAwaitingRefresh > summary.refresh);
-
-  useEffect(() => {
-    if (!open || !seed) return;
-    let active = true;
-    getFilingBatch(seed.id, true)
-      .then((next) => {
-        if (active) setBatch((current) => (current === seed ? next : current));
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [open, seed]);
-
-  useEffect(() => {
-    if (!open || id) return;
-    let active = true;
-    listFilingBatches(filter)
-      .then((next) => {
-        if (active) {
-          setPage(next);
-          setFailed(false);
-        }
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [open, id, refresh, filter]);
-
-  useEffect(() => {
-    if (!open || !id || !running || busy) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      if (document.hidden) {
-        if (active) setRefresh((value) => value + 1);
-        return;
-      }
-      getFilingBatch(id, true)
-        .then((next) => {
-          if (active) {
-            setBatch(next);
-            setFailed(false);
-          }
-        })
-        .catch(() => {
-          if (active) {
-            setFailed(true);
-            setRefresh((value) => value + 1);
-          }
-        });
-    }, 5000);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [open, id, running, busy, batch, refresh]);
-
-  const run = async (operation: () => Promise<void>) => {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await operation();
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  const batchId = batch?.id;
+  useLayoutEffect(() => {
+    if (!open) return;
+    if (batchId) {
+      if (previous) backButton.current?.focus({ preventScroll: true });
+      return;
     }
-  };
-  const openBatch = (id: string) => run(async () => setBatch(await getFilingBatch(id)));
-  const action = (value: FilingBatchAction) =>
-    id &&
-    run(async () => {
-      try {
-        setBatch(await actOnFilingBatch(id, value));
-      } catch (error) {
-        const current = await getFilingBatch(id, true).catch(() => null);
-        if (current) setBatch(current);
-        throw error;
-      }
-    });
-  const loadMore = () =>
-    run(async () => {
-      const next = await listFilingBatches(filter, page?.before);
-      setPage({ items: [...(page?.items ?? []), ...next.items], before: next.before });
-    });
+    if (!returning.current || !previous || !listing.current || !page) return;
+    returning.current = false;
+    listing.current.scrollTop = scroll.current;
+    const buttons = Array.from(
+      listing.current.querySelectorAll<HTMLButtonElement>("[data-batch-id]"),
+    );
+    const original = buttons.find((button) => button.dataset.batchId === previous);
+    const target =
+      original ??
+      buttons[0] ??
+      listing.current.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]');
+    target?.focus({ preventScroll: true });
+  }, [open, batchId, previous, page]);
 
   return (
     <>
       {!embedded && (
-        <SheetHeader>
-          <SheetTitle>备案记录</SheetTitle>
-          <SheetDescription>
-            {batch
-              ? `提交于 ${formatTime(batch.created_at)}`
-              : "查看已提交的批次和需要处理的图片。"}
-          </SheetDescription>
+        <SheetHeader className="flex-row items-center gap-3 border-b border-chrome-border">
+          {!batch && <Logo size={40} src={look} />}
+          <div className="min-w-0 flex-1">
+            <SheetTitle>{t("filing.title")}</SheetTitle>
+            <SheetDescription className="text-xs">
+              {batch
+                ? t("filing.submitted", { time: filingTime(batch.created_at) })
+                : t("filing.historyHint")}
+            </SheetDescription>
+          </div>
+          <SheetClose
+            data-slot="sheet-close"
+            aria-label={t("assetsUi.close")}
+            render={<Button size="icon" variant="ghost" className="rounded-full" />}
+          >
+            <X aria-hidden />
+          </SheetClose>
         </SheetHeader>
       )}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto px-4 pb-4">
-        {failed && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              if (id) void openBatch(id);
-              else {
-                setFailed(false);
-                setRefresh((value) => value + 1);
-              }
-            }}
+      <div
+        ref={listing}
+        key={batch?.id ?? "list"}
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-5 [scrollbar-width:thin] [&>*]:shrink-0"
+      >
+        {alert && failure.kind !== "more" && (
+          <div
+            className="bg-chrome-hover flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm"
+            role="alert"
           >
-            重新加载
-          </Button>
+            <span className="min-w-0 flex-1">{alert}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() =>
+                failure.kind === "export" && batch
+                  ? void records.download((text) =>
+                      downloadFailures(t("filing.exportName"), batch.id, text),
+                    )
+                  : void records.sync()
+              }
+            >
+              {t("filing.again")}
+            </Button>
+          </div>
         )}
-        {batch && summary ? (
+        {batch ? (
           <>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              <Button
+                ref={backButton}
+                size="sm"
+                variant="ghost"
+                className="mr-auto rounded-full"
+                disabled={busy}
+                onClick={() => {
+                  returning.current = true;
+                  records.back();
+                }}
+              >
+                <ArrowLeft aria-hidden />
+                {t("filing.back")}
+              </Button>
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => {
-                  setPage(null);
-                  setBatch(null);
-                }}
+                className="rounded-full"
+                onClick={() => void copyFilingText(batch.id)}
               >
-                返回记录
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => void copyFilingText(batch.id)}>
-                复制批次编号
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => void openBatch(batch.id)}
-              >
-                刷新进度
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={
-                  busy ||
-                  summary.failed +
-                    summary.uncertain +
-                    summary.skipped +
-                    summary.processingAwaitingRefresh ===
-                    0
-                }
-                onClick={() =>
-                  void run(async () =>
-                    downloadFailures(batch.id, await exportFilingBatch(batch.id)),
-                  )
-                }
-              >
-                导出失败清单
+                <Copy aria-hidden />
+                {t("filing.copy")}
               </Button>
             </div>
-            <p className="text-sm tabular-nums" aria-live="polite">
-              {summaryText(batch)}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {summary.retry > 0 && (
-                <Button size="sm" disabled={busy} onClick={() => void action("retry")}>
-                  重试 {summary.retry} 项
-                </Button>
-              )}
-              {summary.refresh > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void action("refresh")}
-                >
-                  再次查询 {summary.refresh} 项
-                </Button>
-              )}
-              {(batch.paused || summary.queued > 0) && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void action(batch.paused ? "resume" : "pause")}
-                >
-                  {batch.paused ? "继续提交" : "暂停待提交项"}
-                </Button>
-              )}
-            </div>
-            <FilingResultRows batch={batch} onHuman={onHuman} previewAssets={previewAssets} />
+            <BatchOverview batch={batch} records={records} />
+            <FilingResultRows
+              key={batch.id}
+              batch={batch}
+              onHuman={onHuman}
+              previewAssets={previewAssets}
+            />
           </>
         ) : (
           <>
-            <div className="flex flex-wrap gap-1" aria-label="按状态筛选">
-              {filters.map(({ id, label }) => (
-                <Button
-                  key={id}
-                  size="sm"
-                  variant={filter === id ? "secondary" : "ghost"}
-                  aria-pressed={filter === id}
-                  disabled={busy}
-                  onClick={() => {
-                    if (id === filter) return;
-                    setPage(null);
-                    setFailed(false);
-                    setFilter(id);
-                  }}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-            {!page && !failed && <p className="text-muted-foreground text-sm">正在加载记录…</p>}
-            {visibleBatches?.length === 0 && (
-              <p className="text-muted-foreground text-sm">没有符合条件的记录。</p>
+            <Segmented<FilingBatchFilter>
+              variant="track"
+              size="md"
+              label={t("filing.byStatus")}
+              value={filter}
+              onChange={records.select}
+              className="w-full [&_[role=tab]]:min-w-0 [&_[role=tab]]:flex-1 [&_[role=tab]]:px-1 [&_[role=tab]]:text-xs"
+              options={filters.map((key) => ({
+                value: key,
+                label: t(key === "attention" ? "filing.shortAttention" : `filing.${key}`),
+                ariaLabel: t(`filing.${key}`),
+              }))}
+            />
+            {!page && !failure && (
+              <div
+                className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-3"
+                role="status"
+              >
+                <Logo src={monitor} size={78} animated className="motion-reduce:animate-none" />
+                {t("filing.loading")}
+              </div>
             )}
-            <ul className="divide-y">
-              {visibleBatches?.map((row) => (
-                <li key={row.id}>
+            {visible?.length === 0 && !page?.before && !failure && (
+              <EmptyMark
+                className="flex-1"
+                title={t(filter === "all" ? "filing.noRecords" : "filing.empty")}
+                hint={
+                  filter !== "all" && (
+                    <Button
+                      variant="outline"
+                      className="rounded-full"
+                      onClick={() => records.select("all")}
+                    >
+                      {t("filing.clear")}
+                    </Button>
+                  )
+                }
+              />
+            )}
+            <ul className="grid gap-2">
+              {visible?.map((row) => (
+                <li key={row.id} className="min-w-0">
                   <button
-                    className="hover:bg-muted focus-visible:ring-ring w-full rounded p-2 text-left text-sm focus-visible:ring-2"
-                    onClick={() => void openBatch(row.id)}
+                    type="button"
+                    data-batch-id={row.id}
+                    aria-busy={pending === "detail" && previous === row.id}
                     disabled={busy}
+                    onClick={() => {
+                      returning.current = false;
+                      setPrevious(row.id);
+                      scroll.current = listing.current?.scrollTop ?? 0;
+                      void records.openBatch(row.id);
+                    }}
+                    className="hover:bg-chrome-hover focus-visible:ring-ring/60 ring-chrome-border group flex w-full items-center gap-3 rounded-2xl p-3 text-left ring-1 transition-colors outline-none focus-visible:ring-2 motion-reduce:transition-none"
                   >
-                    <span className="block">{formatTime(row.created_at)}</span>
-                    <span className="text-muted-foreground tabular-nums">{summaryText(row)}</span>
+                    <BatchCover batch={row} previewAssets={previewAssets} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{filingTime(row.created_at)}</p>
+                      {row.items.length > filingImages(row.items).size && (
+                        <p className="text-muted-foreground mt-1 text-xs">
+                          {t("filing.images", { count: filingImages(row.items).size })} ·{" "}
+                          {t("filing.entries", { count: row.items.length })}
+                        </p>
+                      )}
+                      <BatchSummary batch={row} />
+                    </div>
+                    <ChevronRight
+                      aria-hidden
+                      className="text-muted-foreground size-4 shrink-0 group-aria-busy:hidden"
+                    />
+                    <Loader2
+                      aria-hidden
+                      className="hidden size-4 shrink-0 motion-safe:animate-spin group-aria-busy:block"
+                    />
                   </button>
                 </li>
               ))}
             </ul>
-            {!!page?.before && (
-              <Button variant="outline" size="sm" disabled={busy} onClick={() => void loadMore()}>
-                加载更多
+            {failure?.kind === "more" && (
+              <div
+                role="alert"
+                className="bg-chrome-hover flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm"
+              >
+                {alert}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-full"
+                  disabled={busy}
+                  onClick={() => void records.sync()}
+                >
+                  {t("filing.again")}
+                </Button>
+              </div>
+            )}
+            {!!page?.before && failure?.kind !== "more" && (
+              <Button
+                variant="outline"
+                className="rounded-full"
+                disabled={busy}
+                onClick={() => void records.loadMore()}
+              >
+                {pending === "more" && <Spinner />}
+                {t("filing.next")}
               </Button>
             )}
           </>
@@ -376,200 +386,166 @@ export function FilingRecordsBody({
   );
 }
 
-export function FilingResultRows({
+function Spinner() {
+  return <Loader2 aria-hidden className="size-4 motion-safe:animate-spin" />;
+}
+
+function BatchCover({
   batch,
-  onHuman,
   previewAssets,
+}: Pick<FilingRecordsProps, "previewAssets"> & { batch: FilingBatch }) {
+  const cover = batch.items
+    .map((item) => previewAssets?.get(item.current_asset_id ?? item.asset_id))
+    .find(Boolean);
+  return (
+    <span
+      aria-hidden
+      className="bg-chrome-hover relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl"
+    >
+      {cover ? (
+        <AssetCover asset={cover} />
+      ) : (
+        <Logo
+          src={batch.items.every((item) => item.state === "active") ? jump : monitor}
+          size={42}
+        />
+      )}
+    </span>
+  );
+}
+
+function BatchSummary({ batch }: { batch: FilingBatch }) {
+  const { t } = useTranslation("editor");
+  const summary = filingBatchSummary(batch.items);
+  const paused = batch.items.filter((item) => item.state === "paused").length;
+  const counts = [
+    [summary.active, "activeCount"],
+    [summary.failed, "failedCount"],
+    [summary.uncertain, "uncertainCount"],
+    [summary.processingAwaitingRefresh, "checkCount"],
+    [paused, "pausedCount"],
+    [summary.running - paused - summary.processingAwaitingRefresh, "runningCount"],
+    [summary.skipped, "skippedCount"],
+    [summary.removed, "removedCount"],
+  ] as const;
+  return (
+    <div className="mt-1 space-y-1.5">
+      <p className="text-muted-foreground text-xs leading-relaxed tabular-nums">
+        {counts
+          .filter(([count]) => count > 0)
+          .map(([count, key]) => t(`filing.${key}`, { count }))
+          .join(" · ")}
+      </p>
+      <div aria-hidden className="bg-muted flex h-1 gap-px overflow-hidden rounded-full">
+        {counts.map(
+          ([count, key]) =>
+            count > 0 && <span key={key} style={{ flex: count }} className={barColors[key]} />,
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BatchOverview({
+  batch,
+  records,
 }: {
   batch: FilingBatch;
-  onHuman?: (id: string, replaceImageId?: string) => void;
-  /** 素材缩略图，可从当前角色形象或真人库取得。 */
-  previewAssets?: ReadonlyMap<string, AssetDto>;
+  records: ReturnType<typeof useFilingRecords>;
 }) {
-  const [only, setOnly] = useState<"all" | "attention" | "running">("all");
-  const rows = batch.items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => {
-      if (only === "all") return true;
-      const needsAttention =
-        item.can_refresh || ["failed", "skipped", "confirmation_pending"].includes(item.state);
-      if (only === "attention") return needsAttention;
-      return !needsAttention && !["removed", "active"].includes(item.state);
-    });
-  return (
-    <>
-      <div className="flex flex-wrap gap-1" aria-label="筛选图片">
-        {(
-          [
-            { id: "all", label: "全部图片" },
-            { id: "attention", label: "需处理" },
-            { id: "running", label: "处理中" },
-          ] as const
-        ).map(({ id, label }) => (
-          <Button
-            key={id}
-            size="sm"
-            variant={only === id ? "secondary" : "ghost"}
-            aria-pressed={only === id}
-            onClick={() => setOnly(id)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
-      {rows.length === 0 && <p className="text-muted-foreground text-sm">没有符合条件的图片。</p>}
-      <ul className="divide-y text-sm">
-        {rows.map(({ item, index }) => {
-          const asset = previewAssets?.get(item.current_asset_id ?? item.asset_id);
-          return (
-            <li key={`${item.asset_id}-${index}`} className="space-y-1.5 py-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                {asset && (
-                  <div
-                    aria-hidden="true"
-                    className="bg-muted relative size-10 shrink-0 overflow-hidden rounded"
-                  >
-                    <AssetCover asset={asset} />
-                  </div>
-                )}
-                <span className="font-medium">
-                  {item.name || item.asset_id}
-                  {item.channel ? ` · ${item.channel}` : ""}
-                  {item.current_asset_id && (
-                    <span className="text-muted-foreground text-xs">
-                      {" "}
-                      · 已换图（原素材 {item.asset_id}）
-                    </span>
-                  )}
-                </span>
-                <span className="ml-auto">
-                  {filingItemLabel(
-                    item.state === "failed" ? (item.phase ?? item.state) : item.state,
-                  )}
-                </span>
-              </div>
-              {(item.state !== "active" || !previewAssets) && <FilingResultDetail item={item} />}
-              {item.human_id && item.state !== "removed" && onHuman && (
-                <Button variant="ghost" size="sm" onClick={() => onHuman(item.human_id!)}>
-                  查看真人
-                </Button>
-              )}
-              {onHuman &&
-                item.human_id &&
-                item.image_id &&
-                item.state === "failed" &&
-                item.can_replace === true &&
-                !item.can_retry && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onHuman(item.human_id!, item.image_id)}
-                  >
-                    换图
-                  </Button>
-                )}
-            </li>
-          );
-        })}
-      </ul>
-    </>
-  );
-}
-
-function FilingResultDetail({ item }: { item: FilingBatchItem }) {
-  return (
-    <>
-      {item.reason && <p className="text-muted-foreground">{filingItemReason(item.reason)}</p>}
-      {item.diagnostic?.message && (
-        <p className="text-muted-foreground">{item.diagnostic.message}</p>
-      )}
-      {item.next_at && (
-        <p className="text-muted-foreground text-xs">
-          {item.state === "retrying" ? "下次重试" : "下次查询"} {formatTime(item.next_at)}
-        </p>
-      )}
-      {item.updated_at && (
-        <p className="text-muted-foreground text-xs tabular-nums">
-          更新于 {formatTime(item.updated_at)}
-          {item.elapsed_ms !== undefined && ` · 用时 ${formatFilingDuration(item.elapsed_ms)}`}
-        </p>
-      )}
-      {!!(item.events?.length || item.diagnostic?.reference_id) && (
-        <details className="text-muted-foreground text-xs">
-          <summary className="cursor-pointer">尝试记录和诊断</summary>
-          {item.diagnostic?.reference_id && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void copyFilingText(item.diagnostic!.reference_id!)}
-            >
-              复制诊断编号
-            </Button>
-          )}
-          <ul className="mt-1 space-y-1">
-            {item.events?.map((event, index) => (
-              <li key={`${event.created_at}-${index}`} className="break-all">
-                {formatTime(event.created_at)} · {event.action ?? filingItemLabel(event.phase)}
-                {event.duration_ms !== undefined
-                  ? ` · ${formatFilingDuration(event.duration_ms)}`
-                  : ""}
-                {event.http_status ? ` · HTTP ${event.http_status}` : ""}
-                {event.attempt > 0 ? ` · 第 ${event.attempt} 次` : ""}
-                {event.code ? ` · ${event.code}` : ""}
-                {event.request_id ? ` · ${event.request_id}` : ""}
-                {event.next_at && event.phase !== "sending"
-                  ? ` · 下次处理 ${formatTime(event.next_at)}`
-                  : ""}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </>
-  );
-}
-
-function summaryText(batch: FilingBatch) {
+  const { t } = useTranslation("editor");
+  const { pending, action } = records;
+  const busy = pending !== null;
   const summary = filingBatchSummary(batch.items);
-  const counts = [
-    [summary.active, "可用"],
-    [summary.running, "处理中"],
-    [summary.failed, "需处理"],
-    [summary.uncertain, "结果待确认"],
-    [summary.skipped, "已跳过"],
-    [summary.removed, "已移除"],
-  ] as const;
-  return [
-    `${batch.items.length} 项备案`,
-    ...counts.filter(([count]) => count > 0).map(([count, label]) => `${count} 项${label}`),
-  ].join(" · ");
+  const issues =
+    summary.failed + summary.uncertain + summary.processingAwaitingRefresh + summary.skipped;
+  const pause = batch.paused ? "resume" : "pause";
+  const total = filingImages(batch.items).size;
+  const waiting = summary.running > summary.processingAwaitingRefresh && !batch.paused;
+  const resolved = summary.active === batch.items.length && summary.active > 0;
+  return (
+    <div className="bg-chrome-hover space-y-3 rounded-2xl p-3">
+      <div className="flex items-center gap-3">
+        <Logo
+          size={52}
+          key={resolved ? "done" : waiting ? "waiting" : "idle"}
+          src={resolved ? jump : waiting ? monitor : look}
+          animated={busy}
+          className={
+            resolved && !busy
+              ? "motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:duration-200"
+              : "motion-reduce:animate-none"
+          }
+        />
+        <div className="min-w-0 flex-1" aria-live="polite" aria-atomic="true">
+          <p className="text-sm font-medium">
+            {t("filing.images", { count: total })} ·{" "}
+            {t("filing.entries", { count: batch.items.length })}
+          </p>
+          <BatchSummary batch={batch} />
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2 [&_button]:rounded-full max-sm:[&_button]:h-9">
+        {summary.retry > 0 && (
+          <Button size="sm" disabled={busy} onClick={() => void action("retry")}>
+            {pending === "retry" ? <Spinner /> : <RotateCw aria-hidden />}
+            {t("filing.retry", { count: summary.retry })}
+          </Button>
+        )}
+        {summary.refresh > 0 && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void action("refresh")}
+          >
+            {pending === "refresh" && <Spinner />}
+            {t("filing.refresh", { count: summary.refresh })}
+          </Button>
+        )}
+        {(batch.paused || summary.queued > 0) && (
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void action(pause)}>
+            {pending === pause ? (
+              <Spinner />
+            ) : batch.paused ? (
+              <Play aria-hidden />
+            ) : (
+              <Pause aria-hidden />
+            )}
+            {t(batch.paused ? "filing.resume" : "filing.pause")}
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void records.sync()}>
+          {pending === "sync" ? <Spinner /> : <RefreshCw aria-hidden />}
+          {t("filing.progress")}
+        </Button>
+        {issues > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() =>
+              void records.download((text) =>
+                downloadFailures(t("filing.exportName"), batch.id, text),
+              )
+            }
+          >
+            {pending === "export" ? <Spinner /> : <Download aria-hidden />}
+            {t("filing.export")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 }
 
-function formatTime(value: string) {
-  return new Date(value).toLocaleString(undefined, {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-async function copyFilingText(value: string) {
-  try {
-    await navigator.clipboard.writeText(value);
-    toast.success("已复制");
-  } catch {
-    toast.error("无法访问剪贴板");
-  }
-}
-
-function downloadFailures(id: string, text: string) {
+function downloadFailures(prefix: string, id: string, text: string) {
   const url = URL.createObjectURL(
     new Blob(["\uFEFF", text], { type: "text/tab-separated-values;charset=utf-8" }),
   );
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `备案失败-${id}.tsv`;
+  anchor.download = `${prefix}-${id}.tsv`;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

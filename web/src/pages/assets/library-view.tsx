@@ -18,6 +18,7 @@ import { AssetDeleteDialog } from "@/components/canvas-editor/character-voice-de
 import { AssetSearch } from "@/components/assets/asset-search";
 import { AssetsToolbar } from "@/components/assets/assets-toolbar";
 import { FolderCard } from "@/components/assets/folder-card";
+import { FolderLoadError } from "@/components/assets/folder-load-error";
 import { FolderNameDialog } from "@/components/assets/folder-name-dialog";
 import { FolderPickerDialog } from "@/components/assets/folder-picker-dialog";
 import { NewMenu } from "@/components/assets/new-menu";
@@ -145,7 +146,13 @@ export function LibraryView({
   /** 该位置正在上传的任务；搜索结果里不显示，它们不属于搜索结果 */
   const pendingUploads = searching ? [] : uploads.tasks.filter((task) => task.folderId === folder);
   /** 根目录要等文件夹卡片一起到，不然会先闪一下「还没有资产」 */
-  const foldersPending = folder === null && !searching && folders.loading;
+  const foldersPending =
+    folder === null &&
+    !searching &&
+    folders.loading &&
+    items.length === 0 &&
+    pendingUploads.length === 0;
+  const foldersFailed = folders.error && !searching;
   const showFolders = folder === null && !searching && folders.folders !== null;
   const folderList = showFolders ? (folders.folders ?? []) : [];
 
@@ -211,10 +218,13 @@ export function LibraryView({
     <div {...getRootProps()} className="relative min-h-[60vh] outline-none">
       <input {...getInputProps()} aria-label={t("assetsUi.uploadFiles")} />
 
-      <AssetsToolbar className="mt-6 mb-7">
+      <AssetsToolbar className="mt-6 mb-7 max-sm:mt-4 max-sm:mb-5 max-sm:gap-x-1.5">
         <nav
           aria-label={t("assetsUi.location")}
-          className="flex h-9 min-w-0 items-center gap-1 pr-2 pl-3 text-[15px]"
+          className={cn(
+            "flex h-9 min-w-0 items-center gap-1 pr-2 pl-3 text-[15px]",
+            folder || searching ? "max-sm:w-full" : "max-sm:sr-only",
+          )}
         >
           {folder || searching ? (
             <>
@@ -224,7 +234,7 @@ export function LibraryView({
                   setInput("");
                   onFolderChange(null);
                 }}
-                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-md px-1 transition-colors outline-none focus-visible:ring-3"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 shrink-0 rounded-md px-1 transition-colors outline-none focus-visible:ring-3"
               >
                 {t("assetsUi.library")}
               </button>
@@ -237,7 +247,7 @@ export function LibraryView({
             <h2 className="font-semibold">{t("assetsUi.library")}</h2>
           )}
         </nav>
-        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5 max-sm:w-full max-sm:[&_[data-slot=asset-search]]:flex-1">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-1.5 max-sm:contents max-sm:[&_[data-slot=asset-search]]:w-full max-sm:[&>button]:flex-1">
           <AssetSearch
             value={input}
             onChange={setInput}
@@ -263,7 +273,7 @@ export function LibraryView({
       </AssetsToolbar>
 
       {batchPicking ? (
-        <div className="bg-background/95 sticky top-0 z-20 mb-3 flex items-center gap-3 border-b py-2">
+        <div className="bg-background/95 sticky top-0 z-20 mb-3 flex flex-wrap items-center justify-between gap-2 border-b py-2">
           <span className="text-muted-foreground text-sm tabular-nums">
             {t("assetsUi.filingSelected", { count: selected.length, limit: FILING_BATCH_LIMIT })}
           </span>
@@ -283,6 +293,11 @@ export function LibraryView({
         )
       )}
 
+      {foldersFailed && (
+        <div className="mb-3">
+          <FolderLoadError retry={folders.reload} />
+        </div>
+      )}
       {state.status === "loading" || foldersPending ? (
         <AssetGridSkeleton />
       ) : state.status === "error" ? (
@@ -294,7 +309,7 @@ export function LibraryView({
             </Button>
           }
         />
-      ) : empty ? (
+      ) : empty && foldersFailed ? null : empty ? (
         searching ? (
           <EmptyMark
             title={t("assetsUi.noSearch", { query: q.trim() })}
@@ -488,6 +503,7 @@ export function LibraryView({
         confirmLabel={t("assetsUi.move")}
         initialFolderId={moving?.folderId ?? null}
         currentFolderId={moving?.folderId ?? null}
+        onFolderCreated={folders.reload}
         onConfirm={(folderId) => (moving ? move(moving, folderId) : Promise.resolve())}
       />
 

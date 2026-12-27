@@ -100,7 +100,18 @@ function visibleModels(kind: string): ModelInfo[] {
 }
 
 /** 挂载真实路由与表单，接口只返回本地数据。 */
-async function open(path: string, { register = false, verify = false, showOnLogin = false } = {}) {
+async function open(
+  path: string,
+  {
+    register = false,
+    verify = false,
+    emailLogin = false,
+    emailEntry = false,
+    authReady = Promise.resolve(),
+    googleClient = "",
+    showOnLogin = false,
+  } = {},
+) {
   isolateStore(useScene);
   isolateStore(useDialogStore);
   isolateStore(useTasksStore);
@@ -115,8 +126,16 @@ async function open(path: string, { register = false, verify = false, showOnLogi
     if (url === "/me")
       return { id: 1, username: "miiqo", role: "user", created_at: "2026-12-26T09:00:00Z" };
     if (url === "/credits") return { balance: 12, frozen: 6, available: 6 };
-    if (url === "/auth/config")
-      return { register_enabled: register, email_verify_required: verify };
+    if (url === "/auth/config") {
+      await authReady;
+      return {
+        register_enabled: register,
+        email_verify_required: verify,
+        email_login_enabled: emailLogin,
+        email_entry_enabled: emailEntry,
+        google_client_id: googleClient,
+      };
+    }
     if (url === "/showcase")
       return {
         settings: { show_on_login: showOnLogin, clip_seconds: 5 },
@@ -168,7 +187,8 @@ test("首页保留草稿，登录失败可重试，登录后直接进入创作�
   expect(field('[data-slot="guest-balance"]')?.textContent).toBe("0");
   expect(field('[data-slot="composer"] [role="status"]')?.textContent).toContain("可用 0");
   await dom.click(field(".mq-login"));
-  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("雨后海边");
+  expect(field('[data-slot="auth-draft"]')).toBeNull();
+  expect(field('[role="dialog"]')?.textContent).not.toContain("雨后海边");
   expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("登录并继续创作");
   await fillLogin();
   post.mockRejectedValueOnce(new ApiError("用户名或密码错误", 20003, 401));
@@ -357,7 +377,8 @@ test("从生成框注册后继续编辑原草稿，等待本人确认生成", as
   await dom.type(field("[data-miiqo-prompt]"), "海岸上的晚霞");
   await dom.click(field(".mq-login"));
   await dom.click(button("注册"));
-  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("海岸上的晚霞");
+  expect(field('[role="dialog"]')?.textContent).not.toContain("海岸上的晚霞");
+  expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("注册并继续创作");
   await dom.type(field("#reg-email"), "sky@example.com");
   await dom.type(field("#reg-password"), "example1");
   await dom.type(field("#reg-confirm"), "example1");
@@ -515,7 +536,15 @@ test("登录片场切换天色保留表单，密码输入、注册和找回分�
   await dom.act(() => document.querySelector<HTMLInputElement>("#password")?.focus());
   expect(actor()).toBe("sleep");
   await dom.click(stage?.querySelector('button[aria-label="显示密码"]'));
-  await dom.click(stage?.querySelector('button[aria-label="晚霞"]'));
+  const controls = stage?.querySelector(".mq-entry-controls");
+  expect(controls?.querySelectorAll("button").length).toBe(2);
+  expect(controls?.querySelector('[aria-label="语言"]')).toBeTruthy();
+  const scenes = controls?.querySelector('[aria-label="场景主题"]');
+  await dom.click(scenes);
+  const choices = [...document.querySelectorAll('[role="menuitemradio"]')];
+  expect(choices.map((option) => option.textContent)).toEqual(["跟随时间", "晨光", "晚霞", "星空"]);
+  await dom.click(choices[2]);
+  expect(scenes?.getAttribute("aria-expanded")).not.toBe("true");
   expect(stage?.getAttribute("data-scene")).toBe("sunset");
   expect(document.querySelector<HTMLInputElement>("#password")?.type).toBe("text");
   expect(document.querySelector<HTMLInputElement>("#username")?.value).toBe("miiqo");
@@ -531,7 +560,7 @@ test("登录片场切换天色保留表单，密码输入、注册和找回分�
   expect(post).not.toHaveBeenCalled();
 });
 
-test("仅有参考素材时显示数量，登录框关闭后可继续编辑", async () => {
+test("仅有参考素材时也可继续创作，登录框关闭后可继续编辑", async () => {
   await open("/");
   await dom.act(() =>
     useComposerStore
@@ -539,7 +568,8 @@ test("仅有参考素材时显示数量，登录框关闭后可继续编辑", as
       .addRef({ kind: "image", id: "local", name: "rain.png", status: "local" }),
   );
   await dom.click(field(".mq-login"));
-  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("1 份参考素材");
+  expect(field('[data-slot="auth-draft"]')).toBeNull();
+  expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("登录并继续创作");
   await dom.click(field('[data-slot="dialog-close"]'));
   expect(useComposerStore.getState().refs[0]?.id).toBe("local");
   expect(post).not.toHaveBeenCalled();
@@ -560,4 +590,305 @@ test("侧栏我的作品进入混排视图，最近画布分组仍直达个人�
   await dom.click(button("个人短剧"));
   expect(router.state.location.search).toBe("?scope=drama");
   expect(button("个人短剧")?.getAttribute("aria-selected")).toBe("true");
+});
+
+test("访客切换语言后菜单自动收起，当前提示词、模型和报价保留", async () => {
+  const { i18n, switchLocale } = await import("@/i18n");
+  const initial = i18n.language;
+  await open("/");
+  try {
+    await dom.type(field("[data-miiqo-prompt]"), "清晨驶入海岸的列车");
+    const model = () => field('[data-control="model"]')?.textContent;
+    const quote = () => field(".mq-cost")?.textContent;
+    const selected = model();
+    const price = quote();
+    const trigger = field('[aria-label="语言"]');
+    await dom.click(trigger);
+    const english = [...document.querySelectorAll('[role="menuitemradio"]')].find(
+      (el) => el.textContent === "English",
+    );
+    expect(english).toBeDefined();
+    await dom.click(english);
+    expect(i18n.language).toBe("en-US");
+    expect(trigger?.getAttribute("aria-expanded")).not.toBe("true");
+    expect(model()).toBe(selected);
+    expect(quote()).toBe(price);
+    expect((field("[data-miiqo-prompt]") as HTMLTextAreaElement).value).toBe("清晨驶入海岸的列车");
+  } finally {
+    await dom.act(async () => {
+      await switchLocale(initial === "en-US" ? "en-US" : "zh-CN", {
+        loggedIn: () => false,
+        saveToAccount: async () => {},
+      });
+    });
+  }
+});
+
+test("验证码登录沿用已有邮箱，倒计时随地址切换，输错后可重试并继续创作", async () => {
+  await open("/", { emailLogin: true });
+  await dom.type(field("[data-miiqo-prompt]"), "雨中电车");
+  await dom.click(field(".mq-login"));
+  await dom.type(field("#username"), "Sky@example.com");
+  await dom.click(button("邮箱验证码登录"));
+  expect(field("#login-email")).toHaveProperty("value", "Sky@example.com");
+  const director = field('[data-slot="auth-director"] img');
+  await dom.click(button("发送验证码"));
+  expect(field("#login-code")?.getAttribute("autocomplete")).toBe("one-time-code");
+  expect(post.mock.calls[0].slice(0, 2)).toEqual([
+    "/auth/login/code",
+    { email: "sky@example.com" },
+  ]);
+  expect(field(".mq-auth-send")).toHaveProperty("disabled", true);
+  expect(document.activeElement?.id).toBe("login-code");
+  expect(field('[data-slot="auth-director"] img') === director).toBe(true);
+  await dom.click(button("使用密码登录"));
+  await dom.click(button("邮箱验证码登录"));
+  expect(field(".mq-auth-send")).toHaveProperty("disabled", true);
+  expect(post).toHaveBeenCalledTimes(1);
+  await dom.type(field("#login-code"), "88888");
+  await dom.type(field("#login-email"), "another@example.com");
+  expect(field("#login-code")).toBeNull();
+  expect(button("发送验证码")).toHaveProperty("disabled", false);
+  await dom.type(field("#login-email"), "sky@example.com");
+  expect(field(".mq-auth-send")).toHaveProperty("disabled", true);
+  await dom.type(field("#login-code"), "12-34 56");
+  post.mockRejectedValueOnce(new ApiError("expired", 53003, 400));
+  await submit();
+  expect(field('[role="alert"]')?.textContent).toContain("验证码错误或已过期");
+  expect(getToken()).toBeNull();
+  await dom.type(field("#login-code"), "001278");
+  await submit();
+  expect(post.mock.calls.map(([path]) => path)).toEqual([
+    "/auth/login/code",
+    "/auth/login/email",
+    "/auth/login/email",
+  ]);
+  expect(post.mock.calls[2][1]).toEqual({ email: "sky@example.com", code: "001278" });
+  expect(getRole()).toBe("user");
+  expect(document.querySelector<HTMLTextAreaElement>("[data-miiqo-prompt]")?.value).toBe(
+    "雨中电车",
+  );
+});
+
+test("验证码登录按配置提供，发送失败后可以返回密码登录", async () => {
+  await open("/login", { emailLogin: true });
+  await dom.click(button("邮箱验证码登录"));
+  expect(button("发送验证码")).toHaveProperty("disabled", true);
+  await dom.type(field("#login-email"), "sky@example.com");
+  post.mockRejectedValueOnce(new ApiError("请稍后再试", 10003, 429));
+  await dom.click(button("发送验证码"));
+  expect(field('[role="alert"]')?.textContent).toContain("请稍后再试");
+  expect(button("发送验证码")).toHaveProperty("disabled", false);
+  await dom.click(button("使用密码登录"));
+  expect(field("#username")).toHaveProperty("value", "sky@example.com");
+  expect(field('[role="alert"]')).toBeNull();
+  expect(field("#login-code")).toBeNull();
+});
+
+test("旧服务只开放注册验证码时保留密码登录", async () => {
+  await open("/login", { register: true, verify: true });
+  expect(button("邮箱验证码登录")).toBeUndefined();
+  expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
+  await fillLogin();
+  await submit();
+  expect(post.mock.calls.map(([path]) => path)).toEqual(["/auth/login"]);
+});
+
+test("Google 按钮按后端配置渲染，验证返回时沿用当前受保护的目标页面", async () => {
+  const client = "test.apps.googleusercontent.com";
+  let init:
+    | { client_id: string; nonce: string; callback: (response: { credential: string }) => void }
+    | undefined;
+  const google = {
+    accounts: {
+      id: {
+        initialize: (options: NonNullable<typeof init>) => {
+          init = options;
+        },
+        renderButton: (el: HTMLElement) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = "使用 Google 登录";
+          b.onclick = () => init?.callback({ credential: "example-id-token" });
+          el.appendChild(b);
+        },
+      },
+    },
+  };
+  Object.defineProperty(window, "google", { configurable: true, value: google });
+  try {
+    await open("/login?next=%2Fcanvases", { googleClient: client });
+    expect(init?.client_id).toBe(client);
+    expect(init?.nonce).toHaveLength(36);
+    await dom.click(button("使用 Google 登录"));
+    expect(post.mock.calls[0].slice(0, 2)).toEqual([
+      "/auth/login/google",
+      { credential: "example-id-token", nonce: init?.nonce },
+    ]);
+    expect(router.state.location.pathname).toBe("/canvases");
+    expect(getRole()).toBe("user");
+  } finally {
+    Reflect.deleteProperty(window, "google");
+  }
+});
+
+test("Google 服务未加载时可用密码与验证码登录，离开弹窗后忽略过期的回调", async () => {
+  let late: ((r: { credential: string }) => void) | undefined;
+  Object.defineProperty(window, "google", {
+    configurable: true,
+    value: {
+      accounts: {
+        id: {
+          initialize: (args: { callback: typeof late }) => {
+            late = args.callback;
+          },
+          renderButton: () => {},
+        },
+      },
+    },
+  });
+  try {
+    await open("/login", { googleClient: "test.apps.googleusercontent.com", emailLogin: true });
+    expect(field("#username")).toBeTruthy();
+    expect(button("邮箱验证码登录")).toBeDefined();
+    expect(late).toBeFunction();
+    await dom.click(field('[data-slot="dialog-close"]'));
+    await dom.act(() => late?.({ credential: "ignored" }));
+    expect(post).not.toHaveBeenCalled();
+  } finally {
+    Reflect.deleteProperty(window, "google");
+  }
+});
+
+const entryOptions = { register: true, verify: true, emailLogin: true, emailEntry: true };
+const existingSession = () => ({
+  token: "existing",
+  role: "user",
+  expire_at: Math.floor(Date.now() / 1000) + 600,
+});
+
+test("统一入口只输入邮箱，六位码粘贴后老用户直接继续原来的创作", async () => {
+  await open("/", entryOptions);
+  await dom.type(field("[data-miiqo-prompt]"), "小兔的第一幕");
+  await dom.click(field(".mq-login"));
+  expect(field('[role="dialog"]')?.querySelectorAll("input:not([type=hidden])")).toHaveLength(1);
+  expect(field("[role=dialog] [role=tab]")).toBeNull();
+  expect(field("#entry-email")).toBeTruthy();
+  await dom.type(field("#entry-email"), "SKY@example.com");
+  await submit();
+  expect(post.mock.calls[0].slice(0, 2)).toEqual([
+    "/auth/email/code",
+    { email: "sky@example.com" },
+  ]);
+  expect(document.activeElement?.id).toBe("entry-code");
+  expect(field("#entry-code")?.getAttribute("autocomplete")).toBe("one-time-code");
+  post.mockResolvedValueOnce({ session: existingSession() });
+  await dom.type(field("#entry-code"), "０１ ２-345");
+  expect(post.mock.calls[1].slice(0, 2)).toEqual([
+    "/auth/email/verify",
+    { email: "sky@example.com", code: "012345" },
+  ]);
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(getToken()).toBe("existing");
+  expect(field("[data-miiqo-prompt]")).toHaveProperty("value", "小兔的第一幕");
+});
+
+test("新用户先确认邮箱再创建，设置密码前没有会话，创建后回到访问目标", async () => {
+  await open("/login?tab=register&next=%2Fcanvases", entryOptions);
+  expect(field("#reg-email")).toBeNull();
+  await dom.type(field("#entry-email"), "new@gmail.com");
+  await submit();
+  post.mockRejectedValueOnce(new ApiError("expired", 53003, 400));
+  await dom.type(field("#entry-code"), "100000");
+  expect(field("[role=alert]")?.textContent).toContain("验证码错误或已过期");
+  post.mockResolvedValueOnce({ registration_ticket: "one-time-ticket" });
+  await dom.type(field("#entry-code"), "012345");
+  expect(field("#entry-code")).toBeNull();
+  expect(getToken()).toBeNull();
+  expect(field("#entry-secret")?.getAttribute("autocomplete")).toBe("new-password");
+  expect(
+    field('[role="dialog"]')?.querySelectorAll('input[autocomplete="new-password"]'),
+  ).toHaveLength(1);
+  await dom.type(field("#entry-secret"), "short");
+  await submit();
+  expect(post).toHaveBeenCalledTimes(3);
+  expect(field('[role="alert"]')?.textContent).toContain("至少");
+  await dom.type(field("#entry-secret"), "tangerine-308");
+  await submit();
+  expect(post.mock.calls[3][0]).toBe("/auth/register");
+  expect(post.mock.calls[3][1]).toMatchObject({
+    registration_ticket: "one-time-ticket",
+    email: "new@gmail.com",
+  });
+  expect(post.mock.calls[3][1]).not.toHaveProperty("code");
+  expect(getRole()).toBe("user");
+  expect(router.state.location.pathname).toBe("/canvases");
+});
+
+test("改地址、返回密码和找回时保留邮箱，返回原邮箱能继续输入验证码", async () => {
+  await open("/login", entryOptions);
+  await dom.type(field("#entry-email"), "sky@example.com");
+  await submit();
+  await dom.type(field("#entry-code"), "123");
+  await dom.click(button("修改邮箱"));
+  expect(field("#entry-code")).toBeNull();
+  await dom.type(field("#entry-email"), "second@example.com");
+  await dom.click(button("使用密码登录"));
+  expect(field("#username")).toHaveProperty("value", "second@example.com");
+  await dom.click(button("忘记密码？"));
+  expect(field("#forgot-email")).toHaveProperty("value", "second@example.com");
+  const back = [...document.querySelectorAll("button")].find(
+    (el) => el.textContent?.trim() === "返回登录",
+  );
+  expect(back).toBeDefined();
+  await dom.click(back);
+  expect(button("用邮箱继续")).toBeDefined();
+  await dom.click(button("用邮箱继续"));
+  await dom.type(field("#entry-email"), "sky@example.com");
+  await submit();
+  expect(field("#entry-code")).toHaveProperty("value", "");
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(field(".mq-auth-send")).toHaveProperty("disabled", true);
+});
+
+test("直达注册页的新用户验证成功后只创建一次，无草稿时进入个人资料", async () => {
+  await open("/login?tab=register", entryOptions);
+  await dom.type(field("#entry-email"), "artist@gmail.com");
+  await submit();
+  post.mockResolvedValueOnce({ registration_ticket: "one-use" });
+  await dom.type(field("#entry-code"), "246810");
+  await dom.click(button("修改邮箱"));
+  await submit();
+  expect(!!field("#entry-secret")).toBe(true);
+  await dom.type(field("#entry-secret"), "sunset-2026");
+  const form = field("[role=dialog] form") as HTMLFormElement;
+  await dom.act(async () => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  expect(post.mock.calls.map(([path]) => path)).toEqual([
+    "/auth/email/code",
+    "/auth/email/verify",
+    "/auth/register",
+  ]);
+  expect(router.state.location.pathname + router.state.location.search).toBe(
+    "/profile?tab=profile",
+  );
+});
+
+test("入口配置返回前避免先弹密码框再丢掉用户已经输入的内容", async () => {
+  const gate = Promise.withResolvers<void>();
+  await open("/login", { ...entryOptions, authReady: gate.promise });
+  expect(!!field("#username")).toBe(false);
+  expect(!!field("#entry-email")).toBe(false);
+  await dom.act(async () => gate.resolve());
+  expect(!!field("#entry-email")).toBe(true);
+});
+test("入口配置失败时仍可使用用户名和密码", async () => {
+  const gate = Promise.withResolvers<void>();
+  await open("/login", { authReady: gate.promise });
+  await dom.act(async () => gate.reject(new Error("offline")));
+  await fillLogin();
+  await submit();
+  expect(getRole()).toBe("user");
 });

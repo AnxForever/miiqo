@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useVoiceLibrary } from "@/hooks/use-voice-library";
+import { voiceDisplayName } from "@/utils/assets/official-voices";
 import { Music2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { AssetDto } from "@/api/asset/type";
-import { listOfficialVoices } from "@/api/official-voice";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,42 +15,44 @@ import {
 
 /** 打开菜单时才拉一次官方音色；资产页和画布入口共用。 */
 export function useOfficialVoices() {
-  const [items, setItems] = useState<AssetDto[]>([]);
-  const [loaded, setLoaded] = useState(false);
-
-  const load = () => {
-    if (loaded) return;
-    listOfficialVoices()
-      .then((page) => setItems(page.items))
-      .catch(() => setItems([]))
-      .finally(() => setLoaded(true));
-  };
-
-  return { items, loaded, load };
+  const { items, status, load } = useVoiceLibrary(false);
+  return { items: items ?? [], loaded: status === "ready", load, failed: status === "error" };
 }
 
 /** 菜单里的内容：独立按钮和画布引用条的「+」子菜单共用同一套文案与列表。 */
 export function OfficialVoiceMenuContent({
   items,
   loaded,
+  failed,
+  load,
   onPick,
 }: {
   items: AssetDto[];
   loaded: boolean;
+  failed?: boolean;
+  load?: () => void;
   onPick: (asset: AssetDto) => void;
 }) {
-  const { t } = useTranslation("canvas");
+  const { t } = useTranslation(["canvas", "editor"]);
   return (
     <DropdownMenuGroup>
       <DropdownMenuLabel>{t("officialVoicePicker.library")}</DropdownMenuLabel>
-      {items.length === 0 && (
+      {failed && (
+        <DropdownMenuItem onClick={load} closeOnClick={false}>
+          {t(
+            items.length ? "editor:assetsUi.voiceRefreshFailed" : "editor:assetsUi.voiceLoadFailed",
+          )}{" "}
+          · {t("editor:assetsUi.retry")}
+        </DropdownMenuItem>
+      )}
+      {items.length === 0 && !failed && (
         <p className="text-muted-foreground px-1.5 py-2 text-xs">
           {loaded ? t("officialVoicePicker.empty") : t("officialVoicePicker.loading")}
         </p>
       )}
       {items.map((asset) => (
         <DropdownMenuItem key={asset.id} onClick={() => onPick(asset)}>
-          <span className="truncate">{asset.fileName ?? t("officialVoicePicker.voice")}</span>
+          <span className="truncate">{voiceDisplayName(asset)}</span>
         </DropdownMenuItem>
       ))}
     </DropdownMenuGroup>
@@ -69,13 +71,13 @@ export function OfficialVoicePicker({
   onPick: (asset: AssetDto) => void;
 }) {
   const { t } = useTranslation("canvas");
-  const { items, loaded, load } = useOfficialVoices();
+  const voices = useOfficialVoices();
 
   return (
     <DropdownMenu
       modal={false}
       onOpenChange={(open) => {
-        if (open) load();
+        if (open) voices.load();
       }}
     >
       <DropdownMenuTrigger
@@ -86,7 +88,7 @@ export function OfficialVoicePicker({
         {t("officialVoicePicker.library")}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60" align="start" sideOffset={6}>
-        <OfficialVoiceMenuContent items={items} loaded={loaded} onPick={onPick} />
+        <OfficialVoiceMenuContent {...voices} onPick={onPick} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

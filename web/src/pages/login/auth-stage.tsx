@@ -11,7 +11,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
 import { LanguageSwitcher } from "@/components/language-menu";
-import { SceneChoices } from "@/components/miiqo/scene-menu";
+import { SceneMenu } from "@/components/miiqo/scene-menu";
 import { useScene } from "@/components/miiqo/scene";
 import { drawHero, inks, poseAt, type Scene } from "@/components/miiqo/art";
 import { DialogClose, DialogTitle } from "@/components/ui/dialog";
@@ -90,7 +90,6 @@ function Director({ panel, mode }: { panel: RefObject<HTMLDivElement | null>; mo
   return (
     <div data-slot="auth-director" data-pose={active} className="mq-director" aria-hidden="true">
       <img
-        key={active}
         src={poses[active]}
         width={640}
         height={704}
@@ -125,10 +124,12 @@ function Wordmark({ scene }: { scene: Scene }) {
 export function AuthStage({
   mode,
   busy,
+  ownTitle,
   children,
 }: {
   mode: AuthMode;
   busy: boolean;
+  ownTitle?: boolean;
   children: ReactNode;
 }) {
   const scene = useScene((state) => state.scene);
@@ -149,8 +150,8 @@ export function AuthStage({
         <div className="mq-entry-top">
           <Wordmark scene={scene} />
           <div className="mq-entry-controls">
-            <LanguageSwitcher className="rounded-full max-md:[&_span]:hidden" />
-            <SceneChoices />
+            <LanguageSwitcher className="rounded-full [&_span]:hidden" />
+            <SceneMenu />
           </div>
         </div>
         <div className="mq-entry-body">
@@ -174,7 +175,7 @@ export function AuthStage({
             <DialogClose className="mq-entry-close" aria-label={t("idea.close")} disabled={busy}>
               <X aria-hidden size={20} />
             </DialogClose>
-            <DialogTitle className="mq-entry-title">{t(`card.${mode}`)}</DialogTitle>
+            {!ownTitle && <DialogTitle className="mq-entry-title">{t(`card.${mode}`)}</DialogTitle>}
             {children}
           </motion.div>
         </div>

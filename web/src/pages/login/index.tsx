@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { Clapperboard } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { getAuthConfig, login, type AuthConfig } from "@/api/auth";
+import { getAuthConfig, login, type AuthConfig, type LoginResponse } from "@/api/auth";
 import type { ShowcaseDto } from "@/api/showcase/type";
 import jump from "@/assets/auth/jump.webp";
 import { DialogSession } from "@/components/dialog-session";
@@ -79,7 +79,10 @@ export default function Login() {
       : "/";
   const tab = params.get("tab");
   const initialMode = tab === "register" || tab === "forgot" ? tab : "login";
-  const [config, setConfig] = useState<AuthConfig | null>(null);
+  const [config, setConfig] = useState<AuthConfig | null>();
+  const [entryPending, setEntryPending] = useState(false);
+  const [registrationTarget, setRegistrationTarget] = useState<string>();
+  const signingIn = useRef(false);
   const popup = useRef<HTMLDivElement>(null);
   const [cardOpen, setCardOpen] = useState(
     location.pathname !== "/" || initialMode !== "login" || params.has("next"),
@@ -99,20 +102,22 @@ export default function Login() {
       .then((value) => {
         if (active) setConfig(value);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setConfig(null);
+      });
     return () => {
       active = false;
     };
   }, []);
   const registerOpen = config?.register_enabled === true;
-  const registerClosedHint = tab === "register" && config !== null && !registerOpen;
+  const registerClosedHint = tab === "register" && !!config && !registerOpen;
   const activeMode = mode === "register" && !registerOpen ? "login" : mode;
   usePageTitle(
     cardOpen
       ? formatPageTitle(activeMode === "login" ? t("pageTitle") : t(`card.${activeMode}`))
       : homePageTitle("/"),
   );
-  if (getToken()) return <Navigate to={destination} replace />;
+  if (getToken()) return <Navigate to={registrationTarget ?? destination} replace />;
   const changeMode = (value: AuthMode) => {
     setMode(value);
     setLoginError("");
@@ -129,13 +134,15 @@ export default function Login() {
     });
   }
   const enter = () => navigate(destination, { replace: true });
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (loading) return;
+  const handleSubmit = async (request?: () => Promise<LoginResponse>) => {
+    if (signingIn.current) return;
+    signingIn.current = true;
     setLoading(true);
     setLoginError("");
     try {
-      const result = await login({ username: username.trim(), password });
+      const result = request
+        ? await request()
+        : await login({ username: username.trim(), password });
       try {
         setToken(result.token, result.expire_at, result.role);
       } catch (error) {
@@ -147,6 +154,7 @@ export default function Login() {
       const message =
         error instanceof ApiError ? mapAuthError(error.code)?.message || error.message : "";
       setLoginError(message || t("common:request.failed"));
+      signingIn.current = false;
       setLoading(false);
       return;
     }
@@ -155,13 +163,10 @@ export default function Login() {
   };
   const handleRegistered = (firstUser: boolean) => {
     celebrate(firstUser ? t("welcome.firstAdmin") : t("stage.joined"));
-    /** 普通注册从个人资料起步。已有草稿或明确的访问目标时直接继续原来的操作。 */
+    /** 统一由上面的会话跳转处理，避免表单解除忙碌时用默认地址覆盖注册目标。 */
     const { text, refs } = useComposerStore.getState();
-    if (destination === "/" && !text.trim() && !refs.length) {
-      navigate("/profile?tab=profile", { replace: true });
-      return;
-    }
-    enter();
+    const startProfile = destination === "/" && !text.trim() && !refs.length;
+    setRegistrationTarget(startProfile ? "/profile?tab=profile" : destination);
   };
   return (
     <HomeShell guest>
@@ -183,7 +188,14 @@ export default function Login() {
           </CreditAmount>
         </ChromePill>
         <button className="mq-login" type="button" onClick={openLogin}>
-          {registerOpen ? t("home:miiqo.signIn") : t("header.login")}
+          {registerOpen ? (
+            <>
+              <span className="max-[350px]:hidden">{t("home:miiqo.signIn")}</span>
+              <span className="min-[350px]:hidden">{t("header.login")}</span>
+            </>
+          ) : (
+            t("header.login")
+          )}
         </button>
       </header>
       <Home
@@ -206,7 +218,7 @@ export default function Login() {
       <Dialog
         open={cardOpen}
         onOpenChange={(value) => {
-          if (!loading) {
+          if (!loading && !entryPending) {
             setCardOpen(value);
             if (!value && (location.pathname !== "/" || params.has("next") || params.has("tab"))) {
               navigate(area ? "/?create=" + encodeURIComponent(area) : "/", { replace: true });
@@ -225,23 +237,37 @@ export default function Login() {
           showCloseButton={false}
         >
           <DialogSession open={cardOpen}>
-            <AuthStage mode={activeMode} busy={loading}>
-              <AuthPanel
-                mode={activeMode}
-                config={config}
-                registerOpen={registerOpen}
-                registerClosedHint={registerClosedHint}
-                resumeDraft={destination === "/"}
-                username={username}
-                password={password}
-                loading={loading}
-                loginError={loginError}
-                onModeChange={changeMode}
-                onUsernameChange={setUsername}
-                onPasswordChange={setPassword}
-                onSubmit={handleSubmit}
-                onRegistered={handleRegistered}
-              />
+            <AuthStage
+              mode={activeMode}
+              busy={loading || entryPending}
+              ownTitle={config?.email_entry_enabled && activeMode !== "forgot"}
+            >
+              {config === undefined && activeMode !== "forgot" ? (
+                <div
+                  role="status"
+                  className="text-muted-foreground mt-5 flex h-12 items-center text-sm"
+                >
+                  {t("entry.loading")}
+                </div>
+              ) : (
+                <AuthPanel
+                  mode={activeMode}
+                  config={config ?? null}
+                  registerOpen={registerOpen}
+                  registerClosedHint={registerClosedHint}
+                  resumeDraft={destination === "/"}
+                  username={username}
+                  password={password}
+                  loading={loading || entryPending}
+                  onPendingChange={setEntryPending}
+                  loginError={loginError}
+                  onModeChange={changeMode}
+                  onUsernameChange={setUsername}
+                  onPasswordChange={setPassword}
+                  onSubmit={handleSubmit}
+                  onRegistered={handleRegistered}
+                />
+              )}
             </AuthStage>
           </DialogSession>
         </DialogContent>

@@ -89,6 +89,77 @@ func (h *UserHandler) ResetPasswordByEmail(c *gin.Context) {
 	response.OK(c, nil)
 }
 
+// SendLoginCode 仅接受邮箱，是否存在该账号不影响响应。
+func (h *UserHandler) SendLoginCode(c *gin.Context) {
+	var req model.SendRegisterCodeReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.SendLoginCode(c.Request.Context(), req.Email, clientMeta(c)); err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, nil)
+}
+
+// LoginByEmailCode 用一次性登录码换取普通网页会话。
+func (h *UserHandler) LoginByEmailCode(c *gin.Context) {
+	var req model.EmailLoginReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	view, err := h.svc.LoginByEmailCode(c.Request.Context(), req.Email, req.Code, clientMeta(c))
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, view)
+}
+
+// SendEmailEntryCode 发送邮箱入口验证码，统一返回发码请求受理结果。
+func (h *UserHandler) SendEmailEntryCode(c *gin.Context) {
+	var req model.SendRegisterCodeReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	ctx := service.WithRegistrationHost(c.Request.Context(), c.Request.Host)
+	if err := h.svc.SendEmailEntryCode(ctx, req.Email, clientMeta(c)); err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, nil)
+}
+
+// VerifyEmailEntry 确认邮箱归属后才给出下一步。
+func (h *UserHandler) VerifyEmailEntry(c *gin.Context) {
+	var req model.EmailLoginReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	ctx := service.WithRegistrationHost(c.Request.Context(), c.Request.Host)
+	view, err := h.svc.VerifyEmailEntry(ctx, req.Email, req.Code, clientMeta(c))
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, view)
+}
+
+// LoginWithGoogle 使用已配置站点的 Google 按钮请求登录。
+func (h *UserHandler) LoginWithGoogle(c *gin.Context) {
+	var req model.GoogleLoginReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	ctx := service.WithRegistrationHost(c.Request.Context(), c.Request.Host)
+	view, err := h.svc.LoginWithGoogle(ctx, req, clientMeta(c))
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, view)
+}
+
 // Login 用户登录，返回 JWT token、过期时间与角色（POST /auth/login）。
 func (h *UserHandler) Login(c *gin.Context) {
 	var req model.LoginUserReq

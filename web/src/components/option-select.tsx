@@ -32,6 +32,7 @@ type OptionSelectProps = {
   contentClassName?: string;
   title?: string;
   "aria-label"?: string;
+  "aria-describedby"?: string;
 };
 
 /** Base UI 将空串视作未填写，给每个值加相同的前缀，允许“全部”和任意业务 ID 共存。 */
@@ -84,6 +85,7 @@ export function OptionSelect({
   contentClassName,
   title,
   "aria-label": ariaLabel,
+  "aria-describedby": description,
 }: OptionSelectProps) {
   const selected = options.find((item) => item.value === value);
   return (
@@ -100,6 +102,7 @@ export function OptionSelect({
         size={size}
         title={title ?? (typeof selected?.label === "string" ? selected.label : undefined)}
         aria-label={ariaLabel}
+        aria-describedby={description}
         aria-invalid={invalid || undefined}
         className={cn(
           "bg-chrome-hover border-chrome-border hover:bg-chrome focus-visible:ring-node-ring/50 w-full min-w-0 rounded-full",

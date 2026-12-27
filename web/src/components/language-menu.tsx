@@ -27,7 +27,7 @@ function LocaleOptions() {
       }}
     >
       {LOCALES.map((item) => (
-        <DropdownMenuRadioItem key={item} value={item} lang={item}>
+        <DropdownMenuRadioItem key={item} value={item} lang={item} closeOnClick>
           {LOCALE_NAMES[item]}
         </DropdownMenuRadioItem>
       ))}
@@ -70,6 +70,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             size="sm"
             className={className}
             aria-label={t("language.label")}
+            title={t("language.label")}
           />
         }
       >

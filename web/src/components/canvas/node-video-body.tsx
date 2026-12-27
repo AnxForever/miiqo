@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ResultArrival, useGenerationArrival } from "@/components/miiqo/result-arrival";
 import { PendingPlaceholder } from "@/components/generation-placeholder";
 import { GenerationStatus } from "@/components/generation-status";
 import type { VideoNodeView } from "@/utils/tasks/node-view";
@@ -17,6 +18,8 @@ import { VideoPlaceholderIcon } from "./placeholder-icons";
 type NodeVideoBodyProps = {
   /** 由节点数据 + 任务快照推出的展示状态 */
   view: VideoNodeView;
+  /** 本次生成任务的编号，取消后会清空。 */
+  taskId?: string;
   /** 占位框的无障碍说明 */
   placeholder: string;
   /** 产物种类，决定成功后怎么摆；默认视频 */
@@ -49,6 +52,7 @@ const BOX_CLASS = "w-full rounded-[inherit]";
  */
 export function NodeVideoBody({
   view,
+  taskId,
   placeholder,
   mediaType = "video",
   placeholderIcon,
@@ -62,6 +66,11 @@ export function NodeVideoBody({
   aspect = NODE_PREVIEW_ASPECT,
 }: NodeVideoBodyProps) {
   const { t } = useTranslation("canvas");
+  const arrived = useGenerationArrival(
+    taskId,
+    view.phase === "queued" || view.phase === "running" || view.phase === "finalizing",
+    view.phase === "done" ? view.src : undefined,
+  );
   switch (view.phase) {
     case "queued":
     case "running":
@@ -101,7 +110,15 @@ export function NodeVideoBody({
         </BaseNodeContent>
       );
     case "done":
-      return <NodeMediaBody src={view.src} mediaType={mediaType} active={active} aspect={aspect} />;
+      return (
+        <NodeMediaBody
+          src={view.src}
+          mediaType={mediaType}
+          active={active}
+          aspect={aspect}
+          overlay={arrived ? <ResultArrival media={mediaType} src={view.src} /> : undefined}
+        />
+      );
     default:
       return (
         <NodePlaceholderBody

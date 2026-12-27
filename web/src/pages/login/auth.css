@@ -69,6 +69,22 @@
   border-color: color-mix(in oklab, var(--group-orange) 42%, transparent);
 }
 
+.mq-auth .mq-auth-method {
+  background: color-mix(in oklab, var(--background) 56%, transparent);
+  color: var(--foreground);
+  border-color: var(--chrome-border);
+  box-shadow: none;
+}
+
+.mq-auth .mq-auth-method svg {
+  color: var(--auth-accent);
+}
+
+.mq-auth .mq-auth-method:enabled:hover {
+  background: var(--background);
+  border-color: var(--auth-accent);
+}
+
 .mq-auth .mq-auth-submit {
   box-shadow: 0 3px 9px color-mix(in oklab, var(--primary) 13%, transparent);
 }
@@ -116,4 +132,44 @@
   .mq-auth .mq-auth-send:active {
     translate: none;
   }
+}
+
+.mq-entry .mq-entry-form {
+  margin-top: 22px;
+}
+.mq-entry[data-mode] .mq-entry-form .mq-auth-field {
+  margin-bottom: 0;
+}
+.mq-entry-address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 0;
+  font-size: 14px;
+}
+.mq-entry-address svg {
+  color: var(--status-success);
+}
+.mq-entry-address .mq-auth-link {
+  min-height: 36px;
+  color: var(--auth-focus);
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+.mq-entry .mq-entry-form .mq-entry-code {
+  height: 58px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.42em;
+  padding-inline: 0.65em 0.23em;
+}
+.mq-entry[data-mode] .mq-entry-form .mq-auth-send {
+  flex: 0 0 auto;
+  background: transparent;
+  height: 40px;
+  font-weight: 550;
+}
+.mq-entry-form .mq-auth-send:disabled {
+  color: var(--muted-foreground);
 }

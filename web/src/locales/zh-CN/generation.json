@@ -68,7 +68,12 @@
   },
   "result": {
     "empty": "没有生成出结果",
-    "fileName": "生成结果"
+    "fileName": "生成结果",
+    "ready": {
+      "image": "图片已生成",
+      "video": "视频已生成",
+      "audio": "音频已生成"
+    }
   },
   "task": {
     "status": {
@@ -164,7 +169,11 @@
     "deleteTitle": "删除这条记录？",
     "deleteActiveDesc": "其中进行中的生成会被取消，胡萝卜退回。已经生成的素材仍保留在资产里。",
     "deleteDesc": "已经生成的素材仍保留在资产里。",
-    "deleteConfirm": "删除"
+    "deleteConfirm": "删除",
+    "copyFailed": "复制失败，请选中提示词手动复制。",
+    "modelSwitched": "原模型已下线，已换成 {{model}}",
+    "asset": "素材 {{id}}",
+    "unusable": "这个结果没有可引用的素材"
   },
   "cell": {
     "retry": "重试",
@@ -200,9 +209,11 @@
     "copyTitle": "点击复制任务 ID",
     "ariaLabel": "任务 ID {{id}}，点击复制",
     "label": "任务 ID：{{id}}",
-    "copied": "已复制任务 ID"
+    "copied": "已复制任务 ID",
+    "failed": "复制失败，请手动复制 {{id}}"
   },
   "parameterPanel": {
+    "mode": "生成方式",
     "trigger": "生成参数",
     "settings": "参数",
     "select": "请选择",

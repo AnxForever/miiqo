@@ -1,4 +1,6 @@
-import { LayoutGroup, motion } from "motion/react";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { useTranslation } from "react-i18next";
+import { moveChoice } from "@/lib/choice-keys";
 
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -21,11 +23,17 @@ export function OpTabs<T extends string>({
   onValueChange: (value: T) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation("generation");
+  const reduce = useReducedMotion();
+  const current =
+    options.find((o) => o.value === value && !o.disabledHint) ??
+    options.find((o) => !o.disabledHint);
   return (
     <LayoutGroup id={`op-tabs-${id}`}>
       <div
         role="tablist"
-        aria-label="生成方式"
+        aria-label={t("parameterPanel.mode")}
+        onKeyDown={moveChoice}
         className="bg-muted/70 inline-flex max-w-full overflow-x-auto rounded-full p-[3px] [scrollbar-width:none]"
       >
         {options.map((option) => {
@@ -36,8 +44,9 @@ export function OpTabs<T extends string>({
               type="button"
               role="tab"
               aria-selected={active}
-              disabled={disabled}
-              aria-disabled={!!option.disabledHint}
+              disabled={disabled || !!option.disabledHint}
+              tabIndex={option === current ? 0 : -1}
+              aria-disabled={disabled || !!option.disabledHint}
               title={option.disabledHint}
               onClick={() => !option.disabledHint && onValueChange(option.value)}
               className={cn(
@@ -52,7 +61,7 @@ export function OpTabs<T extends string>({
             >
               {active && (
                 <motion.span
-                  layoutId="op-tab"
+                  layoutId={reduce ? undefined : "op-tab"}
                   transition={SPRING}
                   className="bg-background dark:bg-accent absolute inset-0 rounded-full shadow-sm"
                 />

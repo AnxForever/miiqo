@@ -19,6 +19,7 @@ export type FlowEntry =
       summary?: RunSummaryItem;
       /** 底栏「复制」复制的内容：这一轮最后一段回答，没有就是空串 */
       copyText: string;
+      sourceSeq?: number;
     };
 
 /**
@@ -38,11 +39,13 @@ export function withRunFooters(items: readonly TimelineItem[]): FlowEntry[] {
       continue;
     }
     let copyText = "";
+    let sourceSeq: number | undefined;
     for (let i = out.length - 1; i >= 0; i--) {
       const e = out[i];
       if (e.kind !== "item" || e.item.type === "user") break;
       if (e.item.type === "assistant" && e.item.text) {
         copyText = e.item.text;
+        sourceSeq = e.item.seq;
         e.copied = true;
         break;
       }
@@ -53,6 +56,7 @@ export function withRunFooters(items: readonly TimelineItem[]): FlowEntry[] {
       runId: item.runId,
       summary: item.type === "run-summary" ? item : undefined,
       copyText,
+      ...(sourceSeq && { sourceSeq }),
     });
   }
   return out;

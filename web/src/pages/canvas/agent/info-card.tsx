@@ -110,16 +110,22 @@ function Badge({ text, tone }: { text: string; tone?: CardTone }) {
 }
 
 function SummaryBody({
+  activePair,
   card,
   scope,
 }: {
+  activePair?: boolean;
   card: Extract<AgentCard, { kind: "summary" }>;
   scope: RefScope;
 }) {
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 text-[13px]">
       {card.rows.map((row, i) => (
-        <div key={i} className="col-span-3 grid grid-cols-subgrid items-baseline">
+        <div
+          key={i}
+          data-pair-side={activePair ? row.label : undefined}
+          className="col-span-3 grid grid-cols-subgrid items-baseline"
+        >
           <dt className="text-muted-foreground">{row.label}</dt>
           <dd className="m-0 flex min-w-0 flex-col">
             <RefText refTarget={resolveRef(row.ref, scope)} className="font-medium">
@@ -195,7 +201,15 @@ function TableBody({
  * @param card 已解析的卡片（见 parseCard）
  * @param scope 卡片所在的位置
  */
-export function InfoCard({ card, scope }: { card: AgentCard; scope: RefScope }) {
+export function InfoCard({
+  card,
+  scope,
+  activePair,
+}: {
+  card: AgentCard;
+  scope: RefScope;
+  activePair?: boolean;
+}) {
   const tone = TONE[card.tone];
   const Icon = tone.icon;
   return (
@@ -209,7 +223,7 @@ export function InfoCard({ card, scope }: { card: AgentCard; scope: RefScope }) 
         <span className="sr-only">（{tone.label}）</span>
       </h3>
       {card.kind === "summary" ? (
-        <SummaryBody card={card} scope={scope} />
+        <SummaryBody card={card} scope={scope} activePair={activePair} />
       ) : (
         <TableBody card={card} scope={scope} />
       )}

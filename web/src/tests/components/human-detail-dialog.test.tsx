@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { expect, mock, spyOn, test } from "bun:test";
 
 import type { VirtualHumanDto, VirtualHumanImageDto } from "@/api/virtual-human/type";
@@ -226,5 +227,48 @@ test("添加图片卡片和图片卡片同在网格里", async () => {
     expect(add?.closest("ul")?.querySelectorAll('[data-slot="human-image-card"]')).toHaveLength(1);
   } finally {
     await stop();
+  }
+});
+
+test("切换英文后多渠道详情可识别，连点只重试当前渠道，等待状态只在触发按钮上", async () => {
+  const { dom, cards, stop } = await mountDetail(
+    [multiImage],
+    [
+      { key: "ark", site: "cn-beijing" },
+      { key: "byteplus", site: "ap-southeast-1" },
+    ],
+  );
+  const { default: service } = await import("@/utils/requests/service");
+  let finish!: () => void;
+  const post = spyOn(service, "post").mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ id: "human-1", name: "Iris", status: "active", images: [] });
+      }),
+  );
+  try {
+    await dom.act(async () => {
+      await i18n.changeLanguage("en-US");
+    });
+    const card = cards()[0]!;
+    const retry = [...card.querySelectorAll("button")].find(
+      (b) => b.textContent?.trim() === "Resubmit",
+    );
+    expect(retry).toBeDefined();
+    expect(card.textContent).toContain("Submission failed");
+    expect(card.querySelector('button[aria-label="More actions"]')).not.toBeNull();
+    await dom.act(async () => {
+      retry!.click();
+      retry!.click();
+    });
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post.mock.calls[0]?.[0]).toBe("/virtual-human-images/img-multi/retry?channel=byteplus");
+    expect(retry?.getAttribute("aria-busy")).toBe("true");
+    await dom.act(async () => finish());
+    expect(retry?.disabled).toBe(false);
+  } finally {
+    post.mockRestore();
+    await stop();
+    await i18n.changeLanguage("zh-CN");
   }
 });

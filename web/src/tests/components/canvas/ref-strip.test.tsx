@@ -72,10 +72,12 @@ describe("引用条上的上游缩略图", () => {
         errors={[]}
       />,
     );
+    getSpy.mockClear();
     await dom.click(container.querySelector('button[aria-label="引用画布里的素材"]'));
     await dom.flush();
     expect(dom.win.document.body.textContent).toContain("音色库");
     await unmount();
+    expect(getSpy).not.toHaveBeenCalled();
   });
 
   test("添加参考图打开现有的画布和上传菜单", async () => {
@@ -164,4 +166,102 @@ describe("引用条上的上游缩略图", () => {
       await unmount();
     });
   });
+});
+
+test("引用条按实际提交的图片顺序编号，重复引用共享图号，未生效的来源和录像跳过", async () => {
+  const remove = mock((_kind: string, _assetId: string) => {});
+  const { container, unmount } = await dom.mount(
+    <RefStrip
+      items={[
+        {
+          id: "role",
+          kind: "character",
+          label: "月白",
+          src: "/portrait.webp",
+          mediaType: "image",
+          used: true,
+        },
+        { id: "image", kind: "image", label: "街角", src: "/street.webp", used: true },
+        { id: "same", kind: "image", label: "街角副本", src: "/street.webp", used: true },
+        { id: "pending", kind: "image", label: "未完成", used: true, running: true },
+        { id: "film", kind: "video", label: "运镜", src: "/film.mp4", used: false },
+      ]}
+      manual={[
+        {
+          key: "images",
+          assetId: "24",
+          asset: { url: "/cloud.webp", fileName: "白云.webp", mediaType: "image" },
+        },
+        { key: "audios", assetId: "27" },
+      ]}
+      imageOrder={[
+        { keys: ["source:image", "source:same", "asset:21"] },
+        { keys: ["asset:24"] },
+        { keys: ["source:role", "asset:29"] },
+      ]}
+      candidates={() => []}
+      onLink={() => {}}
+      onUnlink={() => {}}
+      uploadKinds={[]}
+      onUpload={() => {}}
+      onRemoveManual={remove}
+      errors={[]}
+    />,
+  );
+  try {
+    const marks = container.querySelectorAll('[data-slot="ref-position"]');
+    expect([...marks].map((m) => m.textContent)).toEqual(["3", "1", "1", "2"]);
+    expect(
+      container.querySelector('button[aria-label^="引用：月白"]')?.getAttribute("aria-description"),
+    ).toContain("参考图 3");
+    expect(
+      container
+        .querySelector('button[aria-label^="引用：未完成"]')
+        ?.getAttribute("aria-description"),
+    ).toContain("还没生成");
+    expect(
+      container.querySelector('button[aria-label^="引用：运镜"]')?.getAttribute("aria-description"),
+    ).toContain("当前生成方式用不到");
+    const audio = container.querySelector('[data-ref-kind="audio"]');
+    expect(audio).not.toBeNull();
+    await dom.click(container.querySelector('button[aria-label="移除「白云.webp」"]'));
+    expect(remove).toHaveBeenCalledWith("images", "24");
+  } finally {
+    await unmount();
+  }
+});
+
+test("有来源的手动参考图能打开预览，缺少地址的旧图仍可移除", async () => {
+  const remove = mock((_kind: string, _assetId: string) => {});
+  const { container, unmount } = await dom.mount(
+    <RefStrip
+      items={[]}
+      manual={[
+        {
+          key: "images",
+          assetId: "24",
+          asset: { url: "/cloud.webp", fileName: "白云.webp", mediaType: "image" },
+        },
+        { key: "images", assetId: "25" },
+      ]}
+      candidates={() => []}
+      onLink={() => {}}
+      onUnlink={() => {}}
+      uploadKinds={[]}
+      onUpload={() => {}}
+      onRemoveManual={remove}
+      errors={[]}
+    />,
+  );
+  try {
+    const preview = container.querySelector('button[aria-label="预览「白云.webp」"]');
+    expect(preview).not.toBeNull();
+    expect(container.querySelectorAll('[data-slot="preview-manual-ref"]')).toHaveLength(1);
+    await dom.click(preview);
+    await dom.flush();
+    expect(document.querySelector('[data-slot="media-lightbox"]')).toBeTruthy();
+    expect(remove).not.toHaveBeenCalled();
+  } finally {
+    await unmount();
+  }
 });

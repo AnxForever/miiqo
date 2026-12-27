@@ -102,6 +102,11 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		v1.POST("/auth/register/code", h.User.SendRegisterCode)
 		v1.POST("/auth/register", h.User.Register)
 		v1.POST("/auth/login", h.User.Login)
+		v1.POST("/auth/login/code", h.User.SendLoginCode)
+		v1.POST("/auth/login/email", h.User.LoginByEmailCode)
+		v1.POST("/auth/login/google", h.User.LoginWithGoogle)
+		v1.POST("/auth/email/code", h.User.SendEmailEntryCode)
+		v1.POST("/auth/email/verify", h.User.VerifyEmailEntry)
 		v1.POST("/auth/forgot-password/code", h.User.SendForgotPasswordCode)
 		v1.POST("/auth/forgot-password/reset", h.User.ResetPasswordByEmail)
 		// 命令行登录：设备授权（RFC 8628 简化版）。申请与轮询发生在拿到令牌之前，不能要求登录态。

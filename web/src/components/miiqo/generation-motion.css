@@ -4,13 +4,13 @@
   --render-ink: var(--foreground);
   --render-faint: color-mix(in srgb, var(--foreground) 76%, var(--background));
   --render-accent: var(--beam);
-  --render-glint: var(--status-running);
+  --render-glint: var(--credit);
   --render-ease: cubic-bezier(0.2, 0, 0, 1);
   isolation: isolate;
   color: var(--render-ink);
 }
 .mq-render:has([data-media="video"]) {
-  --render-glint: var(--preset);
+  --render-glint: var(--group-orange);
 }
 .mq-render:has([data-media="audio"]) {
   --render-glint: var(--status-success);
@@ -228,8 +228,7 @@
   .mq-render-track > div {
     transition: transform 180ms var(--render-ease);
   }
-  .mq-render-art > span,
-  [data-slot="result-cell"] > button:first-child {
+  .mq-render-art > span {
     animation: mq-arrival 180ms var(--render-ease);
   }
 }
@@ -294,5 +293,247 @@
     bottom: 5px;
     right: 50%;
     translate: 50% 0;
+  }
+}
+
+/* 未知进度只表现任务仍在工作，标记往返而不累计。 */
+.mq-render-activity {
+  position: relative;
+  width: min(8rem, 84%);
+  height: 4px;
+  flex: none;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--chrome-hover);
+}
+.mq-render-activity::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 38%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--render-glint), var(--render-accent));
+  transform: translateX(82%);
+}
+@keyframes mq-activity {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(164%);
+  }
+}
+.mq-arrival-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+  overflow: hidden;
+  container: arrival / size;
+}
+.mq-arrival-badge {
+  --arrival-color: var(--credit);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100% - 16px);
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 95%, var(--arrival-color));
+  color: var(--card-foreground);
+  box-shadow:
+    0 2px 12px var(--chrome-border),
+    inset 0 0 0 1px var(--chrome-border);
+}
+.mq-arrival-badge[data-media="video"] {
+  --arrival-color: var(--group-orange);
+}
+.mq-arrival-badge[data-media="audio"] {
+  --arrival-color: var(--status-success);
+}
+.mq-arrival-badge > svg {
+  flex: none;
+  color: var(--arrival-color);
+}
+.mq-arrival-badge > .mq-arrival-star {
+  color: var(--beam);
+}
+@container arrival (max-width: 11rem) {
+  .mq-arrival-badge {
+    font-size: 11px;
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  .mq-arrival-star {
+    display: none;
+  }
+}
+@container arrival (max-height: 6rem) {
+  .mq-arrival-badge {
+    top: 5px;
+    right: 50%;
+    translate: 50% 0;
+    padding-block: 3px;
+  }
+}
+@keyframes mq-arrival-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mq-arrival-spark {
+  from {
+    opacity: 0.3;
+    transform: rotate(-35deg) scale(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-render-activity::after {
+    animation: mq-activity 1.4s ease-in-out infinite alternate;
+  }
+  .mq-arrival-badge {
+    animation: mq-arrival-pop 180ms var(--motion-ease, ease-out) both;
+  }
+  .mq-arrival-star {
+    animation: mq-arrival-spark 240ms var(--motion-ease, ease-out) 80ms both;
+  }
+}
+
+/* 仅在空间充足的任务卡里显示米可标志旁的四角星。 */
+@container render-cell (min-height: 11.01rem) and (min-width: 8rem) {
+  .mq-render-art::before,
+  .mq-render-art::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 63%, 50% 100%, 37% 63%, 0 50%, 37% 36%);
+  }
+  .mq-render-art::before {
+    width: 13px;
+    height: 13px;
+    top: 18px;
+    left: -6px;
+    background: var(--render-accent);
+  }
+  .mq-render-art::after {
+    width: 9px;
+    height: 9px;
+    right: -4px;
+    top: 4px;
+    background: var(--render-glint);
+  }
+}
+@keyframes mq-glimmer {
+  from {
+    opacity: 0.45;
+    transform: scale(0.68) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(8deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-render-art img {
+    animation: mq-arrival 180ms var(--render-ease, ease-out) both;
+  }
+  .mq-render-art[data-phase="running"]::before,
+  .mq-render-art[data-phase="running"]::after {
+    animation: mq-glimmer 1.25s ease-in-out infinite alternate;
+  }
+  .mq-render-art[data-phase="running"]::after {
+    animation-delay: -1.15s;
+  }
+}
+
+.mq-render-error {
+  container: render-error / inline-size;
+  background:
+    radial-gradient(
+      ellipse at 50% 10%,
+      color-mix(in srgb, var(--beam) 9%, transparent),
+      transparent 72%
+    ),
+    var(--card);
+  box-shadow: inset 0 0 0 1px var(--chrome-border);
+}
+.mq-render-issue {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  flex-shrink: 1;
+}
+.mq-render-issue img {
+  min-height: 0;
+  width: 60px;
+  height: 62px;
+  max-height: 100%;
+  object-fit: contain;
+}
+.mq-render-issue svg {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-render-issue img {
+    animation: mq-arrival 180ms var(--motion-ease, ease-out) both;
+  }
+}
+@container render-error (max-width:12rem) {
+  .mq-render-issue img {
+    display: none;
+  }
+  .mq-render-issue svg {
+    display: block;
+  }
+}
+
+/* 两列窄屏的上传卡保留米可兔，文件名和操作按钮各占一行。 */
+@container render-cell (min-height: 8.25rem) and (max-height: 11rem) {
+  [data-slot="upload-card"] .mq-render-art {
+    width: 3.5rem;
+    height: 2.875rem;
+  }
+  [data-slot="upload-card"] .mq-render-art img {
+    width: 2.625rem;
+    height: 2.875rem;
+    display: block;
+  }
+  [data-slot="upload-card"] .mq-render-art > span {
+    position: absolute;
+    right: -0.25rem;
+    bottom: 0;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 0.5rem;
+  }
+  [data-slot="upload-card"] .mq-render-art svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+@container render-cell (max-height: 10rem) {
+  [data-slot="upload-card"] .mq-render-body {
+    padding: 1.65rem 0.5rem 0.5rem;
+    gap: 0.25rem;
+  }
+  [data-slot="upload-card"][data-status="failed"] .mq-render-body > svg {
+    display: none;
   }
 }

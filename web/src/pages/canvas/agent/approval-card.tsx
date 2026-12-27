@@ -42,6 +42,7 @@ import { editChanges, editPayload, type EditPayload } from "@/utils/agent/drama"
 import { AdminChangeDetail } from "./admin-change-detail";
 import { AdminSecretDetail, AdminTestRunDetail } from "./admin-approval-detail";
 import { AskForm } from "./ask-form";
+import { DirectorForm, directorForm } from "./director-form";
 import { approvalTitle, deletePayload } from "./approval-title";
 import { MoreButton, useFold } from "./fold-list";
 
@@ -155,10 +156,16 @@ function EditDiff({ edit }: { edit: EditPayload }) {
 export function ApprovalCard({
   approval,
   ctl,
+  creative = false,
 }: {
   approval: AgentApprovalDto;
   ctl: AgentController;
+  creative?: boolean;
 }) {
+  const special =
+    creative && approval.kind === "ask" && directorForm(approval.payload as AgentAskPayload);
+  if (special)
+    return <DirectorForm key={approval.id} approval={approval} ctl={ctl} kind={special} />;
   // 提问里要填写、多选或一次答几题的，用表单；单题点选即提交的沿用下面的快速选项
   if (approval.kind === "ask" && !isQuickAsk(askQuestions(approval.payload as AgentAskPayload)))
     return <AskForm key={approval.id} approval={approval} ctl={ctl} />;

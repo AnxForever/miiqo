@@ -159,3 +159,23 @@ describe("voiceDisplayName：卡片上显示的名字", () => {
     expect(voiceDisplayName({ fileName: "   " })).toBe("音色");
   });
 });
+
+test("音色人群和语言支持中英文搜索，英语分类名不误中其他人群", async () => {
+  const i18n = (await import("i18next")).default;
+  const { VOICE_LANG_OPTIONS, VOICE_GROUP_OPTIONS } =
+    await import("@/utils/assets/official-voices");
+  try {
+    await i18n.changeLanguage("en-US");
+    expect(voiceGroupLabel(ALL[0])).toBe("Girl");
+    expect(VOICE_LANG_OPTIONS[1].label).toBe("Chinese");
+    expect(VOICE_GROUP_OPTIONS[0].label).toBe("All");
+    expect(voiceDisplayName({ fileName: null })).toBe("Voice");
+    expect(ids(filterOfficialVoices(ALL, "girl"))).toEqual(["1"]);
+    expect(ids(filterOfficialVoices(ALL, "女孩"))).toEqual(["1"]);
+    expect(ids(filterOfficialVoices(ALL, "Chinese"))).toEqual(["1", "3", "4", "5"]);
+    expect(ids(filterOfficialVoices(ALL, "man"))).toEqual(["2", "5"]);
+    expect(ids(filterOfficialVoices(ALL, "woman"))).toEqual(["3"]);
+  } finally {
+    await i18n.changeLanguage("zh-CN");
+  }
+});

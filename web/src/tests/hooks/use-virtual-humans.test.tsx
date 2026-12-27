@@ -64,3 +64,37 @@ test("轮询失败后保留已有备案数据并继续轮询，直到恢复", as
     get.mockRestore();
   }
 });
+
+test("迟到的列表不能覆盖刚刚在真人详情里更新的内容或恢复已移除的人物", async () => {
+  let resolveOld!: (value: unknown) => void;
+  const get = spyOn(service, "get")
+    .mockResolvedValueOnce(listing("active"))
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+    )
+    .mockResolvedValue({ items: [] });
+  function Probe() {
+    const { humans, reload, drop } = useVirtualHumans();
+    return (
+      <>
+        <button onClick={reload}>刷新</button>
+        <button onClick={() => drop(humans![0]!.id)}>移除</button>
+        <output>{humans?.length}</output>
+      </>
+    );
+  }
+  const view = await dom.mount(<Probe />);
+  try {
+    const [reload, drop] = view.container.querySelectorAll("button");
+    await dom.click(reload);
+    await dom.click(drop);
+    await dom.act(async () => resolveOld(listing("active")));
+    expect(view.container.querySelector("output")?.textContent).toBe("0");
+  } finally {
+    await view.unmount();
+    get.mockRestore();
+  }
+});

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
@@ -14,9 +15,10 @@ import {
   X,
 } from "lucide-react";
 
-import { uploadAsset } from "@/api/asset";
+import { mapAsset, uploadAsset } from "@/api/asset";
 import type { AssetDto } from "@/api/asset/type";
 import type { RefKind } from "@/api/model/type";
+import { AssetPreview } from "@/components/assets/asset-preview";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,6 +37,7 @@ import { DURATION, EASE_OUT, SPRING, TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { ParamAsset } from "@/types";
 import type { RefKey } from "@/utils/tasks/capabilities";
+import type { CanvasFilingImage } from "@/utils/virtual-human/canvas-filing";
 
 import { OfficialVoiceMenuContent, useOfficialVoices } from "./official-voice-picker";
 import { RefThumb, usePromptRefs, type RefSource } from "./prompt-mention";
@@ -67,7 +70,7 @@ export type UploadKind = {
 const ACCEPT: Record<RefKind, string> = { image: "image/*", video: "video/*", audio: "audio/*" };
 
 const TILE =
-  "relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md bg-foreground/8 outline-none ring-1 ring-chrome-border transition-[box-shadow,opacity] duration-120 focus-visible:ring-2 focus-visible:ring-node-ring";
+  "relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-foreground/8 outline-none ring-1 ring-chrome-border transition-[box-shadow,opacity] duration-120 focus-visible:ring-2 focus-visible:ring-node-ring";
 
 /** 当前参考图的备案状态和单图操作。 */
 type RefFiling = {
@@ -133,20 +136,37 @@ function RemoveButton({
   disabled?: boolean;
   onClick: () => void;
 }) {
+  const reduce = useReducedMotion();
   return (
     <motion.button
       type="button"
-      whileTap={TAP}
+      whileTap={reduce || disabled ? undefined : TAP}
       aria-label={label}
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="focus-visible:ring-node-ring absolute top-[3px] right-[3px] z-10 grid size-4 place-items-center rounded-[5px] bg-black/60 text-white/80 outline-none transition-colors hover:bg-black/85 hover:text-white focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-2.5 [&_svg]:stroke-[2.4]"
+      className="focus-visible:ring-node-ring absolute top-0 right-0 z-10 grid size-6 cursor-pointer place-items-center rounded-full text-white outline-none focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-[18px] [&_svg]:rounded-full [&_svg]:bg-black/65 [&_svg]:p-[3px] [&_svg]:stroke-[2.4] hover:[&_svg]:bg-black/90"
     >
       <X />
     </motion.button>
   );
 }
+
+/** 编号来自最终任务输入。一个图片素材可能同时由上游节点和手动选择提供。 */
+function ImagePosition({ index }: { index: number | undefined }) {
+  if (!index) return null;
+  return (
+    <span
+      data-slot="ref-position"
+      aria-hidden
+      className="pointer-events-none absolute bottom-[3px] left-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-md bg-black/70 px-1 text-[11px] leading-none font-semibold text-white tabular-nums"
+    >
+      {index}
+    </span>
+  );
+}
+
+const KIND_BY_KEY: Record<RefKey, RefKind> = { images: "image", videos: "video", audios: "audio" };
 
 /** 缩略图角上的小标：左上是「来自连线」，右下标视频 */
 function Badge({ className, children }: { className: string; children: ReactNode }) {
@@ -170,6 +190,7 @@ function Badge({ className, children }: { className: string; children: ReactNode
  */
 export function RefStrip({
   items,
+  imageOrder,
   manual,
   candidates,
   onLink,
@@ -187,6 +208,8 @@ export function RefStrip({
   disabled,
 }: {
   items: RefItem[];
+  /** 已按任务输入去重、排序的图片。角色补充图也占用图号。 */
+  imageOrder?: ReadonlyArray<Pick<CanvasFilingImage, "keys">>;
   manual: ManualRef[];
   /** 打开「+」菜单时现取：画布里还没连、接得上的素材 */
   candidates: () => RefSource[];
@@ -214,11 +237,32 @@ export function RefStrip({
   filingItems?: ReadonlyMap<string, RefFiling>;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation(["canvas", "generation"]);
   const refs = usePromptRefs();
   const locate = useLocateNode();
   const reduce = useReducedMotion();
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const positions = new Map<string, number>();
+  if (imageOrder && imageOrder.length > 1) {
+    imageOrder.forEach((image, index) => {
+      for (const key of image.keys) positions.set(key, index + 1);
+    });
+  }
+  const uploads = manual.map((ref) => {
+    const kind = ref.asset?.mediaType ?? KIND_BY_KEY[ref.key];
+    const name = ref.asset?.fileName || t("generation:record.asset", { id: ref.assetId });
+    return { ref, kind, name };
+  });
+  const previews = uploads.flatMap(({ ref, kind, name }) => {
+    const url = ref.asset?.url;
+    if (!url) return [];
+    const id = ref.assetId;
+    return [
+      { id, label: name, asset: mapAsset({ id, kind, url, file_name: ref.asset?.fileName }) },
+    ];
+  });
   const [choices, setChoices] = useState<RefSource[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -230,18 +274,23 @@ export function RefStrip({
   const lastCount = useRef(count);
   useEffect(() => {
     if (count > lastCount.current)
-      scroller.current?.scrollTo({ left: scroller.current.scrollWidth, behavior: "smooth" });
+      scroller.current?.scrollTo({
+        left: scroller.current.scrollWidth,
+        behavior: reduce ? "instant" : "smooth",
+      });
     lastCount.current = count;
-  }, [count]);
+  }, [count, reduce]);
 
   const upload = async (file: File) => {
     const target = uploadKinds.find((item) => file.type.startsWith(`${item.kind}/`));
     if (!target) {
-      setUploadError("当前生成方式用不了这种文件");
+      setUploadError(t("mediaNode.unsupportedRef"));
       return;
     }
     if (file.size > target.maxMb * 1024 * 1024) {
-      setUploadError(`单个${target.label}不能超过 ${target.maxMb} MB`);
+      setUploadError(
+        t("generation:capabilities.upload.tooLarge", { label: target.label, maxMb: target.maxMb }),
+      );
       return;
     }
     setUploading(true);
@@ -254,7 +303,7 @@ export function RefStrip({
         mediaType: target.kind,
       });
     } catch {
-      setUploadError("上传失败，请重试");
+      setUploadError(t("mediaNode.refUploadError"));
     } finally {
       setUploading(false);
     }
@@ -269,6 +318,7 @@ export function RefStrip({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div
+        data-slot="reference-strip"
         ref={scroller}
         className="nowheel -m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 [scrollbar-width:none]"
       >
@@ -281,11 +331,22 @@ export function RefStrip({
             };
             const lit = refs?.highlight === item.id;
             const empty = item.kind === "script" ? !item.text?.trim() : !item.src;
+            const index = positions.get("source:" + item.id);
+            const position = index ? t("editor:filing.referenceNum", { index }) : undefined;
             const note =
-              item.running || empty ? " · 还没生成" : item.used ? "" : " · 当前生成方式用不到";
+              item.running || empty
+                ? t("mediaNode.notReady")
+                : item.used
+                  ? ""
+                  : t("mediaNode.unused");
+            const description = [position, note].filter(Boolean).join(" · ");
             return (
               // 悬停 / 聚焦时弹出大图（设计稿 10.1）；RefPeek 带着 key 站在 AnimatePresence 的直接子级上
-              <RefPeek key={item.id} target={item} alt={`${item.label} 的大图`}>
+              <RefPeek
+                key={item.id}
+                target={item}
+                alt={t("mediaNode.previewRef", { name: item.label })}
+              >
                 {(peek) => (
                   <motion.span
                     {...enter}
@@ -303,14 +364,18 @@ export function RefStrip({
                   >
                     <motion.button
                       type="button"
-                      whileTap={TAP}
-                      title={`${item.label}${note}\n点击定位到节点`}
-                      aria-label={`引用：${item.label}，点击定位到节点`}
+                      whileTap={reduce ? undefined : TAP}
+                      title={t("mediaNode.locateRef", {
+                        name: [item.label, description].filter(Boolean).join(" · "),
+                      })}
+                      aria-description={description || undefined}
+                      aria-label={t("mediaNode.locateRef", { name: item.label })}
                       onClick={() => locate(item.id)}
                       className={cn("size-full outline-none", !item.used && "opacity-40")}
                     >
                       <RefThumb source={item} />
                     </motion.button>
+                    <ImagePosition index={index} />
                     {filing && (
                       <RefFilingBadge filing={filing} name={item.label} disabled={disabled} />
                     )}
@@ -323,7 +388,7 @@ export function RefStrip({
                       </Badge>
                     )}
                     <RemoveButton
-                      label={`断开「${item.label}」的引用`}
+                      label={t("mediaNode.unlink", { name: item.label })}
                       disabled={disabled}
                       onClick={unlink}
                     />
@@ -332,8 +397,9 @@ export function RefStrip({
               </RefPeek>
             );
           })}
-          {manual.map((ref) => {
-            const name = ref.asset?.fileName ?? `素材 #${ref.assetId}`;
+          {uploads.map(({ ref, kind, name }) => {
+            const index = ref.key === "images" ? positions.get("asset:" + ref.assetId) : undefined;
+            const position = index ? t("editor:filing.referenceNum", { index }) : undefined;
             const filing =
               ref.key === "images" ? filingItems?.get(`asset:${ref.assetId}`) : undefined;
             const remove = () => onRemoveManual(ref.key, ref.assetId);
@@ -341,10 +407,10 @@ export function RefStrip({
               <RefThumb
                 source={{
                   id: ref.assetId,
-                  kind: ref.asset?.mediaType ?? "image",
+                  kind,
                   label: name,
                   src: ref.asset?.url,
-                  mediaType: ref.asset?.mediaType,
+                  mediaType: kind,
                 }}
               />
             );
@@ -352,11 +418,11 @@ export function RefStrip({
               <RefPeek
                 key={`${ref.key}:${ref.assetId}`}
                 target={{
-                  kind: ref.asset?.mediaType ?? "image",
-                  mediaType: ref.asset?.mediaType,
+                  kind,
+                  mediaType: kind,
                   src: ref.asset?.url,
                 }}
-                alt={`${name} 的大图`}
+                alt={t("mediaNode.previewRef", { name })}
               >
                 {(peek) => (
                   <motion.span
@@ -364,12 +430,34 @@ export function RefStrip({
                     {...peek}
                     exit={exit}
                     transition={SPRING}
-                    title={`${name}（手动添加）`}
-                    className={TILE}
+                    title={[t("mediaNode.manualRef", { name }), position]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    data-ref-kind={kind}
+                    className={cn(TILE, "focus-within:ring-node-ring focus-within:ring-2")}
                   >
-                    {thumb}
+                    {ref.asset?.url ? (
+                      <motion.button
+                        type="button"
+                        data-slot="preview-manual-ref"
+                        aria-label={t("mediaNode.openManualRef", { name })}
+                        aria-description={position}
+                        whileTap={reduce ? undefined : TAP}
+                        onClick={() => setPreviewId(ref.assetId)}
+                        className="size-full cursor-zoom-in outline-none"
+                      >
+                        {thumb}
+                      </motion.button>
+                    ) : (
+                      thumb
+                    )}
+                    <ImagePosition index={index} />
                     {filing && <RefFilingBadge filing={filing} name={name} disabled={disabled} />}
-                    <RemoveButton label="移除这份素材" disabled={disabled} onClick={remove} />
+                    <RemoveButton
+                      label={t("mediaNode.removeRef", { name })}
+                      disabled={disabled}
+                      onClick={remove}
+                    />
                   </motion.span>
                 )}
               </RefPeek>
@@ -382,29 +470,32 @@ export function RefStrip({
           onOpenChange={(open) => {
             if (open) {
               setChoices(candidates());
-              if (officialVoice) voices.load();
             }
           }}
         >
           <DropdownMenuTrigger
             disabled={disabled || uploading}
-            aria-label={referencePrompt?.action ?? "引用画布里的素材"}
-            title={referencePrompt?.hint ?? "引用画布里的素材（会自动连线）"}
+            aria-label={referencePrompt?.action ?? t("mediaNode.references")}
+            title={referencePrompt?.hint ?? t("mediaNode.referenceHint")}
             className={cn(
               TILE,
               "text-muted-foreground hover:text-foreground bg-foreground/5 ring-foreground/8 hover:bg-foreground/10 disabled:opacity-50",
               referencePrompt && "flex w-auto gap-1 px-2.5 text-xs",
             )}
           >
-            {uploading ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" />}
+            {uploading ? (
+              <Loader2 className="size-5 motion-safe:animate-spin" />
+            ) : (
+              <Plus className="size-5" />
+            )}
             {referencePrompt?.action}
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64" align="start" sideOffset={6}>
             <DropdownMenuGroup>
-              <DropdownMenuLabel>画布中可引用 · 选中后自动连线</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("mediaNode.autoLink")}</DropdownMenuLabel>
               {choices.length === 0 && (
                 <p className="text-muted-foreground px-1.5 py-2 text-xs">
-                  画布里没有能接进来的素材
+                  {t("mediaNode.noReference")}
                 </p>
               )}
               {choices.map((choice) => (
@@ -421,24 +512,24 @@ export function RefStrip({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setHumanPickerOpen(true)}>
                   <ScanFace />
-                  从真人库选择
+                  {t("mediaNode.selectPerson")}
                 </DropdownMenuItem>
               </>
             )}
             {officialVoice && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuSub>
+                <DropdownMenuSub
+                  onOpenChange={(open) => {
+                    if (open && !disabled && !officialVoice.disabled) voices.load();
+                  }}
+                >
                   <DropdownMenuSubTrigger disabled={disabled || officialVoice.disabled}>
                     <Music2 />
-                    音色库
+                    {t("officialVoicePicker.library")}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="w-60">
-                    <OfficialVoiceMenuContent
-                      items={voices.items}
-                      loaded={voices.loaded}
-                      onPick={officialVoice.onPick}
-                    />
+                    <OfficialVoiceMenuContent {...voices} onPick={officialVoice.onPick} />
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               </>
@@ -448,9 +539,11 @@ export function RefStrip({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => inputRef.current?.click()}>
                   <Upload />
-                  上传参考素材
+                  {t("mediaNode.uploadRef")}
                   <span className="text-muted-foreground ml-auto text-[11px]">
-                    {uploadKinds.map((item) => item.label.replace("参考", "")).join(" / ")}
+                    {uploadKinds
+                      .map((item) => t(`generation:capabilities.refKind.${item.kind}`))
+                      .join(" / ")}
                   </span>
                 </DropdownMenuItem>
               </>
@@ -472,6 +565,15 @@ export function RefStrip({
           if (file) void upload(file);
         }}
       />
+      {previews.length > 0 && (
+        <AssetPreview
+          entries={previews}
+          targetId={previewId}
+          countLabel={t("generation:capabilities.upload.fallbackLabel")}
+          onTargetChange={setPreviewId}
+          onClose={() => setPreviewId(null)}
+        />
+      )}
       {humanPicker && (
         <HumanPickerDialog
           open={humanPickerOpen}

@@ -237,6 +237,8 @@ type NodeMediaBodyProps = {
   durationMs?: number | null;
   /** 所在节点是否被选中；视频、音频失去选中会停止播放，默认不受约束 */
   active?: boolean;
+  /** 新生成的结果就绪后短暂显示的反馈。 */
+  overlay?: ReactNode;
 };
 
 /**
@@ -251,11 +253,12 @@ export function NodeMediaBody({
   aspect = NODE_PREVIEW_ASPECT,
   durationMs,
   active,
+  overlay,
 }: NodeMediaBodyProps) {
   return (
     <BaseNodeContent>
       <div
-        className="bg-muted/40 w-full overflow-hidden rounded-[inherit]"
+        className="bg-muted/40 relative w-full overflow-hidden rounded-[inherit]"
         style={{ aspectRatio: aspect }}
       >
         {mediaType === "image" ? (
@@ -266,6 +269,7 @@ export function NodeMediaBody({
         ) : (
           <VideoPlayer src={src} durationMs={durationMs} active={active} />
         )}
+        {overlay}
       </div>
     </BaseNodeContent>
   );

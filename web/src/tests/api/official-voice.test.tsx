@@ -92,3 +92,20 @@ describe("音色库列表缓存：切回音色库时先用上次的结果，不�
     expect(html).not.toContain('aria-label="音色181"');
   });
 });
+
+test("同时打开资产页和画布面板复用全量请求，完成后允许重新刷新", async () => {
+  const pending = Promise.withResolvers<{ items: ReturnType<typeof voice>[]; total: number }>();
+  const get = spyOn(service, "get").mockReturnValue(pending.promise);
+  try {
+    const a = listAllOfficialVoices();
+    const b = listAllOfficialVoices();
+    pending.resolve({ items: [voice(1, "晨光")], total: 1 });
+    const [first, second] = await Promise.all([a, b]);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(first).toBe(second);
+    await listAllOfficialVoices();
+    expect(get).toHaveBeenCalledTimes(2);
+  } finally {
+    get.mockRestore();
+  }
+});

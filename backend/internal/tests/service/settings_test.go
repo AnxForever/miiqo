@@ -534,7 +534,13 @@ func TestSMTPService_MailLocale(t *testing.T) {
 	if err := svc.SendPasswordResetCode(ctx, "a@x.com", "654321"); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"Video Canvas email service test", "Video Canvas registration verification code", "Video Canvas password reset code"}
+	if err := svc.SendLoginCode(ctx, "a@x.com", "241350"); err != nil {
+		t.Fatal(err)
+	}
+	if len(mailer.msgs) != 4 || !strings.Contains(mailer.msgs[3].Body, "241350") {
+		t.Fatal("login code missing")
+	}
+	want := []string{"Video Canvas email service test", "Video Canvas registration verification code", "Video Canvas password reset code", "Miiqo sign-in code"}
 	for i, msg := range mailer.msgs {
 		if msg.Subject != want[i] {
 			t.Errorf("message %d subject: %q", i, msg.Subject)

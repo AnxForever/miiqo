@@ -201,3 +201,28 @@ func TestRegisterCodeStore_Count(t *testing.T) {
 		})
 	}
 }
+
+func TestLoginCodeIsolation(t *testing.T) {
+	addr := os.Getenv("TEST_REDIS_ADDR")
+	if addr == "" {
+		t.Skip("需要独立 Redis")
+	}
+	client := redis.NewClient(&redis.Options{Addr: addr})
+	t.Cleanup(func() { _ = client.Close() })
+	key := uniq("login")
+	ctx := context.Background()
+	stores := []RegisterCodeStore{NewLoginCodeStore(client), NewRegisterCodeStore(client), NewPasswordResetCodeStore(client)}
+	for i, store := range stores {
+		if err := store.Save(ctx, key, fmt.Sprint(i), time.Minute); err != nil {
+			t.Fatal(err)
+		}
+		if ok, err := store.TryLock(ctx, key, time.Minute); err != nil || !ok {
+			t.Fatal("冷却冲突", err)
+		}
+	}
+	for i, store := range stores {
+		if ok, err := store.Check(ctx, key, fmt.Sprint(i), 5); err != nil || !ok {
+			t.Fatal("验证码冲突", err)
+		}
+	}
+}

@@ -31,16 +31,19 @@ const EMPTY: RegisterValues = { email: "", code: "", password: "", confirm: "" }
  * @param emailDomain 当前入口允许的注册邮箱域名
  * @param onSuccess 传回是否成为首个超级管理员
  * @param onSignIn 转到登录并带入已注册的邮箱
+ * @param resumeDraft 完成注册后继续编辑已有草稿
  * @param onSubmittingChange 注册时锁定表单切换
  */
 export function RegisterForm({
   needCode,
+  resumeDraft = false,
   emailDomain,
   onSuccess,
   onSignIn,
   onSubmittingChange,
 }: {
   needCode: boolean;
+  resumeDraft?: boolean;
   emailDomain?: string;
   onSuccess: (firstUser: boolean) => void;
   onSignIn?: (email: string) => void;
@@ -308,7 +311,8 @@ export function RegisterForm({
           </>
         ) : (
           <>
-            {t("register.submit")} <Play aria-hidden className="size-4 fill-current" />
+            {t(resumeDraft ? "stage.joinAndResume" : "register.submit")}{" "}
+            <Play aria-hidden className="size-4 fill-current" />
           </>
         )}
       </Button>

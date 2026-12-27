@@ -11,6 +11,8 @@ import {
   type MouseEvent as ReactMouseEvent,
   type Ref,
 } from "react";
+import { useTranslation } from "react-i18next";
+import { WritingLight } from "@/components/miiqo/writing-light";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Box, Camera, Clapperboard, Link2, Music, Shapes } from "lucide-react";
@@ -378,6 +380,7 @@ function MentionMenu({
   onHover: (index: number) => void;
   onPick: (entry: MenuEntry) => void;
 }) {
+  const { t } = useTranslation("canvas");
   const reduce = useReducedMotion();
   const listRef = useRef<HTMLDivElement>(null);
   const linked = entries.filter((entry) => entry.linked);
@@ -423,7 +426,7 @@ function MentionMenu({
         {!entry.linked && !plain && (
           <span className="text-muted-foreground flex shrink-0 items-center gap-0.5 text-[11px]">
             <Link2 className="size-3" />
-            连线
+            {t("mediaNode.link")}
           </span>
         )}
       </button>
@@ -434,7 +437,7 @@ function MentionMenu({
     <motion.div
       ref={listRef}
       role="listbox"
-      aria-label="引用画布里的素材"
+      aria-label={t("mediaNode.references")}
       // 点菜单不能抢走编辑器的焦点，否则光标和 @ 的位置就丢了
       onMouseDown={(event) => event.preventDefault()}
       initial={{ opacity: 0, scale: reduce ? 1 : 0.96, y: dy }}
@@ -462,7 +465,7 @@ function MentionMenu({
       {linked.length > 0 && (
         <>
           <p className="text-muted-foreground px-2 pt-1.5 pb-1 text-[11px]">
-            {plain?.linkedTitle ?? "已引用"}
+            {plain?.linkedTitle ?? t("mediaNode.linked")}
           </p>
           {linked.map(row)}
         </>
@@ -470,7 +473,7 @@ function MentionMenu({
       {canvas.length > 0 && (
         <>
           <p className="text-muted-foreground px-2 pt-1.5 pb-1 text-[11px]">
-            {plain?.canvasTitle ?? "画布中 · 选中后自动连线"}
+            {plain?.canvasTitle ?? t("mediaNode.autoLink")}
           </p>
           {canvas.map(row)}
         </>
@@ -478,8 +481,8 @@ function MentionMenu({
       {entries.length === 0 && (
         <p className="text-muted-foreground px-2.5 py-2.5 text-xs">
           {menu.query
-            ? `没有匹配「${menu.query}」的素材`
-            : (plain?.empty ?? "画布里还没有能引用的素材")}
+            ? t("mediaNode.noMatch", { query: menu.query })
+            : (plain?.empty ?? t("mediaNode.noReference"))}
         </p>
       )}
     </motion.div>,
@@ -606,6 +609,7 @@ export function PromptEditor({
    */
   acceptDrop?: (data: DataTransfer) => { id: string; label: string } | null;
 }) {
+  const { t } = useTranslation("canvas");
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [active, setActive] = useState(0);
 
@@ -640,7 +644,7 @@ export function PromptEditor({
   const editorProps = useMemo<UseEditorOptions["editorProps"]>(
     () => ({
       attributes: {
-        "aria-label": "提示词",
+        "aria-label": t("mediaNode.promptLabel"),
         "aria-multiline": "true",
         role: "textbox",
         ...(presenceNode && {
@@ -736,6 +740,7 @@ export function PromptEditor({
       onValueChange,
       pick,
       presenceNode,
+      t,
       value,
     ],
   );
@@ -833,8 +838,8 @@ export function PromptEditor({
       (seg) => seg.type === "ref" || (seg.type === "text" && seg.text.trim() !== ""),
     );
     const preset = tpl.kind === "vtpl" ? findPreset("vtpl", tpl.id) : findPreset("tpl", tpl.id);
-    return written || !preset ? null : `${preset.usage}。可以补充说明，也可以直接发送`;
-  }, [value]);
+    return written || !preset ? null : t("mediaNode.presetHint", { usage: preset.usage });
+  }, [value, t]);
 
   return (
     <>
@@ -851,6 +856,7 @@ export function PromptEditor({
             : undefined
         }
       >
+        {!disabled && <WritingLight />}
         <EditorContent
           editor={editor}
           className={fill ? "flex min-h-0 flex-1 flex-col" : undefined}

@@ -17,6 +17,7 @@ function CopyButton({
   iconOnly,
   variant = "ghost",
   onError,
+  onCopied,
 }: {
   text: string;
   label?: string;
@@ -27,6 +28,8 @@ function CopyButton({
   variant?: "ghost" | "outline";
   /** 两种复制方式都失败时调用；不传则静默 */
   onError?: () => void;
+  /** 通知调用者清除之前的复制失败信息。 */
+  onCopied?: () => void;
 }) {
   const { t } = useTranslation("admin");
   const [copied, setCopied] = useState(false);
@@ -43,21 +46,23 @@ function CopyButton({
       return;
     }
     setCopied(true);
+    onCopied?.();
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1500);
   };
+  const accessibleLabel = copied ? t("shared.copied") : label || t("shared.copy");
   return (
     <Button
       type="button"
       variant={variant}
       size={iconOnly ? "icon-xs" : "xs"}
       className={className}
-      aria-label={iconOnly ? label : undefined}
-      title={iconOnly ? label : undefined}
+      aria-label={iconOnly ? accessibleLabel : undefined}
+      title={iconOnly ? accessibleLabel : undefined}
       onClick={() => void copy()}
     >
       {copied ? <Check /> : <Copy />}
-      {!iconOnly && (copied ? t("shared.copied") : label || t("shared.copy"))}
+      {!iconOnly && accessibleLabel}
     </Button>
   );
 }

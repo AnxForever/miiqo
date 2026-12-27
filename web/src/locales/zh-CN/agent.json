@@ -109,6 +109,18 @@
     "drama_run_job": {
       "label": "提交任务",
       "verb": "提交"
+    },
+    "creative_memory": {
+      "label": "创作记忆",
+      "verb": "记忆"
+    },
+    "director_review": {
+      "label": "作品复盘",
+      "verb": "复盘"
+    },
+    "director_library": {
+      "label": "导演经验库",
+      "verb": "查经验"
     }
   },
   "runStatus": {
@@ -166,7 +178,10 @@
       "frame": "截取了视频帧",
       "search": "搜索了网页",
       "web": "读取了网页",
-      "unknown": "调用了「{{verb}}」"
+      "unknown": "调用了「{{verb}}」",
+      "memory": "查看了创作记忆",
+      "review": "复盘了作品",
+      "library": "查看了导演经验库"
     },
     "adminPhrase": {
       "admin_query": "查询了后台记录",
@@ -330,5 +345,83 @@
     "more": "还有 {{count}} 条",
     "images_one": "{{count}} 张图",
     "images_other": "{{count}} 张图"
+  },
+  "reader": {
+    "reading": "阅读设置",
+    "size": "正文字号",
+    "small": "小字",
+    "normal": "标准",
+    "large": "大字",
+    "spacing": "行距",
+    "compact": "紧凑",
+    "relaxed": "舒适",
+    "loose": "宽松",
+    "focus": "专注阅读",
+    "greet": "和米可兔打招呼",
+    "contents": "段落目录",
+    "prev": "上一段",
+    "next": "下一段",
+    "unread": "新回复",
+    "bottom": "回到底部",
+    "quote": "引用追问",
+    "quoteReply": "引用回复",
+    "remove": "移除引用",
+    "source": "回到引用原文",
+    "back": "回到追问",
+    "missing": "原文尚未载入，可上翻查看更早的消息。",
+    "copy": "复制",
+    "copied": "已复制",
+    "failed": "复制失败，请手动复制",
+    "limit": "含引用的消息最多 20,000 字",
+    "search": "搜索本画布的会话",
+    "noResults": "没有匹配的对话",
+    "creative": "创作记忆与导演经验",
+    "remember": "记住偏好",
+    "list": "查看创作偏好",
+    "edit": "更正偏好",
+    "forget": "忘记偏好",
+    "library": "导演经验库",
+    "review": "复盘选中作品",
+    "history": "复盘近期创作",
+    "compare": "两版盲投",
+    "newTitle": "今天想拍点什么？",
+    "newReview": "帮我复盘这组镜头",
+    "newVote": "比较两个版本",
+    "newMemory": "记住我的创作偏好",
+    "quotePrompt": "结合上面的引用，请帮我提炼一条创作偏好，先让我确认适用范围。",
+    "mode": "任务模式",
+    "trial": "A/B 试拍",
+    "scope": "创作偏好",
+    "vote": "提交投票",
+    "confirm": "确认选择",
+    "submitting": "提交中…",
+    "story": "叙事",
+    "composition": "构图",
+    "emotion": "情绪",
+    "pace": "节奏",
+    "overall": "整体",
+    "abstain": "整体选「无法判断」可跳过记录",
+    "tie": "相当",
+    "unknown": "无法判断",
+    "tryAgain": "提交失败，已保留选择，请重试。",
+    "selected": "已确认 · {{value}}",
+    "reedit": "重新编辑",
+    "timedOut": "本轮已超时，可编辑原消息后重试。",
+    "retryNote": "检查上一轮的结果后再发送。",
+    "prompt": {
+      "list": "请展示我已确认的创作偏好，说明哪些用于本画布。",
+      "remember": "请帮我记住一条创作偏好，先让我确认范围。我的偏好是",
+      "edit": "请更正我的创作偏好，先让我确认修改范围。我要修改的是",
+      "forget": "请列出我保存的创作偏好，让我选择要忘记的主题和范围。",
+      "library": "请打开我的个人导演经验库，列出已生效的手法、正在积累的方法和反例。",
+      "review": "请先查看引用的作品，提炼一个有明确依据的导演手法，用复盘卡让我评价。",
+      "history": "请复盘这张画布最近的执行和创作反馈，给出下一次的调整建议。",
+      "compare": "请先读取引用的两版作品，找出可比较的差异，发起五项 A/B 盲投。等我投票后再揭晓。"
+    },
+    "submitted": "已提交",
+    "saved": "已记住 · {{scope}}",
+    "forgot": "已忘记 · {{scope}}",
+    "thisCanvas": "这张画布",
+    "allCanvases": "我的所有画布"
   }
 }
