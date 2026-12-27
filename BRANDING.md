@@ -9,8 +9,23 @@ The [MIT License](LICENSE) covers Miiqo’s source code and documentation text, 
 The **Miiqo** name in any capitalization, **米可**, **米可兔**, the wordmark, logo, mascot, character artwork and distinctive brand animations are reserved to their respective rights holders. The MIT grant covers the code that draws or animates them. The brand artwork and visual identity it depicts are separate.
 
 - **Running the project.** You may view these materials in the repository, keep them in source forks for development, run the project locally for testing and contribute changes here.
-- **Attribution.** You may truthfully describe a project as “based on Miiqo” or “compatible with Miiqo” and link to [miiqo.cn](https://miiqo.cn/). Use your own identity and avoid implying official status, sponsorship or endorsement.
-- **Releasing your own product.** Use your own name, logo, character and promotional graphics for public deployments, apps, domains, hosted services and redistributed builds, whether free or paid. Adopting Miiqo branding, extracting its artwork for reuse, or using a confusingly similar version as your identity requires prior written permission from the relevant rights holder.
+- **Factual references.** You may link to [miiqo.cn](https://miiqo.cn/) and say “based on Miiqo” or “compatible with Miiqo” when accurate. Make the operator’s identity clear and avoid implying official status, affiliation or endorsement.
+- **Your own brand.** Use your own name, logo, character and promotional graphics for public releases. Linking to GitHub is optional for fully rebranded deployments, API-only integrations without Miiqo branding and factual references.
+
+### Branded deployments
+
+**Obtain prior written permission from the relevant rights holder before using Miiqo branding.** This includes adopting the name, reusing the artwork or using a confusingly similar identity in apps, domains, hosted services, redistributed builds or promotions. You need this permission even if you already link to the repository.
+
+Every authorized third-party deployment that displays Miiqo branding to users **must link directly to [AnxForever/miiqo on GitHub](https://github.com/AnxForever/miiqo)**. This covers free and paid services, including embedded interfaces and reseller deployments. For example, if a New API relay embeds the studio and keeps the rabbit mascot, this rule applies even if the relay uses its own name.
+
+- Place the link in the branded interface’s footer or on an About page directly accessible from its main navigation. Make the link visible and clickable for users without admin privileges on every supported desktop and mobile layout.
+- Keep the link in place for as long as you display the brand. If it is missing, hidden or misdirected, promptly restore it or remove the branding. The rights holder may seek remedies under the agreement and applicable law.
+
+```html
+<a href="https://github.com/AnxForever/miiqo">Built with Miiqo · GitHub</a>
+```
+
+In the written authorization, identify the operator, site or app, permitted uses, assets and duration. Both parties should explicitly confirm the link requirement and reference this document by its Git commit ID. Earlier permissions follow their agreed terms unless both parties agree to a change.
 
 These guidelines apply to the brand only. They preserve rights granted by the MIT License and uses permitted by law.
 
@@ -21,8 +36,23 @@ These guidelines apply to the brand only. They preserve rights granted by the MI
 **Miiqo（含 miiqo 等大小写形式）、米可、米可兔**的名称、字标、图标、吉祥物、角色美术和品牌动效由相应权利人保留权利。绘制和驱动动效的代码适用 MIT，画面中的品牌形象另行授权。
 
 - **本地开发**可以查看仓库里的素材，在开发用的源码分支中保留它们，运行项目进行本地测试，并向本项目贡献改动。
-- **注明来源**可以如实写明「基于 Miiqo 开发」或「兼容 Miiqo」，并链接到 [miiqo.cn](https://miiqo.cn/)。请避免暗示官方身份、合作关系或背书。
-- **对外发布**应用、网站、域名、托管服务或安装包时，无论免费还是收费，请使用自己的名称、标志、角色和宣传图。使用米可品牌、提取品牌素材另作他用，或将容易造成混淆的变体用作自己的标识，须事先取得相应权利人的书面授权。
+- **说明来源**时，可以如实写明「基于 Miiqo 开发」或「兼容 Miiqo」，并链接到 [miiqo.cn](https://miiqo.cn/)。请明确实际运营方，避免暗示官方身份、合作关系或背书。
+- **使用自有品牌**发布产品时，请换用自己的名称、标志、角色和宣传图。完整换标、仅接入 API 且未沿用品牌，或仅如实说明来源时，GitHub 链接可选。
+
+### 沿用品牌的部署
+
+在应用、域名、托管服务、安装包或宣传中沿用米可名称、复用品牌美术，或使用容易造成混淆的标识，**须事先取得相应权利人的书面授权**。已挂出仓库链接的站点也须取得授权。
+
+获准沿用米可品牌的第三方部署，**必须在用户界面显著展示直达 [GitHub 仓库 AnxForever/miiqo](https://github.com/AnxForever/miiqo) 的链接**。免费和收费服务、嵌入式界面及转售部署均适用。例如，使用 New API 的中转站即使换了站名，只要嵌入的创作台仍展示米可兔，就须取得授权并挂出链接。
+
+- 将链接放在展示米可品牌的界面页脚，或从该界面主导航可直接进入的「关于」页。在服务支持的桌面端和移动端，普通用户都必须能清楚看到并点击链接。
+- 沿用品牌期间，链接须持续可见、有效。如有遗漏、隐藏或跳转错误，请及时恢复链接或移除米可品牌。权利人可依约、依法追究相应责任。
+
+```html
+<a href="https://github.com/AnxForever/miiqo">基于 Miiqo 构建 · GitHub</a>
+```
+
+请在书面授权中列明运营主体、站点或应用、获准使用的素材、用途和期限。双方应注明本说明对应的 Git 提交号，并明确同意上述链接展示要求。已有授权按原约定执行，变更须经双方同意。
 
 本说明仅涉及品牌。MIT 已授予的代码使用权和法律允许的使用方式继续有效。
 
