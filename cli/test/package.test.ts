@@ -28,10 +28,11 @@ test("package.json：只经 GitHub Release 分发，标成 private 防止误发�
   assert.equal(pkg.private, true);
   assert.equal(pkg.publishConfig, undefined);
   assert.equal(pkg.scripts?.prepublishOnly, undefined);
-  assert.equal(pkg.license, "SEE LICENSE IN LICENSE");
+  assert.equal(pkg.license, "MIT");
   const notice = fs.readFileSync(path.join(root, "LICENSE"), "utf8");
-  assert.match(notice, /Miiqo/);
-  assert.match(notice, /All rights reserved/i);
+  assert.match(notice, /^MIT License/);
+  assert.match(notice, /Permission is hereby granted, free of charge/);
+  assert.match(notice, /Copyright \(c\) 2026 Miiqo contributors/);
   assert.match(notice, /Copyright \(c\) 2026 Smooth/);
   assert.match(pkg.repository?.url ?? "", /AnxForever\/miiqo/);
   assert.ok(pkg.homepage);
@@ -46,7 +47,9 @@ test("package.json：CI 与发布流程按这些脚本名调用", () => {
 });
 
 test("npm pack：随包有 dist、skill（含 .ts 脚本）、README，不带 src 与 test", () => {
-  const out = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
+  const args = ["pack", "--dry-run", "--json", "--ignore-scripts"];
+  const npm = process.env.npm_execpath;
+  const out = spawnSync(npm ? process.execPath : "npm", npm ? [npm, ...args] : args, {
     cwd: root,
     encoding: "utf8",
   });

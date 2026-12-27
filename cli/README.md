@@ -1,6 +1,6 @@
 # Miiqo · video-canvas-cli（beta）
 
-Miiqo 原创改动由相应权利人保留权利。Kule 原有代码沿用 MIT，详见随包提供的 [LICENSE](LICENSE)。
+命令行代码采用 [MIT 许可](LICENSE)，允许商用。对外发布自己的版本时请换用自有名称和视觉标识，详见[米可品牌使用说明](https://github.com/AnxForever/miiqo/blob/master/BRANDING.md)。
 
 米可 Miiqo（video-canvas）的命令行。用设备码登录，不用把密码或长期令牌交给脚本；画布、模型与积分、生成任务、
 画布 Agent（米可兔）、短剧只读、运行记录都走已有的 HTTP 接口。
@@ -13,24 +13,17 @@ Miiqo 原创改动由相应权利人保留权利。Kule 原有代码沿用 MIT�
 
 ## 安装
 
-安装包随每次站点发版挂在 GitHub Release 上（不发布到 npm 仓库），需要 Node 22.18+（随包技能里的脚本直接跑 `.ts`）。站点提供一键脚本（下载、校验 sha256、装 CLI、装技能）：
+需要 Node.js 22.18 或以上版本。从 Miiqo 仓库根目录构建当前版本。
 
-```bash
-curl -fsSL <站点>/api/v1/cli/install.sh | sh          # macOS / Linux
-irm <站点>/api/v1/cli/install.ps1 | iex               # Windows PowerShell
+```sh
+npm ci --prefix cli
+npm run build --prefix cli
+node cli/dist/cli.js --help
 ```
 
-脚本内嵌在后端（`backend/internal/cliinstall/`），由 `GET /api/v1/cli/install.sh|.ps1` 下发。也可以手动装（不校验 sha256）：
+如需使用全局命令，在 `cli/` 目录运行 `npm pack`，再用 `npm install -g` 安装生成的本地压缩包。`vc` 与 `video-canvas-cli` 指向同一个入口。使用设备码授权前，请核对目标站点。
 
-```bash
-npm i -g https://github.com/zaylora/video-canvas/releases/latest/download/video-canvas-cli.tgz
-vc skill install    # 把技能装进终端助手
-vc --version        # 与 video-canvas-cli --version 等价；--json 给脚本读
-```
-
-升级就是重跑同一条命令。版本只看 `package.json`，**与站点版本无关**；发版时 `release-docker.yml` 用 `npm pack` 打包，
-连同 `.sha256` 与清单 `video-canvas-cli.json` 一起挂到 Release 上。
-运行时零第三方依赖。
+站点的一键安装脚本和自动更新使用预配置的发布源。自行分发时，请检查下载地址与版本清单是否指向自己的 Release。
 
 ## 配套技能
 

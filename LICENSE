@@ -1,59 +1,22 @@
-Miiqo 米可
+MIT License
 
-Miiqo-specific contributions
------------------------------
+Copyright (c) 2026 Smooth
+Copyright (c) 2026 Miiqo contributors
 
-Original Miiqo code, modifications, documentation and artwork belong to
-their respective rights holders. All rights reserved. Use, copying,
-modification, redistribution, sublicensing or commercial exploitation
-of these contributions requires the permission of the relevant rights
-holder, except as permitted by law or by a separate agreement.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-This includes the original rabbit character, illustrations, animation
-frames and carrot artwork, as well as original material in the screenshots
-and recordings.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Commercial use of the Miiqo brand / 品牌商用
--------------------------------------------
-
-No commercial brand license is granted by this repository. Except where
-applicable law permits otherwise, third parties must obtain prior written
-permission from the relevant rights holder to use Miiqo (in any letter
-case), 米可, 米可兔, the wordmark, logo or mascot as branding for products
-or services. This includes names of apps, websites, domains, hosted
-instances, paid APIs and resold versions, and branding in advertising.
-
-Do not imply official status, affiliation, sponsorship or endorsement
-without authorization. Lawful factual references to the project, including
-source attribution and accurate compatibility statements, are unaffected.
-The original Kule code remains available on its own MIT terms.
-
-本仓库未授予品牌商用许可。除适用法律另有规定外，未经相应权利人事先书面
-授权，第三方不得将 Miiqo（含 miiqo 等大小写形式）、米可、米可兔、字标、
-图标或吉祥物作为其商业产品或服务的品牌使用。这包括为应用、网站、域名、
-托管实例、付费 API 和转售版本命名，以及在广告中作为品牌标识使用。
-
-未经授权，不得暗示官方身份、关联、赞助或认可。依法如实注明项目来源或
-说明兼容性等指称性使用不受影响。Kule 原有代码继续适用其 MIT 许可。
-
-In files containing both upstream and new material, this reservation applies
-only to the original Miiqo contributions. Upstream code and third-party
-materials are governed by their respective licenses and notices.
-
-Kule (video-canvas) v0.8.6
---------------------------
-
-Source: https://github.com/zaylora/video-canvas
-Commit: 9ff6bfc7d72c5b24589649546a5585151287ab07
-
-Kule material, including the upstream portions of modified files, is
-licensed under the MIT License. The original copyright and permission
-notice is reproduced in licenses/Kule-MIT.txt. Include that notice with
-copies or substantial portions of the Kule software.
-
-米可 Miiqo 的原创代码、改动和美术素材由相应权利人保留权利。除法律规定
-或另行授权外，使用、复制、修改、分发或商业利用这些内容须获得权利人许可。
-该范围包括米可自有的字标、米可兔形象、插画、动画和胡萝卜图形。
-
-源自 Kule 的部分适用 MIT 许可，完整版权和许可声明见 licenses/Kule-MIT.txt。
-同一文件内的原创改动与上游内容分别适用相应条款。第三方内容按各自许可使用。
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
