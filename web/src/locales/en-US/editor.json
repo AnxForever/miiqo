@@ -128,7 +128,16 @@
       "conflict": "Conflicts detected",
       "ended": "Session ended"
     },
-    "openConflicts": "Resolve collaboration conflicts"
+    "openConflicts": "Resolve collaboration conflicts",
+    "name": "Canvas name",
+    "retryRename": "Retry rename",
+    "renameError": "Couldn’t rename. Try again.",
+    "renameFailed": "Couldn’t save the new name. Try again.",
+    "savedDraft": "Restored your unsynced edits",
+    "copyTitle": "{{title}} (copy)",
+    "copySaved": "Saved as “{{title}}”",
+    "openCopy": "Open",
+    "reconnecting": "Reconnecting…"
   },
   "emptyState": {
     "upload": "Upload media",
@@ -299,5 +308,21 @@
     "active": "Available",
     "pending": "Filing in progress",
     "attention": "Needs attention"
+  },
+  "recovery": {
+    "title": "A newer version is available",
+    "description": "Save your draft as a new canvas to keep both versions. This canvas will load the latest version.",
+    "latest": "Load latest version",
+    "save": "Save as a new canvas",
+    "retry": "Retry saving a copy",
+    "saving": "Saving a copy…",
+    "failed": "Couldn’t save a copy. Your draft is still here. Check your connection and try again.",
+    "notReady": "The canvas is still loading. Try again in a moment.",
+    "discardTitle": "Discard your draft?",
+    "discardBody": "Loading the latest version will permanently remove this local draft.",
+    "discard": "Discard draft",
+    "back": "Back to comparison",
+    "totals": "Nodes {{nodes}} · Connections {{edges}}",
+    "more": "Show remaining changes ({{count}})"
   }
 }

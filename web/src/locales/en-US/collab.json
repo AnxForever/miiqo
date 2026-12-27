@@ -171,8 +171,8 @@
     "structural": "Structural change"
   },
   "conflicts": {
-    "title": "Resolve collaboration conflicts",
-    "description": "Compare the starting point, the latest content, and your draft, then choose what to keep.",
+    "title": "Review conflicting edits",
+    "description": "Your choice applies to all changes in this draft.",
     "rejected_one": "The server didn't accept this draft. {{count}} change wasn't saved.",
     "rejected_other": "The server didn't accept this draft. None of the {{count}} changes were saved.",
     "expired_one": "This draft is over 24 hours old and has {{count}} change. Check the current canvas before applying it.",
@@ -184,7 +184,40 @@
     "mine": "My draft",
     "keepLatest": "Keep latest",
     "applyMine": "Apply my draft",
-    "none": "None"
+    "none": "None",
+    "count_one": "{{count}} draft to review",
+    "count_other": "{{count}} drafts to review",
+    "copy": "Copy my draft",
+    "copyFailed": "Couldn’t copy. Select the text and copy it manually.",
+    "missing": "This node was deleted. Copy your draft before keeping the latest version.",
+    "deleted": "Deleted",
+    "empty": "Empty",
+    "confirmUpdate": "I’ve checked the update",
+    "newer": "The content changed while you were reviewing it.",
+    "other": "Other settings",
+    "label": "Name",
+    "prompt": "Prompt",
+    "text": "Text",
+    "position": "Position",
+    "color": "Group color",
+    "labelColor": "Title color",
+    "params": "Generation settings",
+    "references": "References",
+    "model": "Model",
+    "character": "Character",
+    "parent": "Parent group",
+    "scene": "Director scene",
+    "timeline": "Timeline",
+    "asset": "Asset",
+    "output": "Selected output",
+    "width": "Width",
+    "height": "Height",
+    "storyboard": "Storyboard",
+    "group": "Group",
+    "edge": "Connection",
+    "node": "Node",
+    "clear": "Remove",
+    "create": "Create"
   },
   "history": {
     "title": "Version activity",
@@ -309,5 +342,21 @@
         "Save your work and get some rest."
       ]
     }
+  },
+  "suggestions": {
+    "description": "Compare each suggestion with the current canvas.",
+    "current": "Current",
+    "copy": "Copy suggestion",
+    "changed": "The canvas changed. Review the updated content before applying.",
+    "denied": "This suggestion expired or you no longer have access.",
+    "failed": "Couldn’t process the suggestion. Try again.",
+    "loading": "Loading suggestions…",
+    "empty": "No suggestions to review.",
+    "unavailable": "A node in this suggestion was deleted or restored to a newer version.",
+    "apply": "Apply suggestion",
+    "dismiss": "Dismiss",
+    "applied": "Suggestion applied",
+    "dismissed": "Suggestion dismissed",
+    "refresh": "Refresh suggestions"
   }
 }

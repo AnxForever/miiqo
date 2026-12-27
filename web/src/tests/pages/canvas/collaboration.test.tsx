@@ -46,6 +46,193 @@ const graph = (): CanvasGraphDto => ({
 const passResponse = <T,>(data: unknown): T => data as T;
 
 describe("画布协作增量", () => {
+  test("重新进入时，失效草稿显示编辑起点、云端现值和最后一次输入", async () => {
+    const dom = await installDom();
+    try {
+      const initial = graph();
+      const session = new CanvasCollaborationSession(1, 8, initial);
+      const first = structuredClone(initial);
+      first.nodes[0].data.label = "第一次编辑";
+      session.capture(initial, first);
+      const next = structuredClone(first);
+      next.nodes[0].data.label = "本地最后一次编辑";
+      session.capture(first, next);
+      session.store("recover");
+      const saved = JSON.parse(sessionStorage.getItem("recover")!);
+      saved.pending[0].createdAt -= 25 * 60 * 60 * 1000;
+      sessionStorage.setItem("recover", JSON.stringify(saved));
+      const latest = structuredClone(initial);
+      latest.nodes[0].data.label = "协作者已保存";
+      const returned = new CanvasCollaborationSession(1, 9, latest);
+      returned.restore("recover");
+      const [review] = returned.reviewConflicts;
+      expect(review.expired).toBe(true);
+      expect(review.comparisons).toMatchObject([
+        {
+          id: "first",
+          field: "data.label",
+          origin: "旧标题",
+          latest: "协作者已保存",
+          mine: "本地最后一次编辑",
+        },
+      ]);
+      expect(returned.resolve(review.batch.opId, true, review.reviewRevision)).toBe(true);
+      expect(returned.next()?.changes[0].fields).toEqual({ "data.label": "本地最后一次编辑" });
+    } finally {
+      dom.restore();
+    }
+  });
+
+  test("协作者删除节点后，不能用空提交吞掉本地提示词，仍可查看草稿", () => {
+    const session = new CanvasCollaborationSession(1, 8, graph());
+    session.stagePrompt("first", "风吹过草原，米可兔看向远方", 8, "");
+    const sent = session.next()!;
+    session.apply(
+      {
+        epoch: 1,
+        revision: 9,
+        opId: "another",
+        changes: [{ kind: "node", id: "first", action: "delete" }],
+      },
+      "replay",
+    );
+    session.apply({
+      epoch: 1,
+      revision: 9,
+      opId: sent.opId,
+      conflicts: [{ kind: "node", id: "first", field: "", revision: 9, value: null }],
+    });
+    expect(session.resolve(sent.opId, true, 9)).toBe(false);
+    expect(session.reviewConflicts[0].comparisons).toMatchObject([
+      { id: "first", field: "data.prompt", mine: "风吹过草原，米可兔看向远方", missing: true },
+    ]);
+    expect(session.next()).toBeNull();
+    expect(session.resolve(sent.opId, false)).toBe(true);
+    expect(session.unsaved).toBe(false);
+  });
+
+  test("双端编辑同一节点时同时展示本批的其他字段，空提示词不能回退到旧值", () => {
+    const original = graph();
+    const session = new CanvasCollaborationSession(1, 8, original);
+    const local = {
+      kind: "node" as const,
+      id: "first",
+      fields: { "data.label": "我的镜头", position: { x: 24, y: 0 } },
+    };
+    session.capture(original, applyCollaborationChanges(original, [local]));
+    const sent = session.next()!;
+    session.apply(
+      {
+        epoch: 1,
+        revision: 9,
+        opId: "other",
+        changes: [{ kind: "node", id: "first", fields: { "data.label": "新标题" } }],
+      },
+      "replay",
+    );
+    session.apply({
+      epoch: 1,
+      revision: 9,
+      opId: sent.opId,
+      conflicts: [{ kind: "node", id: "first", field: "data.label", revision: 9, value: "旧回执" }],
+    });
+    expect(session.reviewConflicts[0].comparisons).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "first",
+          field: "data.label",
+          origin: "旧标题",
+          latest: "新标题",
+          mine: "我的镜头",
+        }),
+        expect.objectContaining({
+          id: "first",
+          field: "position",
+          origin: { x: 0, y: 0 },
+          latest: { x: 0, y: 0 },
+          mine: { x: 24, y: 0 },
+        }),
+      ]),
+    );
+    session.stagePrompt("second", "临时文字", 9, "");
+    const prompt = session.next()!;
+    session.reject(prompt.opId);
+    session.stagePrompt("second", "", 9, "临时文字");
+    expect(session.reviewConflicts[1].comparisons?.[0]?.mine).toBe("");
+  });
+
+  test("空白改动结束后回到已同步，提示词冲突后的继续输入也保留冲突入口", async () => {
+    const dom = await installDom();
+    const initial = graph();
+    const snapshot = {
+      epoch: 1,
+      role: "editor" as const,
+      canvas: {
+        id: "paused",
+        title: "协作",
+        description: null,
+        version: 8,
+        graph: initial,
+        createdAt: "",
+        updatedAt: "",
+      },
+    };
+    let live!: ReturnType<typeof useCanvasCollaboration>;
+    let current = initial;
+    const post = spyOn(service, "post").mockImplementation(async (_path, body) => {
+      const { opId } = body as CollaborationBatch;
+      return passResponse({
+        epoch: 1,
+        revision: 8,
+        opId,
+        conflicts: [
+          { kind: "node", id: "first", field: "data.prompt", revision: 8, value: "最新" },
+        ],
+      });
+    });
+    function Workspace() {
+      const api = useCanvasCollaboration(snapshot);
+      const { connect } = api.graph;
+      useEffect(() => {
+        live = api;
+      });
+      useEffect(
+        () =>
+          connect({
+            read: () => current,
+            render: (g) => {
+              current = g;
+            },
+          }),
+        [connect],
+      );
+      return null;
+    }
+    const view = await dom.mount(<Workspace />);
+    try {
+      await dom.act(async () => {
+        live.graph.changed();
+        await live.graph.flush();
+      });
+      expect(live.graph.status).toBe("saved");
+      await dom.act(async () => {
+        live.graph.promptEditing!.write("first", "我的镜头");
+        await live.graph.flush();
+      });
+      expect(live.graph.status).toBe("conflict");
+      await dom.act(async () => {
+        live.graph.promptEditing!.write("first", "我的镜头和光线");
+        await live.graph.flush();
+      });
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(live.graph.status).toBe("conflict");
+    } finally {
+      await view.unmount();
+      post.mockRestore();
+      dom.restore();
+    }
+  });
+
   test("两端远景拖同一节点时，后提交的一端报告冲突，接受远端后重新打开结果一致", () => {
     const initial = graph();
     const alice = new CanvasCollaborationSession(1, 8, initial);

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { Check, CloudAlert, LoaderCircle, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Check, CloudAlert, LoaderCircle, GitMerge } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { DURATION, EASE_OUT } from "@/lib/motion";
@@ -22,11 +22,25 @@ function SaveIndicator({
   syncing,
 }: {
   status: SaveStatus;
-  onSave?: () => void;
+  onSave?: () => Promise<boolean>;
   onOpenConflicts?: () => void;
   syncing: boolean;
 }) {
   const { t } = useTranslation("editor");
+  const reduced = useReducedMotion();
+  const locked = useRef(false);
+  const [retrying, setRetrying] = useState(false);
+  const retry = async () => {
+    if (!onSave || locked.current) return;
+    locked.current = true;
+    setRetrying(true);
+    try {
+      await onSave();
+    } finally {
+      locked.current = false;
+      setRetrying(false);
+    }
+  };
   const [quiet, setQuiet] = useState(false);
   useEffect(() => {
     if (status !== "saved" || syncing) return;
@@ -35,17 +49,21 @@ function SaveIndicator({
   }, [status, syncing]);
 
   const Icon =
-    status === "saving" || status === "loading"
+    retrying || status === "saving" || status === "loading"
       ? LoaderCircle
       : status === "error"
         ? CloudAlert
         : status === "conflict"
-          ? RefreshCw
+          ? GitMerge
           : Check;
   const error = status === "error";
   const action = error ? onSave : status === "conflict" ? onOpenConflicts : undefined;
   const Indicator = action ? "button" : "span";
-  const text = syncing ? t(`identity.sync.${status}`) : t(`identity.save.${status}`);
+  const text = retrying
+    ? t(syncing ? "identity.reconnecting" : "identity.save.saving")
+    : syncing
+      ? t(`identity.sync.${status}`)
+      : t(`identity.save.${status}`);
 
   return (
     <Indicator
@@ -53,23 +71,34 @@ function SaveIndicator({
       role={action ? undefined : "status"}
       aria-label={status === "conflict" && action ? t("identity.openConflicts") : undefined}
       title={text}
-      onClick={action}
+      disabled={action ? retrying : undefined}
+      aria-busy={retrying || undefined}
+      onClick={error && onSave ? retry : action}
       className={cn(
         "text-muted-foreground flex h-8 shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-1.5 text-xs transition-colors @max-[15rem]:pr-1.5",
         action &&
           "hover:bg-chrome-hover focus-visible:ring-ring cursor-pointer focus-visible:ring-2",
-        error && "text-destructive hover:bg-destructive/10",
+        status === "conflict" && "bg-status-warning/10 text-foreground hover:bg-status-warning/20",
+        retrying && "text-status-running cursor-wait",
+        error && !retrying && "text-destructive hover:bg-destructive/10",
       )}
     >
-      <Icon className={cn("size-3.5 shrink-0", status === "saving" && "animate-spin")} />
+      <Icon
+        aria-hidden
+        className={cn(
+          "size-3.5 shrink-0",
+          status === "conflict" && "text-status-warning",
+          (status === "saving" || retrying || status === "loading") && "motion-safe:animate-spin",
+        )}
+      />
       <AnimatePresence>
         {!quiet && (
           <motion.span
             key={status}
-            initial={{ opacity: 0, width: 0 }}
-            animate={{ opacity: 1, width: "auto" }}
-            exit={{ opacity: 0, width: 0 }}
-            transition={{ duration: DURATION.slow, ease: EASE_OUT }}
+            initial={reduced ? false : { opacity: 0, y: 2 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, transition: { duration: reduced ? 0 : DURATION.exit } }}
+            transition={{ duration: reduced ? 0 : DURATION.base, ease: EASE_OUT }}
             className="overflow-hidden whitespace-nowrap @max-[15rem]:sr-only"
           >
             {text}
@@ -92,7 +121,7 @@ export function CanvasIdentity({
   title: string;
   rename?: (title: string) => Promise<boolean> | void;
   status?: SaveStatus;
-  save?: () => void;
+  save?: () => Promise<boolean>;
   openConflicts?: () => void;
   syncing?: boolean;
 }) {

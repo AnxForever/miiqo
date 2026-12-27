@@ -128,7 +128,16 @@
       "conflict": "存在冲突",
       "ended": "会话已结束"
     },
-    "openConflicts": "处理协作冲突"
+    "openConflicts": "处理协作冲突",
+    "name": "画布名称",
+    "retryRename": "重试改名",
+    "renameError": "改名失败，点击重试",
+    "renameFailed": "改名没保存上，请稍后再试",
+    "savedDraft": "已恢复上次未同步的改动",
+    "copyTitle": "{{title}} 副本",
+    "copySaved": "已另存为「{{title}}」",
+    "openCopy": "打开",
+    "reconnecting": "正在重新连接…"
   },
   "emptyState": {
     "upload": "上传素材",
@@ -299,5 +308,21 @@
     "active": "可用",
     "pending": "备案中",
     "attention": "需处理"
+  },
+  "recovery": {
+    "title": "画布有了新版本",
+    "description": "另存草稿可以保留两份内容，当前画布将载入云端版本。",
+    "latest": "加载最新版本",
+    "save": "另存为新画布",
+    "retry": "重试另存",
+    "saving": "正在另存…",
+    "failed": "另存失败，草稿还在。请检查网络后重试。",
+    "notReady": "画布还在准备中，请稍后重试。",
+    "discardTitle": "放弃这份草稿？",
+    "discardBody": "将加载云端最新版本。本地草稿会被清除，无法撤销。",
+    "discard": "确认放弃草稿",
+    "back": "返回对比",
+    "totals": "{{nodes}} 个节点 · {{edges}} 条连线",
+    "more": "展开其余 {{count}} 项改动"
   }
 }

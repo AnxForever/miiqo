@@ -7,6 +7,7 @@ import {
 
 import type { CollaborationBatch, CollaborationResult } from "@/api/canvas/collaboration";
 import type { CanvasGraphDto } from "@/api/canvas/type";
+import { compareCanvasEdits, type CanvasComparison } from "./conflict-comparison";
 import {
   applyCollaborationChanges,
   canonicalStructuredValue,
@@ -30,6 +31,8 @@ export type PendingEdit = {
 
 export type ConflictReview = PendingEdit & {
   reviewRevision: CanvasVersion;
+  /** 包含关联草稿且与当前画布重新比对过的全部字段。 */
+  comparisons?: CanvasComparison[];
   draftValues?: Record<string, Record<string, unknown>>;
 };
 
@@ -186,21 +189,46 @@ export class CanvasCollaborationSession {
     return this.pending.filter((edit) => paused.has(edit.batch.opId));
   }
 
+  /** 与本笔一起应用或放弃的后续修改。 */
+  private relatedEdits(opId: string) {
+    const ids = new Set([opId]);
+    return this.pending.filter((edit) => {
+      if (edit.batch.opId !== opId && !edit.dependencies.some((id) => ids.has(id))) return false;
+      ids.add(edit.batch.opId);
+      return true;
+    });
+  }
+
   get reviewConflicts(): ConflictReview[] {
+    const pending = this.conflicts;
+    if (!pending.length) return [];
     const nodes = new Map(this.confirmed.nodes.map((node) => [node.id, node]));
-    return this.conflicts
-      .filter((edit) => edit.expired || edit.rejected || edit.conflict?.length)
-      .map((edit) => {
-        const draftValues: NonNullable<ConflictReview["draftValues"]> = {};
-        const conflict = edit.conflict?.map((item) => {
-          if (!item.field || !nodes.has(item.id)) return item;
-          if (item.field === "data.prompt") {
-            (draftValues[item.id] ??= {})[item.field] = this.promptValue(item.id);
-          }
-          return { ...item, value: collaborationFieldValue(nodes.get(item.id)!, item.field) };
-        });
-        return { ...edit, conflict, draftValues, reviewRevision: this.revision };
+    const edges = new Map(this.confirmed.edges.map((edge) => [edge.id, edge]));
+    const covered = new Set<string>();
+    const reviews: ConflictReview[] = [];
+    for (const edit of pending) {
+      if (covered.has(edit.batch.opId) || !(edit.expired || edit.rejected || edit.conflict?.length))
+        continue;
+      const related = this.relatedEdits(edit.batch.opId);
+      for (const entry of related) covered.add(entry.batch.opId);
+      const comparisons = compareCanvasEdits(
+        nodes,
+        edges,
+        related.map(({ batch, origins }) => ({ changes: batch.changes, origins })),
+      );
+      const draftValues: NonNullable<ConflictReview["draftValues"]> = Object.create(null);
+      for (const row of comparisons) {
+        if (row.field) (draftValues[row.id] ??= Object.create(null))[row.field] = row.mine;
+      }
+      const conflict = edit.conflict?.map((item) => {
+        const node = nodes.get(item.id);
+        return item.field && node
+          ? { ...item, value: collaborationFieldValue(node, item.field) }
+          : item;
       });
+      reviews.push({ ...edit, conflict, draftValues, comparisons, reviewRevision: this.revision });
+    }
+    return reviews;
   }
 
   get unsaved() {
@@ -611,12 +639,17 @@ export class CanvasCollaborationSession {
   }
 
   resolve(opId: string, applyDraft: boolean, reviewRevision?: CanvasVersion) {
-    const paused = new Set([opId]);
-    for (const edit of this.pending) {
-      if (edit.dependencies.some((id) => paused.has(id))) paused.add(edit.batch.opId);
-    }
-    const removed = this.pending.filter((edit) => paused.has(edit.batch.opId));
+    const removed = this.relatedEdits(opId);
     if (!removed.some((edit) => edit.batch.opId === opId)) return false;
+    const paused = new Set(removed.map(({ batch }) => batch.opId));
+    // 对已被别人删除的节点套用字段会变成空操作。保留原稿，让用户先复制文字。
+    if (
+      applyDraft &&
+      this.reviewConflicts
+        .find(({ batch }) => batch.opId === opId)
+        ?.comparisons?.some((row) => row.missing)
+    )
+      return false;
     if (
       applyDraft &&
       reviewRevision !== undefined &&
