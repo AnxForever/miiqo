@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLinkedNodeView } from "@/hooks/use-linked-node-view";
@@ -67,17 +68,17 @@ export function SharedNodeDetails({
         {outputs.length > 1 && (
           <label className="flex items-center gap-2">
             历史结果
-            <select
-              className="bg-muted rounded-md p-1"
-              value={output?.id}
-              onChange={(event) => setSelected(event.target.value)}
-            >
-              {outputs.map((item, index) => (
-                <option key={item.id} value={item.id}>
-                  第 {index + 1} 版
-                </option>
-              ))}
-            </select>
+            <OptionSelect
+              aria-label="历史结果"
+              size="sm"
+              className="w-auto"
+              value={output?.id ?? outputs[0]!.id}
+              onValueChange={setSelected}
+              options={outputs.map((item, index) => ({
+                value: item.id,
+                label: `第 ${index + 1} 版`,
+              }))}
+            />
           </label>
         )}
         {src && <SharedMedia key={src} src={src} kind={output?.mediaType ?? data.mediaType} />}

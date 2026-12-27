@@ -8,6 +8,7 @@ import type {
 } from "@/api/admin/steps/type";
 import { FoldableCode } from "@/components/admin-ui/foldable-code";
 import { Tag } from "@/components/admin-ui/tag";
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -228,19 +229,18 @@ function CandidateRow({
         </span>
       </button>
       {skill && selected && (
-        <select
+        <OptionSelect
           aria-label={`${skill.skill_name} 版本`}
-          value={version ?? skill.active_version}
-          onChange={(event) => onVersion(Number(event.target.value))}
-          className="bg-chrome-hover ring-chrome-border focus-visible:ring-ring/50 h-8 rounded-full px-3 text-xs ring-1 outline-none focus-visible:ring-2"
-        >
-          {skill.versions.map((v) => (
-            <option key={v} value={v}>
-              v{v}
-              {v === skill.active_version ? "（最新）" : ""}
-            </option>
-          ))}
-        </select>
+          value={String(version ?? skill.active_version)}
+          disabled={disabled || skill.versions.length === 0}
+          onValueChange={(value) => onVersion(Number(value))}
+          size="sm"
+          className="w-auto max-w-40 text-xs tabular-nums"
+          options={skill.versions.map((v) => ({
+            value: String(v),
+            label: `v${v}${v === skill.active_version ? "（最新）" : ""}`,
+          }))}
+        />
       )}
     </div>
   );

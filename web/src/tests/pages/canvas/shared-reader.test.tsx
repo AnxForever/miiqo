@@ -2,11 +2,20 @@ import { expect, spyOn, test } from "bun:test";
 import { canvasSharing } from "@/api/drama/share";
 import { createReadOnlyGraphAdapter } from "@/components/canvas-editor/graph-adapter";
 import { useDirectorStore } from "@/store/director";
-import { installDom, installStaticMotionDom } from "@/tests/helpers/dom";
+import { installDom, installStaticMotionDom, type DomEnv } from "@/tests/helpers/dom";
 import { createDefaultScene } from "@/utils/director/scene";
 import { ApiError } from "@/utils/requests/request";
 import service from "@/utils/requests/service";
 import { dispatchCanvasRoomMessage } from "@/utils/ws/canvas-room";
+
+async function chooseFirstResult(dom: DomEnv) {
+  const option = document.querySelector('[role="listbox"] [role="option"]');
+  expect(option?.textContent).toContain("第 1 版");
+  await dom.act(() => {
+    option?.dispatchEvent(new dom.win.PointerEvent("pointerdown", { bubbles: true }));
+  });
+  await dom.click(option);
+}
 
 test("共享画布等待初始快照时显示画布加载层，快照就绪后与画布入场衔接", async () => {
   const dom = await installStaticMotionDom();
@@ -301,10 +310,11 @@ test("导演台刷新沿用查看者的进度和有效机位，移除机位后�
       });
       await render({ ...scene, duration: 3 });
       expect(container.querySelector("input")?.value).toBe("2");
-      expect(container.querySelector("select")?.value).toBe(scene.activeCameraId);
+      const camera = () => container.querySelector('[role="combobox"]')?.textContent;
+      expect(camera()).toContain(scene.cameras.find((c) => c.id === scene.activeCameraId)!.name);
       await render({ ...scene, duration: 1, activeCameraId: "", cameras: [] });
       expect(container.querySelector("input")?.value).toBe("1");
-      expect(container.querySelector("select")?.value).toBe("");
+      expect(camera()).toContain("导演视角");
       expect(useDirectorStore.getState().viewMode).toBe("director");
     } finally {
       load.mockRestore();
@@ -343,12 +353,8 @@ test("已打开的素材详情跟随作者保存的当前版本，保留查看�
     expect(dialog?.querySelector("img")?.getAttribute("src")).toBe("/media/first.png");
     await render("second");
     expect(dialog?.querySelector("img")?.getAttribute("src")).toBe("/media/second.png");
-    await dom.act(async () => {
-      const select = dialog?.querySelector("select");
-      if (!select) throw new Error("缺少历史选择器");
-      select.value = "first";
-      select.dispatchEvent(new dom.win.Event("change", { bubbles: true }));
-    });
+    await dom.click(dialog.querySelector('[role="combobox"]'));
+    await chooseFirstResult(dom);
     await render("third");
     expect(dialog?.querySelector("img")?.getAttribute("src")).toBe("/media/first.png");
     await dom.act(async () =>
@@ -635,13 +641,10 @@ test("查看历史和关联分镜只改变预览，撤权后的旧响应不会�
     await dom.click(findButton(view.container, "查看详情"));
     const details = document.querySelector('[role="dialog"]');
     expect(details?.textContent).toContain("有轨电车驶过街角");
-    const select = details?.querySelector("select");
-    expect(select?.value).toBe("current");
-    await dom.act(async () => {
-      if (!select) throw new Error("缺少历史选择器");
-      select.value = "earlier";
-      select.dispatchEvent(new dom.win.Event("change", { bubbles: true }));
-    });
+    const versions = details?.querySelector('[role="combobox"]');
+    expect(versions?.textContent).toContain("第 2 版");
+    await dom.click(versions);
+    await chooseFirstResult(dom);
     expect(details?.querySelector("img")?.getAttribute("src")).toContain(earlier);
     expect(view.container.querySelector('[data-id="image"] img')?.getAttribute("src")).toContain(
       current,

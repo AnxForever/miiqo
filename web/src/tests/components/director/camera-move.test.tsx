@@ -18,6 +18,7 @@ function Timeline() {
 
 test("切换、拖动、修改运镜时长不会改动原场景和播放头，删除机位后停止预览", async () => {
   const dom = await installDom();
+  dom.win.Element.prototype.getAnimations = () => [];
   const initial = useDirectorStore.getState();
   const scene = addCamera(createDefaultScene(), () => "cam2").scene;
   initial.open("director", scene);
@@ -30,11 +31,16 @@ test("切换、拖动、修改运镜时长不会改动原场景和播放头，�
     try {
       expect(button("A→B 运镜")).toBeDefined();
       await dom.click(button("A→B 运镜"));
-      const duration = root.querySelector<HTMLSelectElement>('select[aria-label="运镜时长"]')!;
-      await dom.act(async () => {
-        duration.value = "7";
-        duration.dispatchEvent(new window.Event("change", { bubbles: true }));
+      const duration = root.querySelector('[role="combobox"][aria-label="运镜时长"]');
+      await dom.click(duration);
+      const options = [...document.querySelectorAll('[role="listbox"] [role="option"]')];
+      const seven = options.find((option) => option.textContent === "7s");
+      expect(seven).toBeDefined();
+      await dom.act(() => {
+        seven?.dispatchEvent(new dom.win.PointerEvent("pointerdown", { bubbles: true }));
       });
+      await dom.click(seven);
+      expect(duration?.textContent).toContain("7s");
       expect(root.querySelector("output")?.textContent).toBe("7");
       const slider = root.querySelector<HTMLInputElement>('input[type="range"]')!;
       await dom.click(root.querySelector('button[title="播放运镜"]'));
@@ -50,6 +56,13 @@ test("切换、拖动、修改运镜时长不会改动原场景和播放头，�
       await dom.act(async () => initial.removeObject("cam2"));
       expect(root.querySelector("output")?.textContent).toBe("—");
       expect(root.textContent).toContain("至少需要两个机位");
+      const from = root.querySelector('[role="combobox"][aria-label="起点 A"]');
+      expect(from?.textContent).toContain("选择机位");
+      await dom.click(from);
+      const remaining = [...document.querySelectorAll('[role="listbox"] [role="option"]')].find(
+        (option) => option.textContent === scene.cameras[0]!.name,
+      );
+      expect(remaining?.getAttribute("aria-disabled")).toBe("true");
       expect(root.querySelector('input[type="range"]')).toBeNull();
     } finally {
       await view.unmount();

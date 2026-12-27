@@ -9,9 +9,10 @@ import {
   type FilingBatchItem,
   type FilingBatchMode,
 } from "@/api/virtual-human/filing-batch";
-import type { VirtualHumanDto } from "@/api/virtual-human/type";
+import type { FilingChannelOption, VirtualHumanDto } from "@/api/virtual-human/type";
 import { AssetCover } from "@/components/assets/asset-card";
 import { DialogSession } from "@/components/dialog-session";
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,6 @@ import {
 } from "@/utils/virtual-human/filing-batch";
 import { validateHumanName } from "@/utils/virtual-human/virtual-human";
 
-import type { FilingChannelOption } from "@/api/virtual-human/type";
 import { FilingChannelPicker } from "./filing-channel-picker";
 
 type FilingBatchDialogProps = {
@@ -202,39 +202,39 @@ function FilingBatchForm({
       {!fixedHuman && (
         <label className="grid gap-1.5 text-sm">
           图片归属
-          <select
-            className="border-input bg-background rounded-md border p-2"
+          <OptionSelect
+            aria-label="图片归属"
             disabled={frozen}
             value={mode}
-            onChange={(event) => {
-              setMode(event.target.value as FilingBatchMode);
+            onValueChange={(next) => {
+              setMode(next as FilingBatchMode);
               resetPreview();
             }}
-          >
-            <option value="each">每张图新建一个真人</option>
-            <option value="new">全部加入同一个新真人</option>
-            <option value="existing">全部加入同一个已有真人</option>
-          </select>
+            options={[
+              { value: "each", label: "每张图新建一个真人" },
+              { value: "new", label: "全部加入同一个新真人" },
+              { value: "existing", label: "全部加入同一个已有真人" },
+            ]}
+          />
         </label>
       )}
       {!fixedHuman && mode === "existing" && (
-        <select
+        <OptionSelect
           aria-label="已有真人"
-          className="border-input bg-background rounded-md border p-2 text-sm"
           disabled={frozen}
           value={humanId}
-          onChange={(event) => {
-            setHumanId(event.target.value);
+          onValueChange={(next) => {
+            setHumanId(next);
             resetPreview();
           }}
-        >
-          <option value="">选择真人</option>
-          {humans.map((human) => (
-            <option key={human.id} value={human.id}>
-              {human.name} · 剩余 {Math.max(0, VIRTUAL_HUMAN_MAX_IMAGES - human.images.length)} 张
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: "选择真人" },
+            ...humans.map((human) => ({
+              value: human.id,
+              label: `${human.name} · 剩余 ${Math.max(0, VIRTUAL_HUMAN_MAX_IMAGES - human.images.length)} 张`,
+            })),
+          ]}
+        />
       )}
       {fixedHuman && <p className="text-sm">加入「{fixedHuman.name}」</p>}
       {mode === "new" && (

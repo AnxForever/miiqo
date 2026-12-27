@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 
 import type { FilingChannelOption, VirtualHumanDto } from "@/api/virtual-human/type";
 import { MediaPreview } from "@/components/canvas/media-preview";
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { filingChannelLabel } from "@/components/virtual-human/filing-channel-picker";
@@ -237,21 +238,21 @@ export function RoleFilingProgress({
       </p>
       {showControls ? (
         <>
-          <label className="flex flex-wrap items-center gap-2 text-sm">
+          <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
             备案渠道
-            <select
-              className="bg-background min-h-8 max-w-full rounded-md border px-2"
+            <OptionSelect
+              aria-label="备案渠道"
+              size="sm"
+              className="w-auto max-w-full"
               value={channel?.key ?? ""}
+              placeholder={loading ? "正在加载…" : undefined}
               disabled={loading}
-              onChange={(event) => setSelectedChannel(event.target.value)}
-            >
-              {loading && <option value="">正在加载…</option>}
-              {channels.map(({ key, site }) => (
-                <option key={key} value={key}>
-                  {filingChannelLabel(site, key)}
-                </option>
-              ))}
-            </select>
+              onValueChange={setSelectedChannel}
+              options={channels.map(({ key, site }) => ({
+                value: key,
+                label: filingChannelLabel(site, key),
+              }))}
+            />
           </label>
           <div aria-label="按备案状态筛选" role="group" className="flex flex-wrap gap-1">
             {filters.map((state) => (

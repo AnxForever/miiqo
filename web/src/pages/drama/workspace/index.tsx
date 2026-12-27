@@ -83,7 +83,9 @@ function Workspace({ id, viewer }: { id: string; viewer: boolean }) {
         return;
       }
       const target = event.target as HTMLElement | null;
-      const typing = target?.closest("input, textarea, select, [contenteditable='true']");
+      const typing = target?.closest(
+        "input, textarea, select, [role=combobox], [role=listbox], [contenteditable='true']",
+      );
       if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
       if (
         paletteOpen ||

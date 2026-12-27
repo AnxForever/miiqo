@@ -35,6 +35,7 @@ let useWorkbenchStore: typeof useWorkbenchStoreType;
 
 beforeAll(async () => {
   env = await installDom();
+  env.win.Element.prototype.getAnimations = () => [];
   get = spyOn(service, "get").mockImplementation(async (url) => {
     if (url === "/models") return [];
     if (url === "/marketing/options") return { platforms: [], angles: [] };
@@ -92,6 +93,19 @@ function creditAmounts(html: string) {
   );
 }
 
+async function chooseOption(trigger: Element | null, label: string) {
+  await env.click(trigger);
+  const option = [...document.querySelectorAll('[role="listbox"] [role="option"]')].find(
+    (item) => item.textContent === label,
+  );
+  expect(option).toBeDefined();
+  await env.act(() => {
+    option?.dispatchEvent(new env.win.PointerEvent("pointerdown", { bubbles: true }));
+  });
+  await env.click(option);
+  await env.flush();
+}
+
 const topBar = (r: Round, available: number | null = 1000) =>
   mount(r, null, (p) => (
     <TopBar
@@ -140,24 +154,30 @@ describe("创作台：顶栏", () => {
     expect(out).toContain("再写一轮");
   });
 
-  test("窄屏能从本轮设置打开模型和输出规格", async () => {
+  test("窄屏按轮次 ID 切换，能从本轮设置打开模型和输出规格", async () => {
     const r = round();
     const p = prepare(r, "x1");
+    const previous = round({ id: "previous", no: 1 });
+    const picked: string[] = [];
     const { container, unmount } = await env.mount(
       <MemoryRouter>
         <TopBar
-          project={p}
+          project={{ ...p, rounds: [r, previous] }}
           round={r}
           available={1000}
           actions={actions}
           composerOpen={false}
-          onRound={() => undefined}
+          onRound={(id) => picked.push(id)}
           onEditFacts={() => undefined}
           onComposer={() => undefined}
         />
       </MemoryRouter>,
     );
     try {
+      const rounds = container.querySelector('[role="combobox"][aria-label="轮次"]');
+      expect(rounds?.textContent).toContain("第 2 轮");
+      await chooseOption(rounds, "第 1 轮");
+      expect(picked).toEqual([previous.id]);
       const trigger = container.querySelector('button[aria-label="本轮设置"]');
       expect(trigger).toBeTruthy();
       await env.click(trigger);
@@ -231,6 +251,47 @@ describe("创作台：检查器", () => {
     expect(out).toContain("原片背书：全网销量第一");
     expect(out).toContain("按拆解重写跟拍版");
     expect(creditAmounts(out)).toEqual(["7"]);
+  });
+
+  test("选择商品出现方式时保存对应的枚举值，不跳转镜头", async () => {
+    const r = round();
+    const p = prepare(r, "ref");
+    const seeks: number[] = [];
+    const saved: string[] = [];
+    useWorkbenchStore.getState().setControls({
+      seek: (time) => seeks.push(time),
+      toggle: () => undefined,
+      pause: () => undefined,
+      fullscreen: () => undefined,
+    });
+    const { container, unmount } = await env.mount(
+      <MemoryRouter>
+        <ReverseInspector
+          project={p}
+          round={r}
+          available={1000}
+          actions={{
+            ...actions,
+            saveReverse: async (_round, reverse) => {
+              saved.push(reverse.shots[0].productRole);
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+    try {
+      const trigger = container.querySelector(
+        '[role="combobox"][aria-label="镜头 1 商品怎么出现"]',
+      );
+      expect(trigger?.textContent).toContain("不出现");
+      await chooseOption(trigger, "动态出镜");
+      expect(saved).toEqual(["dynamic"]);
+      expect(seeks).toEqual([]);
+      await env.click(container.querySelector('[data-shot="0"]'));
+      expect(seeks).toEqual([0]);
+    } finally {
+      await unmount();
+    }
   });
 
   test("拆解失败：原因和重试拆解", async () => {

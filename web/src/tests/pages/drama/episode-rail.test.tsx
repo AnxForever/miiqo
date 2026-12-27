@@ -85,6 +85,7 @@ test("窄屏可直接切换集数和文档，只有资产工序提供全集，�
   const { installDom } = await import("@/tests/helpers/dom");
   const { SharedWorkspaceContext } = await import("@/hooks/use-shared-workspace");
   const dom = await installDom();
+  dom.win.Element.prototype.getAnimations = () => [];
   const picks: number[] = [];
   const docs: string[] = [];
   function panel(stage: WorkspaceStage) {
@@ -114,26 +115,45 @@ test("窄屏可直接切换集数和文档，只有资产工序提供全集，�
       addEventListener() {},
       removeEventListener() {},
     }) as unknown as MediaQueryList;
+  const trigger = (container: HTMLElement) =>
+    container.querySelector('[role="combobox"][aria-label="分集"]');
+  const options = () => [...document.querySelectorAll('[role="listbox"] [role="option"]')];
+  const choose = async (label: string) => {
+    const option = options().find((item) => item.textContent === label);
+    expect(option).toBeDefined();
+    await dom.act(() => {
+      option?.dispatchEvent(new dom.win.PointerEvent("pointerdown", { bubbles: true }));
+    });
+    await dom.click(option);
+    await dom.flush();
+  };
   const page = await dom.mount(panel("final"));
   try {
-    const select = page.container.querySelector("select");
-    expect(select).not.toBeNull();
-    expect(select?.textContent).toContain("回声");
-    expect(select?.textContent).not.toContain("地点");
-    expect(select?.textContent).not.toContain("全集");
+    const selector = trigger(page.container);
+    expect(selector?.textContent).toContain("第 1 集 · 初见");
+    expect(page.container.querySelectorAll(".lucide-chevron-down")).toHaveLength(1);
     await dom.click(page.container.querySelector('[aria-label="下一集"]'));
     expect(picks).toEqual([4]);
-    await dom.act(() => {
-      select!.value = "outline";
-      select!.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await dom.click(selector);
+    expect(options().map((item) => item.textContent)).toEqual([
+      "大纲",
+      "人物",
+      "第 1 集 · 初见",
+      "第 4 集 · 回声",
+    ]);
+    await choose("大纲");
     expect(docs).toEqual(["outline"]);
   } finally {
     await page.unmount();
   }
   const assets = await dom.mount(panel("assets"));
   try {
-    expect(assets.container.querySelector("select")?.textContent).toContain("全集");
+    await dom.click(trigger(assets.container));
+    await choose("全集");
+    expect(picks).toEqual([4, 0]);
+    await dom.click(trigger(assets.container));
+    await choose("第 4 集 · 回声");
+    expect(picks).toEqual([4, 0, 4]);
   } finally {
     await assets.unmount();
     dom.restore();

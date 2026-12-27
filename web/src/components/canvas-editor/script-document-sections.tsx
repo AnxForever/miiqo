@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
+import { OptionSelect } from "@/components/option-select";
 import type { CanvasNode, CanvasNodeData, FlowNode } from "@/types";
 import { findSlotsBeside } from "@/utils/canvas/duplicate";
 import { useCanvasReadOnly } from "@/utils/canvas/read-only";
@@ -52,18 +53,14 @@ export function ScriptDocumentSections({
   };
   return (
     <div className="nodrag nopan border-border flex items-center gap-2 border-t px-3 py-2 text-xs">
-      <select
+      <OptionSelect
         aria-label="场次"
-        className="bg-background min-w-0 flex-1 truncate rounded"
+        size="sm"
+        className="w-auto flex-1 text-xs"
         value={section.key}
-        onChange={(e) => setChoice(e.target.value)}
-      >
-        {sections.map((s) => (
-          <option key={s.key} value={s.key}>
-            {s.label}
-          </option>
-        ))}
-      </select>
+        onValueChange={setChoice}
+        options={sections.map((s) => ({ value: s.key, label: s.label }))}
+      />
       <button type="button" onClick={() => open(scene)}>
         查看本场
       </button>

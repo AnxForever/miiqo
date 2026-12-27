@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -77,18 +78,14 @@ export function VocalSeparationDialog({
         {model && (
           <label className="flex items-center justify-between gap-3">
             模型
-            <select
-              className="bg-chrome-hover border-chrome-border min-w-0 rounded-full border px-3 py-2"
+            <OptionSelect
+              aria-label="模型"
+              className="w-auto max-w-[80%]"
               value={model.key}
               disabled={generation.submitting}
-              onChange={(event) => setModelKey(event.target.value)}
-            >
-              {remote.models.map((entry) => (
-                <option key={entry.key} value={entry.key}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={setModelKey}
+              options={remote.models.map((entry) => ({ value: entry.key, label: entry.label }))}
+            />
           </label>
         )}
         {blocked && (

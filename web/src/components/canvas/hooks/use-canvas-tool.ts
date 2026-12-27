@@ -6,7 +6,11 @@ export type CanvasTool = "select" | "pan";
 /** 焦点落在能打字的地方时，空格是内容，不是快捷键 */
 function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
+  if (
+    target.isContentEditable ||
+    target.closest("[role=combobox], [role=listbox], [data-slot=shot-strip]")
+  )
+    return true;
 
   const tag = target.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";

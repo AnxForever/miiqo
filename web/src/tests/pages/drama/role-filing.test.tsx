@@ -167,12 +167,18 @@ test("本剧进度跨集去重，切换视图与渠道，详情返回恢复位�
     expect(panel()?.querySelector("ul")?.parentElement?.scrollTop).toBe(125);
     expect(document.activeElement).toBe(card(later.name));
     expect(button("平铺")?.getAttribute("aria-pressed")).toBe("true");
-    const select = panel()?.querySelector("select");
-    expect(select).toBeDefined();
+    const channel = panel()?.querySelector('[role="combobox"][aria-label="备案渠道"]');
+    expect(channel?.textContent).toContain("方舟 · a");
+    await dom.click(channel);
+    const next = [...document.querySelectorAll('[role="listbox"] [role="option"]')].find(
+      (item) => item.textContent === "方舟 · b",
+    );
     await dom.act(() => {
-      select!.value = "b";
-      select!.dispatchEvent(new dom.win.Event("change", { bubbles: true }));
+      next?.dispatchEvent(new dom.win.PointerEvent("pointerdown", { bubbles: true }));
     });
+    await dom.click(next);
+    await dom.flush();
+    expect(channel?.textContent).toContain("方舟 · b");
     expect(panel()?.textContent).toContain("没有符合此状态的形象");
     expect(button("平铺")?.getAttribute("aria-pressed")).toBe("true");
     await dom.click(button("需处理 · 1 张"));
@@ -238,6 +244,11 @@ test("本剧进度加载时保留显示方式，加载失败后可重试", async
     await dom.click(view.container.querySelector('button[aria-haspopup="dialog"]'));
     await dom.click(button("本剧备案进度"));
     expect(panel()?.querySelector('[aria-label="正在加载备案状态"]')).toBeDefined();
+    const channel = panel()?.querySelector<HTMLButtonElement>(
+      '[role="combobox"][aria-label="备案渠道"]',
+    );
+    expect(channel?.disabled).toBe(true);
+    expect(channel?.textContent).toContain("正在加载…");
     expect(button("全部")?.disabled).toBe(true);
     await dom.click(button("平铺"));
     await dom.click(view.container.querySelector(`#${failureEvent}`));

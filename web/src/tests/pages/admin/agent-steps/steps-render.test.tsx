@@ -2,9 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { StepDetail, TrialView } from "@/api/admin/steps/type";
+import type { StepDetail, TrialCandidate, TrialView } from "@/api/admin/steps/type";
 import { ContractTab, MethodTab } from "@/pages/admin/agent-steps/step-tabs";
 import { TrialTab } from "@/pages/admin/agent-steps/trial-tab";
+import { installDom } from "@/tests/helpers/dom";
 
 const detail: StepDetail = {
   key: "marketing.reverse",
@@ -111,6 +112,38 @@ describe("后台环节技能：抽屉标签渲染", () => {
     expect(out).toContain("v3（最新）");
     expect(out).toContain("内置方法 → <b");
     expect(out).toContain("恢复");
+  });
+
+  test("切换技能版本保留候选技能并传入数字版本号", async () => {
+    const dom = await installDom();
+    dom.win.Element.prototype.getAnimations = () => [];
+    const changes: TrialCandidate[] = [];
+    const view = await dom.mount(
+      <MethodTab
+        detail={detail}
+        candidate={{ source: "skill", skill_name: "daihuo-fanpai", version: 2 }}
+        onCandidate={(next) => changes.push(next)}
+        onRestore={() => undefined}
+      />,
+    );
+    try {
+      const trigger = view.container.querySelector(
+        '[role="combobox"][aria-label="daihuo-fanpai 版本"]',
+      );
+      expect(trigger?.textContent).toContain("v2");
+      await dom.click(trigger);
+      const latest = [...document.querySelectorAll('[role="listbox"] [role="option"]')].find(
+        (item) => item.textContent === "v3（最新）",
+      );
+      await dom.act(() => {
+        latest?.dispatchEvent(new dom.win.PointerEvent("pointerdown", { bubbles: true }));
+      });
+      await dom.click(latest);
+      expect(changes).toEqual([{ source: "skill", skill_name: "daihuo-fanpai", version: 3 }]);
+    } finally {
+      await view.unmount();
+      dom.restore();
+    }
   });
 
   test("绑定已退回内置：当前生效显示已退回内置", () => {
