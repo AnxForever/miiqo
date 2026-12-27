@@ -127,7 +127,7 @@ export function AgentEmpty({
                   branded &&
                     [
                       "bg-orange-500/12 text-orange-700 dark:text-orange-300",
-                      "bg-violet-500/12 text-violet-700 dark:text-violet-300",
+                      "bg-amber-500/12 text-amber-800 dark:text-amber-300",
                       "bg-teal-500/12 text-teal-700 dark:text-teal-300",
                     ][index % 3],
                 )}

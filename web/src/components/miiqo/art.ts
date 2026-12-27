@@ -1,7 +1,7 @@
 /** 米可字标、双 i 表情和云层动效。坐标与设计样稿一致，时间单位为秒。 */
 export const scenes = ["sky", "sunset", "night"] as const;
 export type Scene = (typeof scenes)[number];
-export const inks = { sky: "#142246", sunset: "#392339", night: "#f9faff" } as const;
+export const inks = { sky: "#292721", sunset: "#392720", night: "#fffaf0" } as const;
 export const gestures = { sky: "catch", sunset: "love", night: "cool" } as const;
 export type Gesture = "intro" | "listen" | "idle" | (typeof gestures)[Scene];
 /** 鼠标方向、双 i 悬停幅度和最近一次输入的强度。 */
@@ -481,15 +481,15 @@ function feelings(ctx: CanvasRenderingContext2D, pose: Pose, palette: Palette) {
   }
 }
 function paletteFor(ink: string) {
-  const dark = ink === "#f9faff";
+  const dark = ink === inks.night;
   return {
     ink,
-    eye: dark ? "#171e45" : "#fff",
-    inner: dark ? "#a29af9" : "#9ac5ff",
+    eye: dark ? "#2c2520" : "#fff",
+    inner: dark ? "#ea9c80" : "#ffc0a2",
     blush: dark ? "#ff765f" : "#ff988a",
     accent: dark ? "#ffaf51" : coral,
     heart: dark ? "#ff7399" : "#ff5079",
-    glass: dark ? "#619cff" : "#abecff",
+    glass: dark ? "#deaa69" : "#ffe0a6",
   };
 }
 /** 字形收回后再留出圆点落稳的时间，静止时只响应悬停。 */

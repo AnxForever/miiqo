@@ -4,13 +4,13 @@
   --render-ink: var(--foreground);
   --render-faint: color-mix(in srgb, var(--foreground) 76%, var(--background));
   --render-accent: var(--beam);
-  --render-glint: var(--status-running);
+  --render-glint: var(--credit);
   --render-ease: cubic-bezier(0.2, 0, 0, 1);
   isolation: isolate;
   color: var(--render-ink);
 }
 .mq-render:has([data-media="video"]) {
-  --render-glint: var(--preset);
+  --render-glint: var(--group-orange);
 }
 .mq-render:has([data-media="audio"]) {
   --render-glint: var(--status-success);
@@ -334,7 +334,7 @@
   container: arrival / size;
 }
 .mq-arrival-badge {
-  --arrival-color: var(--status-running);
+  --arrival-color: var(--credit);
   position: absolute;
   top: 8px;
   right: 8px;
@@ -354,7 +354,7 @@
     inset 0 0 0 1px var(--chrome-border);
 }
 .mq-arrival-badge[data-media="video"] {
-  --arrival-color: var(--preset);
+  --arrival-color: var(--group-orange);
 }
 .mq-arrival-badge[data-media="audio"] {
   --arrival-color: var(--status-success);

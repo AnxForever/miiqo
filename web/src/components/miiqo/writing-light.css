@@ -9,12 +9,7 @@
   width: min(9rem, 58%);
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    var(--play, var(--beam)),
-    var(--status-running) 58%,
-    transparent
-  );
+  background: linear-gradient(90deg, var(--play, var(--beam)), var(--credit) 58%, transparent);
   opacity: 0;
   transform-origin: left;
   transform: scaleX(0.62);

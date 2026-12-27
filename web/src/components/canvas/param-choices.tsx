@@ -92,7 +92,9 @@ export function ParamChoices<T extends string | number | boolean>({
               "focus-visible:outline-node-ring relative flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg text-xs leading-4 font-medium tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-50",
               ratios ? "min-h-13 px-1 py-1.5" : "min-h-8 grow basis-auto px-2 py-1",
               active
-                ? "text-white dark:text-black"
+                ? ratios
+                  ? "text-background"
+                  : "text-foreground font-semibold"
                 : "text-muted-foreground hover:text-foreground hover:bg-foreground/5",
               ratios && !active && "bg-muted/70",
             )}
@@ -102,7 +104,10 @@ export function ParamChoices<T extends string | number | boolean>({
                 aria-hidden
                 layoutId={reduce ? undefined : id}
                 transition={reduce ? { duration: DURATION.fast } : SPRING}
-                className="pointer-events-none absolute inset-0 rounded-lg bg-linear-to-br from-(--group-blue) to-(--group-purple) shadow-sm"
+                className={cn(
+                  "pointer-events-none absolute inset-0 rounded-lg shadow-sm",
+                  ratios ? "bg-foreground" : "bg-background ring-foreground/15 ring-1",
+                )}
               />
             )}
             {option.ratio && <RatioIcon className="relative" ratio={option.ratio} />}

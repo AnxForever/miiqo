@@ -108,7 +108,7 @@ function NumberControl({
           step={field.step ?? 1}
           value={sliderValue}
           disabled={disabled}
-          className="nodrag accent-(--group-blue) focus-visible:outline-node-ring h-8 min-w-0 flex-1 cursor-pointer rounded-lg focus-visible:outline-2 disabled:opacity-50"
+          className="nodrag accent-foreground focus-visible:outline-node-ring h-8 min-w-0 flex-1 cursor-pointer rounded-lg focus-visible:outline-2 disabled:opacity-50"
           onChange={(event) => onChange(Number(event.target.value))}
         />
         <Input

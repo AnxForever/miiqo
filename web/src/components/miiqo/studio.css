@@ -1,20 +1,20 @@
 [data-shell="home"] {
-  --ink: #142246;
-  --faint: #3a4e70;
-  --mq-panel: oklch(1 0 0 / 0.76);
-  --mq-highlight: rgb(255 255 255 / 54%);
+  --ink: #292721;
+  --faint: #605950;
+  --mq-panel: rgb(255 254 250 / 83%);
+  --mq-highlight: rgb(255 255 255 / 58%);
   --mq-stroke: color-mix(in srgb, var(--ink) 10%, transparent);
   --control: color-mix(in srgb, var(--ink) 6%, transparent);
   --control-hover: color-mix(in srgb, var(--ink) 10%, transparent);
   --play: #ff875f;
-  --card: oklch(1 0 0);
+  --card: #fffef9;
   --button-ink: #fff;
   --line: rgb(255 255 255 / 78%);
-  --button: #172752;
-  --frost: rgb(255 255 255 / 48%);
+  --button: var(--ink);
+  --frost: rgb(255 254 250 / 54%);
   --active: rgb(255 255 255 / 93%);
-  --focus: #375cf3;
-  --shadow: rgb(38 69 139 / 13%);
+  --focus: #a94a21;
+  --shadow: rgb(84 59 31 / 14%);
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --quick: 120ms;
   --base: 180ms;
@@ -22,29 +22,27 @@
   --logo: clamp(325px, min(54svh, 52vw), 475px);
 }
 [data-shell="home"][data-scene="sunset"] {
-  --ink: #392339;
-  --button: #402444;
-  --faint: #744952;
-  --shadow: rgb(152 64 108 / 15%);
-  --focus: #a63650;
-  --play: #ff916b;
-  --mq-panel: rgb(255 249 244 / 80%);
+  --ink: #392720;
+  --faint: #714534;
+  --shadow: rgb(126 59 24 / 15%);
+  --focus: #993d1d;
+  --play: #ff9768;
+  --mq-panel: rgb(255 248 239 / 84%);
 }
 [data-shell="home"][data-scene="night"] {
   color-scheme: dark;
-  --play: #b33a12;
-  --ink: #f9faff;
-  --faint: #c7d3f5;
-  --button: #e8efff;
-  --button-ink: #111f49;
-  --mq-panel: rgb(20 32 72 / 80%);
-  --mq-highlight: rgb(231 241 255 / 9%);
-  --card: #222f5a;
-  --frost: rgb(20 34 80 / 76%);
-  --active: rgb(156 187 255 / 23%);
-  --line: rgb(255 255 255 / 24%);
-  --focus: #afc6ff;
-  --shadow: rgb(3 13 58 / 30%);
+  --play: #a63d10;
+  --ink: #fffaf0;
+  --faint: #e1dace;
+  --button-ink: #22211e;
+  --mq-panel: rgb(35 34 31 / 86%);
+  --mq-highlight: rgb(255 250 223 / 10%);
+  --card: #292723;
+  --frost: rgb(32 31 28 / 78%);
+  --active: rgb(255 246 216 / 15%);
+  --line: rgb(255 253 242 / 23%);
+  --focus: #ffc393;
+  --shadow: rgb(13 10 5 / 35%);
 }
 .mq-sky,
 .mq-layer,
@@ -60,7 +58,7 @@
   position: fixed;
   z-index: -1;
   overflow: hidden;
-  background: #bcdafe;
+  background: #f2eddb;
 }
 .mq-layer {
   isolation: isolate;
@@ -68,22 +66,18 @@
 }
 :is(.mq-layer, .mq-swatch)[data-sky="sky"] {
   background:
-    radial-gradient(ellipse at 50% 39%, #f7fdffab 0%, #e0f7ff63 29%, transparent 59%),
-    radial-gradient(ellipse at 90% 78%, #fff1e1 0%, #ffe4f6a1 23%, transparent 61%),
-    radial-gradient(ellipse at 3% 40%, #88ddfc 0%, transparent 56%),
-    linear-gradient(145deg, #54a7ff, #91b6ff 45%, #a6abfc 72%, #fcddf2);
+    radial-gradient(ellipse at 72% 40%, #fffce9 0%, #fff4d480 28%, transparent 64%),
+    linear-gradient(166deg, #a7d2c4 0%, #e1e8d4 39%, #ffe6bf 74%, #ffc197);
 }
 :is(.mq-layer, .mq-swatch)[data-sky="sunset"] {
   background:
-    radial-gradient(ellipse at 61% 61%, #fffef6 0%, #fff1cf 18%, transparent 54%),
-    radial-gradient(ellipse at 7% 64%, #ffb287 8%, transparent 66%),
-    linear-gradient(164deg, #9fa9ec 0%, #f9afc2 37%, #ffd6a0 73%, #f9cbd3);
+    radial-gradient(ellipse at 65% 70%, #fffae5 0%, #ffe9b1 20%, transparent 54%),
+    linear-gradient(166deg, #ed9580 0%, #ffbb8c 47%, #ffdaaa 78%, #f8aa8c);
 }
 :is(.mq-layer, .mq-swatch)[data-sky="night"] {
   background:
-    radial-gradient(ellipse at 36% 70%, #468ce488 0%, transparent 62%),
-    radial-gradient(ellipse at 92% 68%, #bc7de36b 0%, transparent 53%),
-    linear-gradient(168deg, #080e33, #142660 44%, #364d98 66%, #805697);
+    radial-gradient(ellipse at 78% 94%, #99603f99, transparent 56%),
+    linear-gradient(160deg, #101917 0%, #202522 46%, #4d4236 100%);
 }
 /* 从十二点方向顺时针揭开新天空，光带与遮罩共用同一时钟。 */
 @property --mq-clock-angle {
@@ -164,15 +158,18 @@
   height: 106%;
   inset: -3%;
   object-fit: fill;
+  filter: grayscale(0.85) sepia(0.17);
+  mix-blend-mode: screen;
+  opacity: 0.86;
   user-select: none;
 }
 [data-sky="sunset"] .mq-clouds {
-  filter: sepia(0.33) saturate(1.36) hue-rotate(320deg);
+  filter: grayscale(0.8) sepia(0.5) saturate(1.45) hue-rotate(-18deg);
   opacity: 0.95;
 }
 [data-sky="night"] .mq-clouds {
-  filter: brightness(0.72) saturate(1.9);
-  opacity: 0.32;
+  filter: grayscale(1) sepia(0.4);
+  opacity: 0.38;
   mix-blend-mode: soft-light;
 }
 
@@ -1005,18 +1002,18 @@ body:has(.mq) :is([data-slot="dropdown-menu-content"], [data-slot="popover-conte
   --accent: var(--chrome-hover);
   --accent-foreground: var(--foreground);
   --border: var(--chrome-border);
-  --popover: #f9fcff;
+  --popover: #fffdf8;
   --popover-foreground: var(--foreground);
-  --foreground: #172752;
+  --foreground: #292721;
   --background: #fff;
-  --muted: #e4ecfd;
-  --muted-foreground: #4b5d80;
-  --primary: #172752;
+  --muted: #f2eee6;
+  --muted-foreground: #665f55;
+  --primary: #292721;
   --primary-foreground: #fff;
-  --chrome-hover: #284a8610;
-  --chrome-border: #18396c19;
-  --ring: #436cce;
-  --input: #314d7a30;
+  --chrome-hover: #4936220f;
+  --chrome-border: #47311b20;
+  --ring: #a94a21;
+  --input: #50361b32;
   --destructive: #b0183d;
   --on-stage: var(--foreground);
   --on-stage-muted: var(--muted-foreground);
@@ -1024,27 +1021,28 @@ body:has(.mq) :is([data-slot="dropdown-menu-content"], [data-slot="popover-conte
   color: var(--foreground);
   box-shadow:
     inset 0 0 0 1px #ffffff66,
-    0 16px 64px #0f244231;
+    0 16px 64px #4c301a2b;
   backdrop-filter: blur(36px) saturate(1.25);
   color-scheme: light;
 }
 body:has(.mq[data-scene="sunset"])
   :is(.mq-dialog, [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
   --popover: #fff8f3;
-  --foreground: #402444;
-  --primary: #402444;
-  --muted-foreground: #744952;
+  --foreground: #392720;
+  --primary: #392720;
+  --muted-foreground: #714534;
   --chrome-hover: #85421c0e;
 }
 body:has(.mq[data-scene="night"])
   :is(.mq-dialog, [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
-  --popover: #1a2853;
-  --foreground: #f9faff;
-  --primary: #e8efff;
-  --primary-foreground: #111f49;
-  --muted-foreground: #c7d3f5;
-  --background: #2d4276;
-  --muted: #2d4276;
+  --popover: #252421;
+  --foreground: #fffaf0;
+  --primary: #fffaf0;
+  --primary-foreground: #22211e;
+  --muted-foreground: #e1dace;
+  --background: #36342f;
+  --muted: #403d37;
+  --ring: #ffc393;
   --destructive: #ffadc1;
   --input: #fff3;
   --chrome-hover: #ffffff17;
@@ -1056,7 +1054,7 @@ body:has(.mq) :is([data-slot="dropdown-menu-content"], [data-slot="popover-conte
   border-radius: 16px;
   box-shadow:
     inset 0 0 0 1px var(--chrome-border),
-    0 10px 28px -5px #101c4730;
+    0 10px 28px -5px #3624092b;
 }
 body:has(.mq) :is([role="menuitemradio"], [role="menuitem"]):not([data-disabled]) {
   cursor: pointer;
@@ -1088,10 +1086,10 @@ body:has(.mq) :is([role="menuitemradio"], [role="menuitem"]):not([data-disabled]
   background: var(--muted);
 }
 .mq-swatch {
-  color: #142246;
+  color: #292721;
 }
 .mq-swatch[data-sky="night"] {
-  color: #f9faff;
+  color: #fffaf0;
 }
 .mq-swatch > svg {
   transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
@@ -1127,34 +1125,34 @@ body:has(.mq) :is([role="menuitemradio"], [role="menuitem"]):not([data-disabled]
 }
 
 body:has(.mq) [data-sidebar="sidebar"][data-mobile="true"] {
-  --sidebar-foreground: #162851;
-  --foreground: #162851;
-  --muted-foreground: #354a72;
-  --chrome-hover: #16325e10;
-  --chrome-border: #2c528a25;
+  --sidebar-foreground: #292721;
+  --foreground: #292721;
+  --muted-foreground: #605950;
+  --chrome-hover: #4b402e12;
+  --chrome-border: #4b402e21;
   --beam: #ed5c32;
-  background: rgba(240, 249, 255, 0.94);
+  background: rgb(255 253 247 / 94%);
   color: var(--foreground);
   backdrop-filter: blur(30px);
   border: 0;
 }
 body:has(.mq[data-scene="sunset"]) [data-sidebar="sidebar"][data-mobile="true"] {
-  background: rgba(255, 245, 248, 0.94);
-  --foreground: #402444;
-  --muted-foreground: #744952;
+  background: rgb(255 247 239 / 94%);
+  --foreground: #392720;
+  --muted-foreground: #714534;
 }
 body:has(.mq[data-scene="night"]) [data-sidebar="sidebar"][data-mobile="true"] {
-  background: rgba(22, 34, 73, 0.94);
-  --foreground: #f9faff;
-  --muted-foreground: #c7d3f5;
+  background: rgb(32 31 28 / 94%);
+  --foreground: #fffaf0;
+  --muted-foreground: #e1dace;
   --chrome-hover: #fff2;
   --chrome-border: #fff3;
 }
 
 /** 二级页以界面主题决定文字与底色，天色只给环境加色。夜晚可用浅色工作区，白天也能使用深色。 */
 .home-theme[data-shell="home"]:not(:has(.mq)) {
-  --scene-tint: var(--status-running);
-  --scene-warm: var(--preset);
+  --scene-tint: #92ac93;
+  --scene-warm: #edb06b;
   --ink: var(--foreground);
   --faint: var(--muted-foreground);
   --frost: var(--chrome);
@@ -1180,8 +1178,8 @@ body:has(.mq[data-scene="night"]) [data-sidebar="sidebar"][data-mobile="true"] {
     --scene-warm: var(--destructive);
   }
   &[data-scene="night"] {
-    --scene-tint: var(--preset);
-    --scene-warm: var(--status-running);
+    --scene-tint: #829689;
+    --scene-warm: #b27a4c;
   }
   [data-slot="sidebar-inset"] {
     background: color-mix(in srgb, var(--background) 72%, transparent);
