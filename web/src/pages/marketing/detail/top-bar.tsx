@@ -24,6 +24,7 @@ import type { Project, Round, StepRun, StepRunStatus } from "@/api/marketing/typ
 import { ChromePill, ChromeSeparator } from "@/components/canvas/chrome/chrome";
 import { CreditAmount } from "@/components/credit-mark";
 import { PLATFORM_ICON } from "@/components/marketing/composer-menus";
+import { OptionSelect } from "@/components/option-select";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useMarketingOptions } from "@/hooks/use-marketing-options";
@@ -194,18 +195,18 @@ export function TopBar({
 
       {project.rounds.length > 0 &&
         (narrow || project.rounds.length > 3 ? (
-          <select
+          <OptionSelect
             value={round?.id ?? project.rounds[0].id}
             aria-label={t("marketingPage.rounds")}
-            className="bg-chrome-hover h-8 max-w-28 rounded-full px-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-beam"
-            onChange={(event) => onRound(event.target.value)}
-          >
-            {project.rounds.map((item) => (
-              <option key={item.id} value={item.id}>
-                {t("marketingPage.roundNumber", { number: item.no })}
-              </option>
-            ))}
-          </select>
+            size="sm"
+            className="w-auto max-w-28 text-xs font-medium tabular-nums"
+            contentClassName="home-theme"
+            onValueChange={onRound}
+            options={project.rounds.map(({ id, no }) => ({
+              value: id,
+              label: t("marketingPage.roundNumber", { number: no }),
+            }))}
+          />
         ) : (
           <>
             <ChromeSeparator />

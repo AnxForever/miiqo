@@ -126,15 +126,19 @@ test("短剧总览、工序和片场入口跟随当前语言，保留项目标�
       "Production progress",
       "Overall progress",
       "Next steps",
-      "Outline",
-      "Characters",
-      "Locations",
       "Canvas",
       "Batch generate scripts",
       "剧本总稿",
     ]) {
       expect(view.container.textContent).toContain(label);
     }
+    const trigger = view.container.querySelector('[role="combobox"][aria-label="Episodes"]');
+    expect(trigger).not.toBeNull();
+    await dom.click(trigger);
+    const labels = [...document.querySelectorAll('[role="listbox"] [role="option"]')].map(
+      (item) => item.textContent,
+    );
+    expect(labels).toEqual(expect.arrayContaining(["Outline", "Characters", "Locations"]));
   } finally {
     await view.unmount();
     await i18n.changeLanguage("zh-CN");

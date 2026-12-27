@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { dramaSharing, type SharedView } from "@/api/drama/share";
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 
 function SharedMedia({
@@ -152,23 +153,19 @@ function ReaderContent({ id }: { id: string }) {
           )}
           {episode ? (
             <>
-              <label className="grid gap-2">
+              <label className="grid min-w-0 gap-2">
                 选择分集
-                <select
-                  className="border-border rounded-md border p-2"
-                  value={episode.no}
-                  onChange={(event) =>
-                    setSelected(
-                      view.episodes.findIndex((item) => item.no === Number(event.target.value)),
-                    )
+                <OptionSelect
+                  aria-label="选择分集"
+                  value={String(episode.no)}
+                  options={view.episodes.map(({ no, title }) => ({
+                    value: String(no),
+                    label: `第 ${no} 集 · ${title}`,
+                  }))}
+                  onValueChange={(value) =>
+                    setSelected(view.episodes.findIndex((item) => item.no === Number(value)))
                   }
-                >
-                  {view.episodes.map((item) => (
-                    <option key={item.no} value={item.no}>
-                      第 {item.no} 集 · {item.title}
-                    </option>
-                  ))}
-                </select>
+                />
               </label>
               <article key={episode.no} className="grid gap-5">
                 <h2 className="text-xl font-medium">{episode.title}</h2>

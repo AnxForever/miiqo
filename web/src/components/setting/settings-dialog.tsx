@@ -78,7 +78,7 @@ export function SettingsDialog({
     return true;
   });
   const active = sections.find((item) => item.value === section) ?? sections[0];
-  const visibleSettings: (keyof Settings)[] = ["background", "wheelMode", "theme"];
+  const visibleSettings: (keyof Settings)[] = ["background", "wheelMode", "canvasTheme"];
   if (showAlignment) visibleSettings.push("collaborationAlignment");
   if (showHintsSetting) visibleSettings.push("showHints");
   if (showModelSettings) visibleSettings.push("defaultModels");

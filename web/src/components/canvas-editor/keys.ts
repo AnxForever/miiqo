@@ -10,7 +10,9 @@ export function isCanvasInputTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
     return true;
-  return !!target.closest("[role=dialog], [role=menu], [role=listbox]");
+  return !!target.closest(
+    "[role=dialog], [role=menu], [role=listbox], [role=combobox], [data-slot=shot-strip]",
+  );
 }
 
 /** Esc 在不同焦点上的处理：浮层自己关、输入框失焦、画布取消选中 */
@@ -30,7 +32,8 @@ export function escapeTargetKind(target: EventTarget | null): EscapeTargetKind {
     tagName?: string;
   };
   if (typeof element.closest === "function") {
-    if (element.closest("[role=dialog], [role=menu], [role=listbox]")) return "overlay";
+    if (element.closest("[role=dialog], [role=menu], [role=listbox], [role=combobox]"))
+      return "overlay";
   }
   if (
     element.isContentEditable ||

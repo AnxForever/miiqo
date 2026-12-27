@@ -139,6 +139,23 @@
     "openCopy": "Open",
     "reconnecting": "Reconnecting…"
   },
+  "canvasTheme": {
+    "title": "Canvas theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "shotStrip": {
+    "compare": "Compare images",
+    "left": "Left image",
+    "right": "Right image",
+    "divider": "Comparison divider",
+    "title": "Filmstrip",
+    "previous": "Previous shots",
+    "next": "Next shots",
+    "locate": "Locate {{label}}",
+    "frame": "Shot {{index}}"
+  },
   "emptyState": {
     "upload": "Upload media",
     "uploadHint": "Images, videos, and audio",

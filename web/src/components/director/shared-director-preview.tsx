@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import { useDirectorStore } from "@/store/director";
 import type { DirectorScene } from "@/types";
@@ -121,23 +122,22 @@ export default function SharedDirectorPreview({ scene }: { scene: DirectorScene 
             duration: scene.duration.toFixed(1),
           })}
         </span>
-        <select
+        <OptionSelect
           aria-label={t("sharedPreview.viewCamera")}
-          value={camera}
-          className="bg-muted max-w-40 rounded-md p-1"
-          onChange={(event) => {
+          size="sm"
+          className="w-auto max-w-40"
+          contentClassName="w-max"
+          value={camera ?? ""}
+          onValueChange={(value) => {
             const director = useDirectorStore.getState();
-            if (event.target.value) director.enterCameraView(event.target.value);
+            if (value) director.enterCameraView(value);
             else director.setViewMode("director");
           }}
-        >
-          <option value="">{t("viewMode.director")}</option>
-          {scene.cameras.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: t("viewMode.director") },
+            ...scene.cameras.map((item) => ({ value: item.id, label: item.name })),
+          ]}
+        />
       </div>
     </div>
   );

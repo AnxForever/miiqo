@@ -21,6 +21,7 @@ import {
 import type { FilingChannelOption, VirtualHumanDto } from "@/api/virtual-human/type";
 import { AssetCover } from "@/components/assets/asset-card";
 import { DialogSession } from "@/components/dialog-session";
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -285,44 +286,46 @@ function FilingBatchForm({
         ) : (
           <label className="text-muted-foreground grid min-w-0 gap-1.5 text-xs">
             {t("filing.dest")}
-            <select
-              className="border-input text-foreground bg-background h-11 w-full min-w-0 rounded-xl border px-3 text-base sm:text-sm"
+            <OptionSelect
+              aria-label={t("filing.dest")}
+              className="h-11 rounded-xl text-base sm:text-sm"
               disabled={frozen}
               value={mode}
-              onChange={(event) => {
-                setMode(event.target.value as FilingBatchMode);
+              onValueChange={(next) => {
+                setMode(next as FilingBatchMode);
                 resetPreview();
               }}
-            >
-              <option value="each">{t("filing.each")}</option>
-              <option value="new">{t("filing.sameNew")}</option>
-              <option value="existing" disabled={!humans.length}>
-                {t("filing.sameExisting")}
-              </option>
-            </select>
+              options={[
+                { value: "each", label: t("filing.each") },
+                { value: "new", label: t("filing.sameNew") },
+                { value: "existing", label: t("filing.sameExisting"), disabled: !humans.length },
+              ]}
+            />
           </label>
         )}
         {!fixedHuman && mode === "existing" && (
-          <select
+          <OptionSelect
             aria-label={t("filing.existingPerson")}
-            className="border-input bg-background h-11 w-full min-w-0 rounded-xl border px-3 text-base sm:text-sm"
+            className="h-11 rounded-xl text-base sm:text-sm"
             disabled={frozen}
             value={humanId}
-            onChange={(event) => {
-              setHumanId(event.target.value);
+            onValueChange={(next) => {
+              setHumanId(next);
               resetPreview();
             }}
-          >
-            <option value="">{t("filing.personPick")}</option>
-            {humans.map((human) => (
-              <option key={human.id} value={human.id}>
-                {human.name} ·{" "}
-                {t("filing.space", {
-                  count: Math.max(0, VIRTUAL_HUMAN_MAX_IMAGES - human.images.length),
-                })}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "", label: t("filing.personPick") },
+              ...humans.map((human) => ({
+                value: human.id,
+                label:
+                  human.name +
+                  " · " +
+                  t("filing.space", {
+                    count: Math.max(0, VIRTUAL_HUMAN_MAX_IMAGES - human.images.length),
+                  }),
+              })),
+            ]}
+          />
         )}
         {mode === "new" && (
           <LibraryNameField

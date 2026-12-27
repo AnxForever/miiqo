@@ -72,7 +72,7 @@ const HINT = {
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   !!target.closest(
-    `input:not([type=checkbox]):not([type=radio]), textarea, select, [role=separator], [contenteditable=true], [${MENU_ATTR}]`,
+    `input:not([type=checkbox]):not([type=radio]), textarea, select, [role=combobox], [role=listbox], [role=separator], [contenteditable=true], [${MENU_ATTR}]`,
   );
 
 /**

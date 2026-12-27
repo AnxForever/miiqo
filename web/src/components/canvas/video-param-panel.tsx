@@ -4,6 +4,7 @@ import { Link2, Loader2, Upload, X } from "lucide-react";
 
 import { uploadAsset } from "@/api/asset";
 import type { Capabilities, GenerationOp, RefKind } from "@/api/model/type";
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -130,24 +131,20 @@ function SegmentedControl({
   const { t } = useTranslation("generation");
   if (options.length > 6) {
     return (
-      <select
+      <OptionSelect
         aria-label={label}
-        aria-invalid={invalid}
+        invalid={invalid}
+        size="sm"
+        className="text-xs"
         disabled={disabled}
         value={value === undefined ? "" : String(value)}
-        className="border-input bg-transparent focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-8 w-full rounded-lg border px-2.5 text-xs outline-none transition-colors focus-visible:ring-1 disabled:opacity-50 dark:bg-input/30"
-        onChange={(event) => {
-          const option = options.find((item) => String(item.value) === event.target.value);
-          onChange(option ? option.value : undefined);
+        placeholder={t("parameterPanel.select")}
+        options={options.map((item) => ({ value: String(item.value), label: item.text }))}
+        onValueChange={(next) => {
+          const option = options.find((item) => String(item.value) === next);
+          onChange(option?.value);
         }}
-      >
-        {value === undefined && <option value="">{t("parameterPanel.select")}</option>}
-        {options.map((option) => (
-          <option key={String(option.value)} value={String(option.value)}>
-            {option.text}
-          </option>
-        ))}
-      </select>
+      />
     );
   }
   return (

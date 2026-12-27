@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Switch } from "@/components/ui/switch";
 
 import type { ThemeSetting } from "@/lib/theme";
@@ -5,25 +6,22 @@ import { useSettingsStore } from "@/store";
 
 import { Segmented, SettingRow } from "./setting-controls";
 
-const THEME_OPTIONS: { value: ThemeSetting; label: string }[] = [
-  { value: "system", label: "跟随系统" },
-  { value: "light", label: "浅色" },
-  { value: "dark", label: "深色" },
-];
+const THEMES: ThemeSetting[] = ["system", "light", "dark"];
 
 /** 通用设置：外观与提示 */
 export function GeneralPanel({ showHintsSetting }: { showHintsSetting: boolean }) {
-  const theme = useSettingsStore((state) => state.theme);
+  const { t } = useTranslation("editor");
+  const theme = useSettingsStore((state) => state.canvasTheme);
   const showHints = useSettingsStore((state) => state.showHints);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
 
   return (
     <>
-      <SettingRow title="主题" hint="锁定后不再跟随系统深浅色">
+      <SettingRow title={t("canvasTheme.title")}>
         <Segmented
           value={theme}
-          options={THEME_OPTIONS}
-          onChange={(value) => updateSettings("theme", value)}
+          options={THEMES.map((value) => ({ value, label: t(`canvasTheme.${value}`) }))}
+          onChange={(value) => updateSettings("canvasTheme", value)}
         />
       </SettingRow>
 

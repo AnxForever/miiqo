@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { AssetDto } from "@/api/asset/type";
 import { AssetCover } from "@/components/assets/asset-card";
 import { DialogSession } from "@/components/dialog-session";
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -82,25 +83,23 @@ function ReplacementBody({
           </figure>
         ))}
       </div>
-      <label className="grid gap-1 text-sm">
+      <label className="grid min-w-0 gap-1 text-sm">
         角色
-        <select
-          className="bg-background min-h-9 rounded-md border px-2"
+        <OptionSelect
+          aria-label="角色"
           value={roleId}
-          onChange={(event) => {
-            setRoleId(event.target.value);
+          options={[
+            { value: "", label: "选择角色及造型", disabled: true },
+            ...roles.map(({ id, name, look }) => ({
+              value: id,
+              label: look ? `${name} · ${look}` : name,
+            })),
+          ]}
+          onValueChange={(id) => {
+            setRoleId(id);
             setConflict(false);
           }}
-        >
-          <option value="" disabled>
-            选择角色及造型
-          </option>
-          {roles.map(({ id, name, look }) => (
-            <option key={id} value={id}>
-              {look ? `${name} · ${look}` : name}
-            </option>
-          ))}
-        </select>
+        />
       </label>
       {conflict && (
         <p role="alert" className="text-destructive text-sm">

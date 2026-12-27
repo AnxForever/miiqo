@@ -8,7 +8,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
   ChevronsDown,
   Loader2,
   Lock,
@@ -25,6 +24,7 @@ import { dramaErrorMessage } from "@/api/drama/errors";
 import type { EpisodeSummary } from "@/api/drama/type";
 import { ActionContextMenu } from "@/components/action-context-menu";
 import { confirm } from "@/components/admin-ui/confirm-dialog";
+import { OptionSelect, type SelectOption } from "@/components/option-select";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useDramaSegmentsStore } from "@/store/drama-segments";
@@ -172,7 +172,23 @@ export function EpisodeRail({
   if (compact) {
     const prev = drama.episodes[activeIndex - 1];
     const next = drama.episodes[doc ? 0 : activeIndex + 1];
-    const current = doc ?? String(ep);
+    const options: SelectOption[] = [];
+    if (onDoc) {
+      for (const { key } of documents) {
+        options.push({ value: key, label: t(`dramaWorkspace.${key}`) });
+      }
+    }
+    if (stage === "assets") {
+      options.push({ value: "0", label: t("dramaWorkspace.allEpisodes") });
+    } else if (drama.episodes.length === 0) {
+      options.push({ value: String(ep), label: t("timeline:cut.empty"), disabled: true });
+    }
+    for (const { no, title } of drama.episodes) {
+      options.push({
+        value: String(no),
+        label: t("dramaWorkspace.episodeTitle", { no, title }),
+      });
+    }
     return (
       <>
         <nav
@@ -190,41 +206,18 @@ export function EpisodeRail({
           >
             <ChevronLeft />
           </Button>
-          <div className="relative min-w-0 flex-1">
-            <select
-              value={current}
-              aria-label={t("dramaWorkspace.episodes")}
-              className="h-10 w-full min-w-0 appearance-none truncate rounded-xl bg-chrome-hover px-3 pr-9 text-base font-medium focus-visible:ring-ring/50 focus-visible:ring-2"
-              onChange={(event) => {
-                const value = event.target.value;
-                const item = documents.find(({ key }) => key === value);
-                if (item) onDoc?.(item.key);
-                else if (value !== "") onPick(Number(value));
-              }}
-            >
-              {onDoc &&
-                documents.map(({ key }) => (
-                  <option key={key} value={key}>
-                    {t(`dramaWorkspace.${key}`)}
-                  </option>
-                ))}
-              {stage === "assets" && <option value="0">{t("dramaWorkspace.allEpisodes")}</option>}
-              {drama.episodes.length === 0 && stage !== "assets" && (
-                <option value={String(ep)} disabled>
-                  {t("timeline:cut.empty")}
-                </option>
-              )}
-              {drama.episodes.map((episode) => (
-                <option key={episode.no} value={String(episode.no)}>
-                  {t("dramaWorkspace.episodeTitle", { no: episode.no, title: episode.title })}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              className="pointer-events-none absolute top-3 right-3 size-4"
-              aria-hidden
-            />
-          </div>
+          <OptionSelect
+            value={doc ?? String(ep)}
+            options={options}
+            aria-label={t("dramaWorkspace.episodes")}
+            className="w-auto flex-1 text-base font-medium"
+            contentClassName="drama-theme"
+            onValueChange={(value) => {
+              const item = documents.find(({ key }) => key === value);
+              if (item) onDoc?.(item.key);
+              else if (value !== "") onPick(Number(value));
+            }}
+          />
           <Button
             variant="ghost"
             size="icon"

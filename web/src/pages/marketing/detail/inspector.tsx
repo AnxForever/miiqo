@@ -32,6 +32,7 @@ import { CreditAmount } from "@/components/credit-mark";
 import { StatusPill } from "@/components/drama/status-pill";
 import { WritingLight } from "@/components/miiqo/writing-light";
 import { EditableText } from "@/components/marketing/editable-text";
+import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -128,8 +129,10 @@ function ShotBlock({
       data-shot={index}
       data-current={current || undefined}
       onClick={(event) => {
-        if (!onJump) return;
-        if ((event.target as HTMLElement).closest("input, textarea, select, button, a")) return;
+        const target = event.target as Element;
+        // 下拉菜单挂在 Portal 中，选项点击仍会沿 React 组件树冒泡。
+        if (!onJump || !event.currentTarget.contains(target)) return;
+        if (target.closest("input, textarea, select, button, a")) return;
         onJump();
       }}
       className={cn(
@@ -247,6 +250,10 @@ export function ReverseInspector({
   const scrolled = useScrolledAt();
   const editable = reverseEditable(round);
   const saving = actions.busy[`reverse:${round.id}`];
+  const productRoles = Object.entries(PRODUCT_ROLE_NAME).map(([value, label]) => ({
+    value,
+    label,
+  }));
   const follow = round.scripts.find((item) => item.kind === "follow");
   const refollow = refollowState(round, null, available, cost);
   const refollowing = actions.busy[`refollow:${round.id}`];
@@ -385,21 +392,16 @@ export function ReverseInspector({
               )}
               <Label className="mt-2.5 px-2">{t("marketingPage.productRole")}</Label>
               <div className="flex flex-wrap items-center gap-2 px-2 pt-1">
-                <select
+                <OptionSelect
                   value={shot.productRole}
+                  options={productRoles}
                   disabled={!editable || saving}
                   aria-label={t("marketingPage.shotProductRole", { id: shot.id })}
-                  onChange={(event) =>
-                    commit(index, { productRole: event.target.value as ProductRole })
-                  }
-                  className="bg-chrome-hover ring-chrome-border focus-visible:ring-ring/50 h-7 rounded-full px-3 text-xs ring-1 outline-none focus-visible:ring-2 disabled:opacity-60"
-                >
-                  {(Object.keys(PRODUCT_ROLE_NAME) as ProductRole[]).map((role) => (
-                    <option key={role} value={role}>
-                      {PRODUCT_ROLE_NAME[role]}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(value) => commit(index, { productRole: value as ProductRole })}
+                  size="sm"
+                  className="w-auto max-w-full text-xs"
+                  contentClassName="home-theme"
+                />
                 {shot.productInFrame && (
                   <span className="text-muted-foreground min-w-36 flex-1 text-xs leading-snug">
                     {shot.productInFrame}

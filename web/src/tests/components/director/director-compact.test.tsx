@@ -100,19 +100,24 @@ test("关闭并重新打开时间轴抽屉后保留临时运镜设置", async ()
       );
       expect(moveButton).toBeDefined();
       await dom.click(moveButton);
-      const duration = () =>
-        drawer()?.querySelector<HTMLSelectElement>('select[aria-label="运镜时长"]');
-      await dom.act(async () => {
-        duration()!.value = "7";
-        duration()!.dispatchEvent(new window.Event("change", { bubbles: true }));
+      const duration = () => drawer()?.querySelector('[role="combobox"][aria-label="运镜时长"]');
+      await dom.click(duration());
+      const options = [...document.querySelectorAll('[role="listbox"] [role="option"]')];
+      const seven = options.find((option) => option.textContent === "7s");
+      expect(seven).toBeDefined();
+      await dom.act(() => {
+        seven?.dispatchEvent(new dom.win.PointerEvent("pointerdown", { bubbles: true }));
       });
-      expect(duration()?.value).toBe("7");
+      await dom.click(seven);
+      await dom.flush();
+      expect(duration()?.textContent).toContain("7s");
       await dom.click(drawer()?.querySelector('[data-slot="sheet-close"]'));
       await dom.flush();
-      expect(drawer()).toBeNull();
+      for (let i = 0; i < 20 && drawer(); i++) await dom.flush(15);
+      expect(Boolean(drawer())).toBe(false);
       await dom.click(trigger);
       await dom.flush();
-      expect(duration()?.value).toBe("7");
+      expect(duration()?.textContent).toContain("7s");
     } finally {
       await view.unmount();
     }

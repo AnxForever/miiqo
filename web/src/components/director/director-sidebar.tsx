@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 
+import { OptionSelect } from "@/components/option-select";
 import { cn } from "@/lib/utils";
 import { useDirectorStore, type DirectorAddKind, type ObjectPatch } from "@/store/director";
 import type {
@@ -30,12 +31,22 @@ import { PROP_CATEGORIES, propLabel, shapesOf } from "@/utils/director/prop-pres
 import { FIGURE_LABELS, POSE_LABELS, canAdd, limitMessage } from "@/utils/director/scene";
 
 /** 焦距档位（毫米）和对应的垂直视场角（全画幅 24mm 高） */
-const LENSES = [24, 35, 50, 85, 135].map((mm) => ({
-  mm,
-  fov: Math.round(((2 * Math.atan(12 / mm)) / Math.PI) * 180 * 10) / 10,
-}));
+const LENS_OPTIONS = [
+  { value: "", label: "选择镜头…" },
+  ...[24, 35, 50, 85, 135].map((mm) => {
+    const fov = Math.round(((2 * Math.atan(12 / mm)) / Math.PI) * 180 * 10) / 10;
+    return { value: String(fov), label: `${mm}mm（FOV ${fov}°）` };
+  }),
+];
 
-/** 输入框、下拉共用的样式 */
+/** 菜单挂在编辑器外，沿用导演台的深色主题，并给镜头参数和人物名称留出宽度。 */
+const PROPERTY_SELECT = {
+  size: "sm",
+  className: "text-xs",
+  contentClassName: "dark w-max min-w-[max(9rem,var(--anchor-width))]",
+} as const;
+
+/** 文本框和数字框共用的样式 */
 const FIELD_CLASS =
   "border-input bg-background text-foreground focus-visible:ring-ring h-7 w-full min-w-0 rounded-md border px-2 text-xs outline-none focus-visible:ring-2 disabled:opacity-50";
 
@@ -286,30 +297,22 @@ function Properties() {
       {character && (
         <>
           <Row label="模型">
-            <select
-              className={FIELD_CLASS}
+            <OptionSelect
+              {...PROPERTY_SELECT}
+              aria-label="模型"
               value={character.model ?? "male"}
-              onChange={(event) => update({ model: event.target.value as FigureModel })}
-            >
-              {(Object.keys(FIGURE_LABELS) as FigureModel[]).map((model) => (
-                <option key={model} value={model}>
-                  {FIGURE_LABELS[model]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(value) => update({ model: value as FigureModel })}
+              options={Object.entries(FIGURE_LABELS).map(([value, label]) => ({ value, label }))}
+            />
           </Row>
           <Row label="姿势">
-            <select
-              className={FIELD_CLASS}
+            <OptionSelect
+              {...PROPERTY_SELECT}
+              aria-label="姿势"
               value={character.pose}
-              onChange={(event) => update({ pose: event.target.value as PoseId })}
-            >
-              {(Object.keys(POSE_LABELS) as PoseId[]).map((id) => (
-                <option key={id} value={id}>
-                  {POSE_LABELS[id]}
-                </option>
-              ))}
-            </select>
+              onValueChange={(value) => update({ pose: value as PoseId })}
+              options={Object.entries(POSE_LABELS).map(([value, label]) => ({ value, label }))}
+            />
           </Row>
           <Row label="颜色">
             <input
@@ -355,21 +358,19 @@ function Properties() {
       {prop && (
         <>
           <Row label="形状">
-            <select
-              className={FIELD_CLASS}
+            <OptionSelect
+              {...PROPERTY_SELECT}
+              aria-label="形状"
               value={prop.shape}
-              onChange={(event) => update({ shape: event.target.value as PropShape })}
-            >
-              {PROP_CATEGORIES.map((category) => (
-                <optgroup key={category.id} label={category.label}>
-                  {shapesOf(category.id).map((shape) => (
-                    <option key={shape} value={shape}>
-                      {propLabel(shape)}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+              onValueChange={(value) => update({ shape: value as PropShape })}
+              options={PROP_CATEGORIES.flatMap((category) =>
+                shapesOf(category.id).map((shape) => ({
+                  value: shape,
+                  label: propLabel(shape),
+                  group: category.label,
+                })),
+              )}
+            />
           </Row>
           <NumberRow
             label="位置 X"
@@ -427,48 +428,44 @@ function Properties() {
       {camera && (
         <>
           <Row label="画幅">
-            <select
-              className={FIELD_CLASS}
+            <OptionSelect
+              {...PROPERTY_SELECT}
+              aria-label="画幅"
               value={camera.aspect}
-              onChange={(event) => update({ aspect: event.target.value as DirectorAspect })}
-            >
-              {(Object.keys(ASPECT_RATIO) as DirectorAspect[]).map((aspect) => (
-                <option key={aspect} value={aspect}>
-                  {aspect}
-                </option>
-              ))}
-            </select>
+              onValueChange={(value) => update({ aspect: value as DirectorAspect })}
+              options={Object.keys(ASPECT_RATIO).map((aspect) => ({
+                value: aspect,
+                label: aspect,
+              }))}
+            />
           </Row>
           <Row label="焦距">
-            <select
-              className={FIELD_CLASS}
+            <OptionSelect
+              {...PROPERTY_SELECT}
+              aria-label="焦距"
               value=""
-              onChange={(event) => {
-                const fov = Number(event.target.value);
+              options={LENS_OPTIONS}
+              onValueChange={(value) => {
+                const fov = Number(value);
                 if (fov) commitTransform(camera.id, { fov });
               }}
-            >
-              <option value="">选择镜头…</option>
-              {LENSES.map((lens) => (
-                <option key={lens.mm} value={lens.fov}>
-                  {lens.mm}mm（FOV {lens.fov}°）
-                </option>
-              ))}
-            </select>
+            />
           </Row>
           <Row label="看向">
-            <select
-              className={FIELD_CLASS}
+            <OptionSelect
+              {...PROPERTY_SELECT}
+              aria-label="看向"
               value={camera.lookAt ?? ""}
-              onChange={(event) => update({ lookAt: event.target.value || undefined })}
-            >
-              <option value="">无</option>
-              {scene.characters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              placeholder="无"
+              onValueChange={(value) => update({ lookAt: value || undefined })}
+              options={[
+                { value: "", label: "无" },
+                ...scene.characters.map((character) => ({
+                  value: character.id,
+                  label: character.name,
+                })),
+              ]}
+            />
           </Row>
           <NumberRow
             label="FOV"
@@ -526,7 +523,10 @@ function Properties() {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2 text-xs">
+    <label
+      data-director-menu=""
+      className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-2 text-xs"
+    >
       <span className="text-muted-foreground">{label}</span>
       {children}
     </label>

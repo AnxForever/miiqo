@@ -423,7 +423,7 @@ test.each([
     const pet = useAgentSettings.getState().pet;
     useAgentSettings.setState({ pet: { ...pet, mode: "hidden" } });
     const preferences = useSettingsStore.getState();
-    preferences.updateSettings("theme", "light");
+    preferences.updateSettings("theme", "dark");
     preferences.setDefaultModel("image", "personal-model");
     const connection = useWsStore.getState().connection;
     useWsStore.setState({ connection: "connected" });
@@ -473,6 +473,8 @@ test.each([
           `[data-canvas-workbench="${role === "viewer" ? "shared-viewer" : "collaboration-editor"}"]`,
         ),
       ).not.toBeNull();
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+      expect(useSettingsStore.getState().theme).toBe("dark");
       const title = view.container.querySelector<HTMLInputElement>('[aria-label="画布名称"]');
       expect(title?.value).toBe("协作画布");
       expect(title?.readOnly).toBe(role !== "owner");
@@ -538,14 +540,15 @@ test.each([
       await dom.click(settingsButton("通用设置"));
       expect(settingsButton("浅色")?.getAttribute("aria-pressed")).toBe("true");
       await dom.click(settingsButton("深色"));
-      expect(useSettingsStore.getState().theme).toBe("dark");
+      expect(useSettingsStore.getState().canvasTheme).toBe("dark");
       expect(document.documentElement.classList.contains("dark")).toBe(true);
       expect(settingsButton("深色")?.getAttribute("aria-pressed")).toBe("true");
       await dom.click(settingsButton("浅色"));
-      expect(useSettingsStore.getState().theme).toBe("light");
+      expect(useSettingsStore.getState().canvasTheme).toBe("light");
+      expect(useSettingsStore.getState().theme).toBe("dark");
       expect(document.documentElement.classList.contains("dark")).toBe(false);
       await dom.click(settingsButton("跟随系统"));
-      expect(useSettingsStore.getState().theme).toBe("system");
+      expect(useSettingsStore.getState().canvasTheme).toBe("system");
       expect(settingsButton("跟随系统")?.getAttribute("aria-pressed")).toBe("true");
       await dom.click(settingsButton("画布设置"));
       expect(settingsDialog().textContent?.includes("智能对齐与吸附")).toBe(role !== "viewer");
@@ -561,6 +564,8 @@ test.each([
       }
       if (!showCredits) {
         await dom.click(settingsButton("恢复默认"));
+        expect(useSettingsStore.getState().canvasTheme).toBe("light");
+        expect(useSettingsStore.getState().theme).toBe("dark");
         expect(useSettingsStore.getState().defaultModels.image).toBe("personal-model");
         expect(useSettingsStore.getState().wheelMode).toBe("pan");
       }
@@ -625,12 +630,14 @@ test.each([
     } finally {
       await view.unmount();
       await new Promise<void>((resolve) => dom.win.requestAnimationFrame(() => resolve()));
+      const restoredDark = document.documentElement.classList.contains("dark");
       useSettingsStore.setState(preferences);
       useAgentSettings.setState({ pet });
       initTheme();
       useWsStore.setState({ connection });
       get.mockRestore();
       dom.restore();
+      expect(restoredDark).toBe(true);
     }
   },
 );

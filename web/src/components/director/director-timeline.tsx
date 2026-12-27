@@ -13,15 +13,19 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { OptionSelect } from "@/components/option-select";
 import { cn } from "@/lib/utils";
 import { useDirectorStore } from "@/store/director";
 import { CAMERA_PRESETS, type CameraPresetId } from "@/utils/director/preset";
 import { DIRECTOR_FPS, DURATION_RANGE } from "@/utils/director/scene";
 
 /** 时长下拉的选项：1–15 秒，0.5 一档 */
-const DURATIONS = Array.from(
+const DURATION_OPTIONS = Array.from(
   { length: (DURATION_RANGE.max - DURATION_RANGE.min) / DURATION_RANGE.step + 1 },
-  (_, i) => DURATION_RANGE.min + i * DURATION_RANGE.step,
+  (_, i) => {
+    const value = String(DURATION_RANGE.min + i * DURATION_RANGE.step);
+    return { value, label: `${value}s` };
+  },
 );
 
 /** 轨道行高、刻度行高（像素） */
@@ -129,19 +133,21 @@ export function DirectorTimeline({ move }: { move: CameraMoveController }) {
         <span className="min-w-28 text-xs tabular-nums">
           F{Math.round(t * DIRECTOR_FPS)} · {t.toFixed(2)}s / {scene.duration.toFixed(1)}s
         </span>
-        <label className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
+        <label
+          data-director-menu=""
+          className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs"
+        >
           时长
-          <select
-            className={FIELD_CLASS}
-            value={scene.duration}
-            onChange={(event) => store().setDuration(Number(event.target.value))}
-          >
-            {DURATIONS.map((d) => (
-              <option key={d} value={d}>
-                {d}s
-              </option>
-            ))}
-          </select>
+          <OptionSelect
+            aria-label="时长"
+            size="sm"
+            side="top"
+            className="text-foreground w-auto text-xs tabular-nums"
+            contentClassName="dark"
+            value={String(scene.duration)}
+            onValueChange={(value) => store().setDuration(Number(value))}
+            options={DURATION_OPTIONS}
+          />
         </label>
         <Divider />
         <button
@@ -155,23 +161,25 @@ export function DirectorTimeline({ move }: { move: CameraMoveController }) {
           记录关键帧
         </button>
         <Divider />
-        <select
-          className={FIELD_CLASS}
-          value={presetId}
-          disabled={!isCamera}
-          title={isCamera ? preset.description : "先选中一台机位"}
-          onChange={(event) => {
-            const next = CAMERA_PRESETS.find((p) => p.id === event.target.value)!;
-            setPresetId(next.id);
-            setStrength(next.defaultStrength);
-          }}
-        >
-          {CAMERA_PRESETS.map((p) => (
-            <option key={p.id} value={p.id}>
-              运镜：{p.label}
-            </option>
-          ))}
-        </select>
+        <div data-director-menu="" className="shrink-0">
+          <OptionSelect
+            aria-label="运镜预设"
+            size="sm"
+            side="top"
+            className="w-auto max-w-48 text-xs"
+            contentClassName="dark w-max"
+            value={presetId}
+            disabled={!isCamera}
+            title={isCamera ? preset.description : "先选中一台机位"}
+            onValueChange={(value) => {
+              const next = CAMERA_PRESETS.find((p) => p.id === value);
+              if (!next) return;
+              setPresetId(next.id);
+              setStrength(next.defaultStrength);
+            }}
+            options={CAMERA_PRESETS.map((p) => ({ value: p.id, label: `运镜：${p.label}` }))}
+          />
+        </div>
         {preset.unit && (
           <label className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
             <input
@@ -361,22 +369,28 @@ function MoveTimeline({ move }: { move: CameraMoveController }) {
     const label = key === "from" ? t("move.from") : t("move.to");
     const other = config[key === "from" ? "to" : "from"];
     return (
-      <label className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
+      <label
+        data-director-menu=""
+        className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs"
+      >
         {label}
-        <select
-          className={cn(FIELD_CLASS, "max-w-44")}
+        <OptionSelect
+          aria-label={label}
+          size="sm"
+          side="top"
+          className="text-foreground w-auto max-w-44 text-xs"
+          contentClassName="dark w-max"
           value={cameras.some((c) => c.id === config[key]) ? config[key] : ""}
-          onChange={(event) => move.change({ ...config, [key]: event.target.value })}
-        >
-          <option disabled value="">
-            {t("move.choose")}
-          </option>
-          {cameras.map((c) => (
-            <option key={c.id} value={c.id} disabled={c.id === other}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+          onValueChange={(value) => move.change({ ...config, [key]: value })}
+          options={[
+            { value: "", label: t("move.choose"), disabled: true },
+            ...cameras.map((camera) => ({
+              value: camera.id,
+              label: camera.name,
+              disabled: camera.id === other,
+            })),
+          ]}
+        />
       </label>
     );
   };
@@ -394,20 +408,21 @@ function MoveTimeline({ move }: { move: CameraMoveController }) {
         </IconButton>
         {picker("to")}
         <Divider />
-        <label className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
+        <label
+          data-director-menu=""
+          className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs"
+        >
           {t("move.duration")}
-          <select
-            className={FIELD_CLASS}
+          <OptionSelect
             aria-label={t("move.duration")}
-            value={config.duration}
-            onChange={(event) => move.change({ ...config, duration: Number(event.target.value) })}
-          >
-            {DURATIONS.map((d) => (
-              <option key={d} value={d}>
-                {d}s
-              </option>
-            ))}
-          </select>
+            size="sm"
+            side="top"
+            className="text-foreground w-auto text-xs tabular-nums"
+            contentClassName="dark"
+            value={String(config.duration)}
+            onValueChange={(value) => move.change({ ...config, duration: Number(value) })}
+            options={DURATION_OPTIONS}
+          />
         </label>
       </div>
       <div className="flex flex-col justify-center gap-2 overflow-auto px-4 py-2">

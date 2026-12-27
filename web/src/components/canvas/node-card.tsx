@@ -9,6 +9,7 @@ import { useCanvasReadOnly } from "@/utils/canvas/read-only";
 
 import { BaseNode } from "./base-node";
 import { useConnectionTilt, type ConnectionTiltOptions } from "./hooks/use-connection-tilt";
+import { useLowDetail } from "./hooks/use-low-detail";
 
 /**
  * 节点连接点的位置描述，只取 Handle 里和摆放有关的几项。
@@ -258,6 +259,7 @@ export function NodeCard({
   });
   // 只读预览里标题也不能双击改名：改不动却让输入框弹出来，比不能点更让人困惑
   const readOnly = useCanvasReadOnly();
+  const compact = useLowDetail();
 
   return (
     // 外面这层只管 3D：别人拉线压到本节点身上时朝鼠标偏一点头，
@@ -266,11 +268,18 @@ export function NodeCard({
     <motion.div style={{ transformPerspective, rotateX, rotateY, scale, opacity }}>
       <BaseNode
         aria-label={title}
+        data-slot="canvas-node-card"
+        data-compact={compact || undefined}
         className={cn("group/node", width === undefined && "w-xl", className)}
         style={width === undefined ? undefined : { width }}
       >
-        <div className="text-foreground pointer-events-none absolute right-0.5 bottom-full left-0.5 mb-2 flex items-center gap-2 text-[13px] font-semibold">
-          {icon && <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>}
+        <div
+          data-slot="canvas-node-title"
+          className="text-foreground pointer-events-none absolute right-0.5 bottom-full left-0.5 mb-2 flex items-center gap-2 text-[13px] font-semibold"
+        >
+          {icon && (
+            <span className="mq-node-icon text-muted-foreground [&_svg]:size-4">{icon}</span>
+          )}
           <NodeTitle title={title} onRename={readOnly ? undefined : onRename} />
           {titleSuffix}
           {status && <span className="ml-auto shrink-0 text-xs font-medium">{status}</span>}

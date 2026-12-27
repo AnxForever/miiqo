@@ -77,6 +77,7 @@ const ROLE_OPTIONS: { value: RoleFilter; label: string }[] = [
 /** 这些浮层打开时，单键快捷键和 Esc 都交给浮层自己（Base UI 会关掉它） */
 const FLOATING_OPEN = [
   "popover-content",
+  "select-content",
   "dropdown-menu-content",
   "dropdown-menu-sub-content",
   "dialog-content",
@@ -88,6 +89,7 @@ const FLOATING_OPEN = [
 /** 焦点在文本输入里：单键快捷键不该响应；勾选框、按钮不算 */
 const isTyping = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) return false;
+  if (target.closest("[role=combobox], [role=listbox]")) return true;
   if (target.isContentEditable || target.tagName === "TEXTAREA" || target.tagName === "SELECT") {
     return true;
   }

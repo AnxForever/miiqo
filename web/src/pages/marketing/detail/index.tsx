@@ -61,7 +61,9 @@ function shortcutsBlocked(event: KeyboardEvent): boolean {
   )
     return true;
   if (event.metaKey || event.ctrlKey || event.altKey) return true;
-  return !!document.querySelector("[role=dialog],[role=alertdialog],[role=menu],[role=listbox]");
+  return !!document.querySelector(
+    "[role=dialog],[role=alertdialog],[role=menu],[role=combobox][aria-expanded=true]",
+  );
 }
 
 /** 分栏拖拽条：平时透明，悬停或拖动时中间出现一条细线 */
@@ -171,7 +173,10 @@ function CompactColumns({ list, stage, inspector, hasScript }: WorkbenchPanes) {
         className="min-h-0 flex-1 *:h-full"
         onClickCapture={(event) => {
           const target = event.target as HTMLElement;
-          if (target.closest("[data-shot]") && !target.closest("input, textarea, select, a"))
+          if (
+            target.closest("[data-shot]") &&
+            !target.closest("input, textarea, select, [role=combobox], a")
+          )
             setCollapsed(false);
         }}
       >
@@ -258,7 +263,9 @@ function Workbench({ project }: { project: Project }) {
       if (
         event.key === "Escape" &&
         composerOpen &&
-        !document.querySelector("[role=dialog],[role=alertdialog],[role=menu],[role=listbox]")
+        !document.querySelector(
+          "[role=dialog],[role=alertdialog],[role=menu],[role=combobox][aria-expanded=true]",
+        )
       ) {
         setComposerOpen(false);
         return;
