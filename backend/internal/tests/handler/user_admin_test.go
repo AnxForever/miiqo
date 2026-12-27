@@ -274,6 +274,7 @@ func newUAEnv(t *testing.T) *uaEnv {
 	// SMTPService 的主机校验在 service 里把任何 checker 错误转成 53006；这里的错误文本不是 ErrBlockedAddress，会走“无法解析”分支，足够验证接口层行为
 	userSvc := service.NewUserService(service.UserDeps{
 		MiiqoHost:  "app.example.com",
+		Google:     uaGmail{},
 		LoginCodes: cache.NewLoginCodeStore(nil),
 		Repo:       users, Cache: cache.NewUserCache(nil), Codes: cache.NewMemoryRegisterCodeStore(time.Now), Policy: settings, Mail: smtpSvc,
 		JWTSecret: uaJWTSecret, JWTIssuer: "test", JWTExpireHours: 1,
@@ -369,6 +370,29 @@ func TestAuth_Config(t *testing.T) {
 	if !d.RegisterEnabled || !d.EmailVerifyRequired {
 		t.Fatalf("%+v", d)
 	}
+}
+
+type uaGmail struct{}
+
+func (uaGmail) ClientID() string { return "test.apps.googleusercontent.com" }
+func (uaGmail) Verify(_ context.Context, credential, nonce string) (string, error) {
+	if credential != "valid" || nonce != "32afb221-36ff-4f44-aca5-27c9597dc581" {
+		return "", errors.New("invalid")
+	}
+	return "sky@gmail.com", nil
+}
+
+func TestAuth_GoogleLogin(t *testing.T) {
+	env := newUAEnv(t)
+	now := time.Now()
+	user := env.users.users[uaNormal]
+	user.Email, user.EmailVerifiedAt = "sky@gmail.com", &now
+	const route = "https://app.example.com/api/v1/auth/login/google"
+	body := map[string]any{"credential": "valid"}
+	env.do(http.MethodPost, route, body, 0).want(t, 400, errcode.ErrInvalidParams.Code)
+	body["nonce"] = "32afb221-36ff-4f44-aca5-27c9597dc581"
+	env.do(http.MethodPost, route, body, 0).want(t, 200, 0)
+	env.do(http.MethodPost, route, body, 0).want(t, 401, errcode.ErrInvalidCredential.Code)
 }
 
 func TestAuth_EmailLogin(t *testing.T) {

@@ -73,8 +73,15 @@ type EmailLoginReq struct {
 	Code  string `json:"code" binding:"required,len=6,numeric" label:"验证码"`
 }
 
+// GoogleLoginReq 使用官方按钮返回的 ID token 与当前弹窗的随机数。
+type GoogleLoginReq struct {
+	Credential string `json:"credential" binding:"required,max=8192" label:"Google 凭据"`
+	Nonce      string `json:"nonce" binding:"required,uuid4" label:"登录请求标识"`
+}
+
 // AuthConfigView 是 GET /auth/config 的响应。
 type AuthConfigView struct {
+	GoogleClientID      string `json:"google_client_id,omitempty"`      // 仅启用 Google 快捷登录的站点提供
 	EmailLoginEnabled   bool   `json:"email_login_enabled"`             // 已验证邮箱的账号可通过登录码进入
 	RegisterEnabled     bool   `json:"register_enabled"`                // 当前是否开放注册
 	EmailVerifyRequired bool   `json:"email_verify_required"`           // 注册是否需要邮箱验证码

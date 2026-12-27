@@ -57,8 +57,9 @@ type Server struct {
 	// 同一环境的所有实例必须一致，换了密钥旧 ID（如书签里的画布地址）全部失效。
 	IDKey string `mapstructure:"id_key"`
 	// 入口代理固定的两个站点域名，分别用于注册限制和旧站助手身份。
-	MiiqoHost  string `mapstructure:"miiqo_host"`
-	StudioHost string `mapstructure:"studio_host"`
+	GoogleClientID string `mapstructure:"google_client_id"` // Web 客户端公开 ID，空值关闭 Google 快捷登录
+	MiiqoHost      string `mapstructure:"miiqo_host"`
+	StudioHost     string `mapstructure:"studio_host"`
 	// AllowedOrigins 是 WebSocket 升级时允许的 Origin 白名单（与 CORS 保持一致）；为空表示只允许同源。
 	AllowedOrigins []string `mapstructure:"allowed_origins"`
 }
@@ -293,7 +294,7 @@ func Load(path string) (*Config, error) {
 	// 其中 storage.driver 与 storage.s3.* 是旧版对象存储的环境变量，YAML 里已经没有这些项，仍需要绑定才能读到，
 	// 否则升级时无法把它们导入为后台存储
 	for _, key := range []string{
-		"server.miiqo_host", "server.studio_host",
+		"server.miiqo_host", "server.studio_host", "server.google_client_id",
 		"server.id_key", "log.instance", "database.allow_newer_schema", "update.updater_token", "ai.secret_key", "ai.allow_fake_ip", "storage.driver",
 		"agent.enabled", "agent.url", "agent.bridge_url", "agent.bridge_addr", "agent.service_token", "agent.web_enabled", "agent.searxng_url", "agent.disabled_tools",
 		"storage.s3.endpoint", "storage.s3.region", "storage.s3.bucket", "storage.s3.access_key", "storage.s3.secret_key",
@@ -306,6 +307,7 @@ func Load(path string) (*Config, error) {
 	if err := v.Unmarshal(&cfg); err != nil {
 		return nil, fmt.Errorf("unmarshal config: %w", err)
 	}
+	cfg.Server.GoogleClientID = strings.TrimSpace(cfg.Server.GoogleClientID)
 	cfg.Server.MiiqoHost = normalizeSiteHost(cfg.Server.MiiqoHost)
 	cfg.Server.StudioHost = normalizeSiteHost(cfg.Server.StudioHost)
 	cfg.Agent = cfg.Agent.WithDefaults()

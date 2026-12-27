@@ -24,6 +24,8 @@ export interface AuthConfig {
   register_enabled: boolean;
   /** 仅已启用登录验证码的服务返回 true。 */
   email_login_enabled?: boolean;
+  /** 当前入口允许的 Google 网页客户端，未配置时省略。 */
+  google_client_id?: string;
   /** 注册是否需要邮箱验证码；false 表示全新环境的首个账号，免验证 */
   email_verify_required: boolean;
   /** 当前站点注册允许的邮箱域名，省略时不限。 */
@@ -65,6 +67,15 @@ export const sendLoginCode = (email: string) =>
  */
 export const loginWithEmail = (email: string, code: string) =>
   service.post<LoginResponse>("/auth/login/email", { email, code }, { silent: true });
+
+/**
+ * 用官方按钮返回的凭证换取米可会话。
+ * @param credential Google ID token
+ * @param nonce 当前登录弹窗的随机数
+ * @returns 登录令牌、过期时间与角色
+ */
+export const loginWithGoogle = (credential: string, nonce: string) =>
+  service.post<LoginResponse>("/auth/login/google", { credential, nonce }, { silent: true });
 
 /**
  * 注册页配置：决定是否显示注册入口、是否需要验证码

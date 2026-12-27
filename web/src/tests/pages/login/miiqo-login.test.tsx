@@ -102,7 +102,13 @@ function visibleModels(kind: string): ModelInfo[] {
 /** 挂载真实路由与表单，接口只返回本地数据。 */
 async function open(
   path: string,
-  { register = false, verify = false, emailLogin = false, showOnLogin = false } = {},
+  {
+    register = false,
+    verify = false,
+    emailLogin = false,
+    googleClient = "",
+    showOnLogin = false,
+  } = {},
 ) {
   isolateStore(useScene);
   isolateStore(useDialogStore);
@@ -123,6 +129,7 @@ async function open(
         register_enabled: register,
         email_verify_required: verify,
         email_login_enabled: emailLogin,
+        google_client_id: googleClient,
       };
     if (url === "/showcase")
       return {
@@ -637,7 +644,74 @@ test("验证码登录按配置提供，发送失败后可以返回密码登录",
 test("旧服务只开放注册验证码时保留密码登录", async () => {
   await open("/login", { register: true, verify: true });
   expect(button("邮箱验证码登录")).toBeUndefined();
+  expect(document.querySelector('script[src*="accounts.google.com"]')).toBeNull();
   await fillLogin();
   await submit();
   expect(post.mock.calls.map(([path]) => path)).toEqual(["/auth/login"]);
+});
+
+test("Google 按钮按后端配置渲染，验证返回时沿用当前受保护的目标页面", async () => {
+  const client = "test.apps.googleusercontent.com";
+  let init:
+    | { client_id: string; nonce: string; callback: (response: { credential: string }) => void }
+    | undefined;
+  const google = {
+    accounts: {
+      id: {
+        initialize: (options: NonNullable<typeof init>) => {
+          init = options;
+        },
+        renderButton: (el: HTMLElement) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = "使用 Google 登录";
+          b.onclick = () => init?.callback({ credential: "example-id-token" });
+          el.appendChild(b);
+        },
+      },
+    },
+  };
+  Object.defineProperty(window, "google", { configurable: true, value: google });
+  try {
+    await open("/login?next=%2Fcanvases", { googleClient: client });
+    expect(init?.client_id).toBe(client);
+    expect(init?.nonce).toHaveLength(36);
+    await dom.click(button("使用 Google 登录"));
+    expect(post.mock.calls[0].slice(0, 2)).toEqual([
+      "/auth/login/google",
+      { credential: "example-id-token", nonce: init?.nonce },
+    ]);
+    expect(router.state.location.pathname).toBe("/canvases");
+    expect(getRole()).toBe("user");
+  } finally {
+    Reflect.deleteProperty(window, "google");
+  }
+});
+
+test("Google 服务未加载时可用密码与验证码登录，离开弹窗后忽略过期的回调", async () => {
+  let late: ((r: { credential: string }) => void) | undefined;
+  Object.defineProperty(window, "google", {
+    configurable: true,
+    value: {
+      accounts: {
+        id: {
+          initialize: (args: { callback: typeof late }) => {
+            late = args.callback;
+          },
+          renderButton: () => {},
+        },
+      },
+    },
+  });
+  try {
+    await open("/login", { googleClient: "test.apps.googleusercontent.com", emailLogin: true });
+    expect(field("#username")).toBeTruthy();
+    expect(button("邮箱验证码登录")).toBeDefined();
+    expect(late).toBeFunction();
+    await dom.click(field('[data-slot="dialog-close"]'));
+    await dom.act(() => late?.({ credential: "ignored" }));
+    expect(post).not.toHaveBeenCalled();
+  } finally {
+    Reflect.deleteProperty(window, "google");
+  }
 });

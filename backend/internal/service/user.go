@@ -81,6 +81,7 @@ type ClientMeta struct {
 
 // UserDeps 是用户服务的依赖与配置。
 type UserDeps struct {
+	Google     GoogleIdentity // 已配置时才启用 Google 快捷登录
 	Repo       UserRepo
 	Cache      *cache.UserCache // 用户状态缓存，Redis 未启用时是空操作
 	Codes      RegisterCodeStore

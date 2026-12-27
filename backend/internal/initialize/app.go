@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
@@ -28,10 +29,12 @@ import (
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/idcodec"
 	"video-canvas/internal/pkg/logger"
+	"video-canvas/internal/pkg/outbound"
 	"video-canvas/internal/pkg/videoframe"
 	"video-canvas/internal/pkg/ws"
 	"video-canvas/internal/provider/arkasset"
 	"video-canvas/internal/provider/fx"
+	"video-canvas/internal/provider/googleid"
 	"video-canvas/internal/provider/plugin"
 	"video-canvas/internal/provider/pluginrunner"
 	"video-canvas/internal/provider/queue"
@@ -91,7 +94,15 @@ func NewApp(cfg *config.Config) (*App, error) {
 	pricingRepo := repository.NewSystemSettingRepository(db)
 	pricingSvc := service.NewPricingSettingsService(pricingRepo, nil)
 	smtpSvc := service.NewSMTPService(repository.NewSMTPSettingRepository(db), mailer.NewSMTPSender(nil), auditRepo, cfg.AI.SecretKey, service.NewNetguardHostChecker())
+	var google service.GoogleIdentity
+	if cfg.Server.GoogleClientID != "" {
+		httpClient := outbound.Client("auth.google.jwks", &http.Client{Timeout: 8 * time.Second})
+		ctx := oidc.ClientContext(context.Background(), httpClient)
+		keys := oidc.NewRemoteKeySet(ctx, "https://www.googleapis.com/oauth2/v3/certs")
+		google = googleid.New(cfg.Server.GoogleClientID, keys)
+	}
 	userSvc := service.NewUserService(service.UserDeps{
+		Google:    google,
 		MiiqoHost: cfg.Server.MiiqoHost,
 		Repo:      userRepo, Cache: userCache, Codes: cache.NewRegisterCodeStore(rdb),
 		LoginCodes: cache.NewLoginCodeStore(rdb),

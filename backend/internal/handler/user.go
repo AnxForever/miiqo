@@ -116,6 +116,21 @@ func (h *UserHandler) LoginByEmailCode(c *gin.Context) {
 	response.OK(c, view)
 }
 
+// LoginWithGoogle 使用已配置站点的 Google 按钮请求登录。
+func (h *UserHandler) LoginWithGoogle(c *gin.Context) {
+	var req model.GoogleLoginReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	ctx := service.WithRegistrationHost(c.Request.Context(), c.Request.Host)
+	view, err := h.svc.LoginWithGoogle(ctx, req, clientMeta(c))
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, view)
+}
+
 // Login 用户登录，返回 JWT token、过期时间与角色（POST /auth/login）。
 func (h *UserHandler) Login(c *gin.Context) {
 	var req model.LoginUserReq

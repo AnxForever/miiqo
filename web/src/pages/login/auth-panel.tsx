@@ -21,6 +21,7 @@ import { DURATION, EASE_OUT_CSS, ms } from "@/lib/motion";
 import { AuthField, AUTH_INPUT, AUTH_SUBMIT } from "./auth-field";
 import { EmailLoginForm } from "./email-login-form";
 import { ForgotForm } from "./forgot-form";
+import { GoogleSignIn } from "./google-sign-in";
 import { PasswordField } from "./password-field";
 import { RegisterForm } from "./register-form";
 import "./auth.css";
@@ -274,6 +275,9 @@ export function AuthPanel({
                 {emailLogin ? <LockKeyhole aria-hidden /> : <Mail aria-hidden />}
                 {t(emailLogin ? "login.usePassword" : "login.useEmail")}
               </Button>
+            )}
+            {config?.google_client_id && !emailLogin && (
+              <GoogleSignIn clientId={config.google_client_id} onSubmit={onSubmit} busy={loading} />
             )}
           </>
         ) : mode === "forgot" ? (
