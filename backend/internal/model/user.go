@@ -44,10 +44,11 @@ type LoginUserReq struct {
 
 // RegisterUserReq 是 POST /auth/register 的请求参数。
 type RegisterUserReq struct {
-	Username string `json:"username" binding:"required,min=3,max=64" label:"用户名"` // 用户名
-	Email    string `json:"email" binding:"required,email,max=128" label:"邮箱"`    // 邮箱（必填，大小写不敏感）
-	Password string `json:"password" binding:"required,min=8,max=128" label:"密码"` // 明文密码；8..72 字节等统一规则在 service 校验
-	Code     string `json:"code" binding:"omitempty,max=16" label:"验证码"`          // 邮箱验证码；需要验证时必填
+	RegistrationTicket string `json:"registration_ticket" binding:"omitempty,max=64" label:"邮箱验证凭据"` // 仅邮箱入口使用，代替六位验证码
+	Username           string `json:"username" binding:"required,min=3,max=64" label:"用户名"`          // 用户名
+	Email              string `json:"email" binding:"required,email,max=128" label:"邮箱"`             // 邮箱（必填，大小写不敏感）
+	Password           string `json:"password" binding:"required,min=8,max=128" label:"密码"`          // 明文密码；8..72 字节等统一规则在 service 校验
+	Code               string `json:"code" binding:"omitempty,max=16" label:"验证码"`                   // 邮箱验证码；需要验证时必填
 }
 
 // SendRegisterCodeReq 是 POST /auth/register/code 的请求参数。
@@ -81,11 +82,18 @@ type GoogleLoginReq struct {
 
 // AuthConfigView 是 GET /auth/config 的响应。
 type AuthConfigView struct {
+	EmailEntryEnabled   bool   `json:"email_entry_enabled"`             // 验证邮箱后再分流到登录或创建账号
 	GoogleClientID      string `json:"google_client_id,omitempty"`      // 仅启用 Google 快捷登录的站点提供
 	EmailLoginEnabled   bool   `json:"email_login_enabled"`             // 已验证邮箱的账号可通过登录码进入
 	RegisterEnabled     bool   `json:"register_enabled"`                // 当前是否开放注册
 	EmailVerifyRequired bool   `json:"email_verify_required"`           // 注册是否需要邮箱验证码
 	RegisterEmailDomain string `json:"register_email_domain,omitempty"` // 注册邮箱限定域名，省略表示不限
+}
+
+// EmailEntryView 验证成功返回已有会话或待注册的临时凭据，二者互斥。
+type EmailEntryView struct {
+	Session            *LoginView `json:"session,omitempty"`
+	RegistrationTicket string     `json:"registration_ticket,omitempty"`
 }
 
 // LoginView 是登录 / 注册即登录的响应。

@@ -124,10 +124,12 @@ function Wordmark({ scene }: { scene: Scene }) {
 export function AuthStage({
   mode,
   busy,
+  ownTitle,
   children,
 }: {
   mode: AuthMode;
   busy: boolean;
+  ownTitle?: boolean;
   children: ReactNode;
 }) {
   const scene = useScene((state) => state.scene);
@@ -173,7 +175,7 @@ export function AuthStage({
             <DialogClose className="mq-entry-close" aria-label={t("idea.close")} disabled={busy}>
               <X aria-hidden size={20} />
             </DialogClose>
-            <DialogTitle className="mq-entry-title">{t(`card.${mode}`)}</DialogTitle>
+            {!ownTitle && <DialogTitle className="mq-entry-title">{t(`card.${mode}`)}</DialogTitle>}
             {children}
           </motion.div>
         </div>

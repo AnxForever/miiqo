@@ -106,6 +106,8 @@ async function open(
     register = false,
     verify = false,
     emailLogin = false,
+    emailEntry = false,
+    authReady = Promise.resolve(),
     googleClient = "",
     showOnLogin = false,
   } = {},
@@ -124,13 +126,16 @@ async function open(
     if (url === "/me")
       return { id: 1, username: "miiqo", role: "user", created_at: "2026-12-26T09:00:00Z" };
     if (url === "/credits") return { balance: 12, frozen: 6, available: 6 };
-    if (url === "/auth/config")
+    if (url === "/auth/config") {
+      await authReady;
       return {
         register_enabled: register,
         email_verify_required: verify,
         email_login_enabled: emailLogin,
+        email_entry_enabled: emailEntry,
         google_client_id: googleClient,
       };
+    }
     if (url === "/showcase")
       return {
         settings: { show_on_login: showOnLogin, clip_seconds: 5 },
@@ -753,4 +758,137 @@ test("Google 服务未加载时可用密码与验证码登录，离开弹窗后�
   } finally {
     Reflect.deleteProperty(window, "google");
   }
+});
+
+const entryOptions = { register: true, verify: true, emailLogin: true, emailEntry: true };
+const existingSession = () => ({
+  token: "existing",
+  role: "user",
+  expire_at: Math.floor(Date.now() / 1000) + 600,
+});
+
+test("统一入口只输入邮箱，六位码粘贴后老用户直接继续原来的创作", async () => {
+  await open("/", entryOptions);
+  await dom.type(field("[data-miiqo-prompt]"), "小兔的第一幕");
+  await dom.click(field(".mq-login"));
+  expect(field('[role="dialog"]')?.querySelectorAll("input:not([type=hidden])")).toHaveLength(1);
+  expect(field("[role=dialog] [role=tab]")).toBeNull();
+  expect(field("#entry-email")).toBeTruthy();
+  await dom.type(field("#entry-email"), "SKY@example.com");
+  await submit();
+  expect(post.mock.calls[0].slice(0, 2)).toEqual([
+    "/auth/email/code",
+    { email: "sky@example.com" },
+  ]);
+  expect(document.activeElement?.id).toBe("entry-code");
+  expect(field("#entry-code")?.getAttribute("autocomplete")).toBe("one-time-code");
+  post.mockResolvedValueOnce({ session: existingSession() });
+  await dom.type(field("#entry-code"), "０１ ２-345");
+  expect(post.mock.calls[1].slice(0, 2)).toEqual([
+    "/auth/email/verify",
+    { email: "sky@example.com", code: "012345" },
+  ]);
+  expect(post).toHaveBeenCalledTimes(2);
+  expect(getToken()).toBe("existing");
+  expect(field("[data-miiqo-prompt]")).toHaveProperty("value", "小兔的第一幕");
+});
+
+test("新用户先确认邮箱再创建，设置密码前没有会话，创建后回到访问目标", async () => {
+  await open("/login?tab=register&next=%2Fcanvases", entryOptions);
+  expect(field("#reg-email")).toBeNull();
+  await dom.type(field("#entry-email"), "new@gmail.com");
+  await submit();
+  post.mockRejectedValueOnce(new ApiError("expired", 53003, 400));
+  await dom.type(field("#entry-code"), "100000");
+  expect(field("[role=alert]")?.textContent).toContain("验证码错误或已过期");
+  post.mockResolvedValueOnce({ registration_ticket: "one-time-ticket" });
+  await dom.type(field("#entry-code"), "012345");
+  expect(field("#entry-code")).toBeNull();
+  expect(getToken()).toBeNull();
+  expect(field("#entry-secret")?.getAttribute("autocomplete")).toBe("new-password");
+  expect(
+    field('[role="dialog"]')?.querySelectorAll('input[autocomplete="new-password"]'),
+  ).toHaveLength(1);
+  await dom.type(field("#entry-secret"), "short");
+  await submit();
+  expect(post).toHaveBeenCalledTimes(3);
+  expect(field('[role="alert"]')?.textContent).toContain("至少");
+  await dom.type(field("#entry-secret"), "tangerine-308");
+  await submit();
+  expect(post.mock.calls[3][0]).toBe("/auth/register");
+  expect(post.mock.calls[3][1]).toMatchObject({
+    registration_ticket: "one-time-ticket",
+    email: "new@gmail.com",
+  });
+  expect(post.mock.calls[3][1]).not.toHaveProperty("code");
+  expect(getRole()).toBe("user");
+  expect(router.state.location.pathname).toBe("/canvases");
+});
+
+test("改地址、返回密码和找回时保留邮箱，返回原邮箱能继续输入验证码", async () => {
+  await open("/login", entryOptions);
+  await dom.type(field("#entry-email"), "sky@example.com");
+  await submit();
+  await dom.type(field("#entry-code"), "123");
+  await dom.click(button("修改邮箱"));
+  expect(field("#entry-code")).toBeNull();
+  await dom.type(field("#entry-email"), "second@example.com");
+  await dom.click(button("使用密码登录"));
+  expect(field("#username")).toHaveProperty("value", "second@example.com");
+  await dom.click(button("忘记密码？"));
+  expect(field("#forgot-email")).toHaveProperty("value", "second@example.com");
+  const back = [...document.querySelectorAll("button")].find(
+    (el) => el.textContent?.trim() === "返回登录",
+  );
+  expect(back).toBeDefined();
+  await dom.click(back);
+  expect(button("用邮箱继续")).toBeDefined();
+  await dom.click(button("用邮箱继续"));
+  await dom.type(field("#entry-email"), "sky@example.com");
+  await submit();
+  expect(field("#entry-code")).toHaveProperty("value", "");
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(field(".mq-auth-send")).toHaveProperty("disabled", true);
+});
+
+test("直达注册页的新用户验证成功后只创建一次，无草稿时进入个人资料", async () => {
+  await open("/login?tab=register", entryOptions);
+  await dom.type(field("#entry-email"), "artist@gmail.com");
+  await submit();
+  post.mockResolvedValueOnce({ registration_ticket: "one-use" });
+  await dom.type(field("#entry-code"), "246810");
+  await dom.click(button("修改邮箱"));
+  await submit();
+  expect(!!field("#entry-secret")).toBe(true);
+  await dom.type(field("#entry-secret"), "sunset-2026");
+  const form = field("[role=dialog] form") as HTMLFormElement;
+  await dom.act(async () => {
+    form.requestSubmit();
+    form.requestSubmit();
+  });
+  expect(post.mock.calls.map(([path]) => path)).toEqual([
+    "/auth/email/code",
+    "/auth/email/verify",
+    "/auth/register",
+  ]);
+  expect(router.state.location.pathname + router.state.location.search).toBe(
+    "/profile?tab=profile",
+  );
+});
+
+test("入口配置返回前避免先弹密码框再丢掉用户已经输入的内容", async () => {
+  const gate = Promise.withResolvers<void>();
+  await open("/login", { ...entryOptions, authReady: gate.promise });
+  expect(!!field("#username")).toBe(false);
+  expect(!!field("#entry-email")).toBe(false);
+  await dom.act(async () => gate.resolve());
+  expect(!!field("#entry-email")).toBe(true);
+});
+test("入口配置失败时仍可使用用户名和密码", async () => {
+  const gate = Promise.withResolvers<void>();
+  await open("/login", { authReady: gate.promise });
+  await dom.act(async () => gate.reject(new Error("offline")));
+  await fillLogin();
+  await submit();
+  expect(getRole()).toBe("user");
 });

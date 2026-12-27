@@ -89,6 +89,7 @@ func (s *UserService) AuthConfig(ctx context.Context) (*model.AuthConfigView, er
 	}
 	return &model.AuthConfigView{
 		GoogleClientID:    s.googleClientID(ctx),
+		EmailEntryEnabled: s.emailEntryEnabled(ctx, st),
 		EmailLoginEnabled: st.smtpOn && s.LoginCodes != nil,
 		RegisterEnabled:   st.open, EmailVerifyRequired: st.verifyRequired, RegisterEmailDomain: st.emailDomain,
 	}, nil
@@ -196,7 +197,19 @@ func (s *UserService) Register(ctx context.Context, req *model.RegisterUserReq, 
 	// 3. 需要验证码时校验：缺失、错误、过期、次数用尽统一返回“验证码错误或已过期”，不泄露具体原因；
 	//    验证码在这里一次性消费。按契约顺序它排在用户名 / 邮箱唯一性检查之前
 	verified := false
-	if st.verifyRequired {
+	if req.RegistrationTicket != "" {
+		// 一次性凭据只绑定本次已验证的邮箱和站点。密码有误时，前面的校验会先返回。
+		if req.Code != "" || !s.emailEntryEnabled(ctx, st) {
+			return nil, errcode.ErrCodeInvalid
+		}
+		verified, err = s.LoginCodes.Check(ctx, entryTicketKey(ctx, email), req.RegistrationTicket, accountCodeAttempts)
+		if err != nil {
+			return nil, err
+		}
+		if !verified {
+			return nil, errcode.ErrCodeInvalid
+		}
+	} else if st.verifyRequired {
 		ok := false
 		if req.Code != "" {
 			if ok, err = s.Codes.Check(ctx, email, req.Code, registerCodeAttempts); err != nil {
@@ -222,7 +235,7 @@ func (s *UserService) Register(ctx context.Context, req *model.RegisterUserReq, 
 	// 5. 事务内建号
 	user := &model.User{Username: req.Username, Email: email, Password: string(hashed), Status: model.UserStatusActive}
 	if err := s.Repo.WithTx(ctx, func(tx repository.UserTx) error {
-		return s.registerInTx(ctx, tx, user, initial, verified, st.smtpOn, meta)
+		return s.registerInTx(ctx, tx, user, initial, verified, st.smtpOn, req.RegistrationTicket == "", meta)
 	}); err != nil {
 		return nil, err
 	}
@@ -237,7 +250,7 @@ func (s *UserService) Register(ctx context.Context, req *model.RegisterUserReq, 
 //     否则两个并发请求都会以“免验证码”的身份注册成功，且都当上 super_admin；
 //  3. 查用户名、邮箱唯一性（锁内，结果可靠）；
 //  4. 建用户、积分账户（含 initial 流水）与 register 登录记录。
-func (s *UserService) registerInTx(ctx context.Context, tx repository.UserTx, user *model.User, initial int, verified, smtpOn bool, meta ClientMeta) error {
+func (s *UserService) registerInTx(ctx context.Context, tx repository.UserTx, user *model.User, initial int, verified, smtpOn, allowFirst bool, meta ClientMeta) error {
 	if err := tx.LockRegistration(ctx); err != nil {
 		return err
 	}
@@ -246,6 +259,10 @@ func (s *UserService) registerInTx(ctx context.Context, tx repository.UserTx, us
 		return err
 	}
 	first := n == 0
+	// 快捷注册仅创建普通账号，锁内重查，避免验证到提交期间变成首个管理员。
+	if first && !allowFirst {
+		return errcode.ErrRegisterClosed
+	}
 	if !first {
 		// 启用了 SMTP 时，非首个账号必须验证过邮箱。这里复核是为了兜住预检与加锁之间的竞态
 		if smtpOn && !verified {

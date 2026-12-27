@@ -24,9 +24,15 @@ import { PasswordField } from "./password-field";
  * 邮箱是否存在不体现在响应里（后端做了防枚举）。
  * 邮箱和验证码都可以改：输错邮箱不必退出重填，冷却结束能直接重发。
  */
-export function ForgotForm({ onDone }: { onDone: (email?: string) => void }) {
+export function ForgotForm({
+  onDone,
+  initialEmail = "",
+}: {
+  onDone: (email?: string) => void;
+  initialEmail?: string;
+}) {
   const { t } = useTranslation("auth");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -142,6 +148,7 @@ export function ForgotForm({ onDone }: { onDone: (email?: string) => void }) {
       >
         <Input
           id="forgot-code"
+          autoComplete="one-time-code"
           name="code"
           inputMode="numeric"
           pattern="[0-9]{6}"

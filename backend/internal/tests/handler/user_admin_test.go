@@ -395,6 +395,34 @@ func TestAuth_GoogleLogin(t *testing.T) {
 	env.do(http.MethodPost, route, body, 0).want(t, 401, errcode.ErrInvalidCredential.Code)
 }
 
+func TestAuth_EmailEntry(t *testing.T) {
+	env := newUAEnv(t)
+	const root = "https://app.example.com/api/v1/auth/email/"
+	email := "create@gmail.com"
+	send := map[string]any{"email": email}
+	env.do(http.MethodPost, root+"code", send, 0).want(t, 409, errcode.ErrSMTPNotConfigured.Code)
+	env.do(http.MethodPost, root+"code", map[string]any{"email": "invalid"}, 0).want(t, 400, errcode.ErrInvalidParams.Code)
+	env.smtp.row = &model.SMTPSetting{Host: "smtp.example.com", Port: 587, Enabled: true, Encryption: "starttls", FromAddress: "a@x.com"}
+	env.mailer.loginMail = make(chan model.MailMessage, 1)
+	env.do(http.MethodPost, root+"code", send, 0).want(t, 200, 0)
+	var code string
+	select {
+	case msg := <-env.mailer.loginMail:
+		code = regexp.MustCompile("[0-9]{6}").FindString(msg.Body)
+	case <-time.After(3 * time.Second):
+		t.Fatal("注册邮件未发送")
+	}
+	env.do(http.MethodPost, root+"verify", send, 0).want(t, 400, errcode.ErrInvalidParams.Code)
+	req := map[string]any{"email": email, "code": code}
+	r := env.do(http.MethodPost, root+"verify", req, 0)
+	r.want(t, 200, 0)
+	var result model.EmailEntryView
+	if err := json.Unmarshal(r.Data, &result); err != nil || result.RegistrationTicket == "" || result.Session != nil {
+		t.Fatal("新邮箱验证结果错误")
+	}
+	env.do(http.MethodPost, root+"verify", req, 0).want(t, 400, errcode.ErrCodeInvalid.Code)
+}
+
 func TestAuth_EmailLogin(t *testing.T) {
 	env := newUAEnv(t)
 	post := func(path string, body map[string]any) uaResp {
