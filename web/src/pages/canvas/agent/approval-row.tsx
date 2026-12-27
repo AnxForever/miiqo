@@ -14,6 +14,7 @@ import {
 
 import type {
   AgentApprovalDto,
+  AgentAskPayload,
   AdminSecretResult,
   AdminTestRunPayload,
   AdminTestRunResult,
@@ -31,6 +32,7 @@ import { formatSeconds } from "@/utils/agent/activity";
 import { askAnsweredRows, askCount } from "@/utils/agent/ask";
 
 import { ApprovalCard } from "./approval-card";
+import { directorForm, DirectorReceipt } from "./director-form";
 import { approvalTitle, deletePayload } from "./approval-title";
 import { ChangeResultCard } from "./change-result-card";
 
@@ -51,12 +53,20 @@ const safeResultLink = (url?: string) =>
  * 变更单执行后原地变成结果卡 ChangeResultCard；其余情况只占一行——决定后写明结果（拒绝的理由、你的回答跟在后面），
  * 答过的提问是「↳ 问题 回答」，跳过的提问是「↳ 跳过了这个问题」。
  */
-export function ApprovalRow({ approvalId, ctl }: { approvalId: string; ctl: AgentController }) {
+export function ApprovalRow({
+  approvalId,
+  ctl,
+  creative = false,
+}: {
+  approvalId: string;
+  ctl: AgentController;
+  creative?: boolean;
+}) {
   const approval = ctl.state.approvals[approvalId];
   if (!approval) return null;
   // 运行正停在这条审批上：完整的交互卡片（过期、运行已结束而仍待决定的单子只读，走下面的一行）
   if (approval.status === "pending" && ctl.pending?.id === approval.id)
-    return <ApprovalCard approval={approval} ctl={ctl} />;
+    return <ApprovalCard approval={approval} ctl={ctl} creative={creative} />;
   // 变更单执行后：原地变成结果卡（读不出内容或结果的，退回一行摘要）
   if (
     approval.kind === "admin_change" &&
@@ -203,6 +213,11 @@ export function ApprovalRow({ approvalId, ctl }: { approvalId: string; ctl: Agen
         )}
       </div>
     );
+  }
+  if (creative && ask && approval.status === "approved" && rows.length) {
+    const kind = directorForm(approval.payload as AgentAskPayload);
+    if ((kind === "memory" && answer) || (kind === "trial" && rows.length === 5))
+      return <DirectorReceipt approval={approval} kind={kind} />;
   }
   if (rows.length === 1) return answerRow(rows[0].question, rows[0].answer);
   if (rows.length > 1)

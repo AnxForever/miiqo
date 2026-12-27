@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Copy, Loader2, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Bookmark, Check, Copy, Loader2, Quote, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
+import type { ReaderActions } from "./reply-reader";
 
 import type { AgentFeedbackRating, AgentFeedbackReason } from "@/api/agent/type";
 import type { AgentController } from "@/hooks/use-agent-controller";
@@ -46,6 +48,8 @@ export type FeedbackBarProps = {
   copyText?: string;
   /** 历史轮：复制和评价悬停或聚焦才出现（已评价的常显）；最后一轮常显 */
   quiet?: boolean;
+  reader?: ReaderActions;
+  sourceSeq?: number;
 };
 
 const THUMB_BASE =
@@ -53,21 +57,29 @@ const THUMB_BASE =
 
 /** 复制这一轮的回答 */
 function CopyButton({ text }: { text: string }) {
+  const { t } = useTranslation("agent");
+  const [copied, setCopied] = useState(false);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1400);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
   return (
     <motion.button
       type="button"
-      aria-label="复制"
-      title="复制"
-      whileTap={TAP}
+      aria-label={t(copied ? "reader.copied" : "reader.copy")}
+      title={t(copied ? "reader.copied" : "reader.copy")}
+      whileTap={reduce ? undefined : TAP}
       onClick={() =>
         void navigator.clipboard
           .writeText(text)
-          .then(() => toast.success("已复制"))
-          .catch(() => toast.error("复制失败"))
+          .then(() => setCopied(true))
+          .catch(() => toast.error(t("reader.failed")))
       }
       className={THUMB_BASE}
     >
-      <Copy />
+      {copied ? <Check className="text-status-success" /> : <Copy />}
     </motion.button>
   );
 }
@@ -123,24 +135,64 @@ export function FeedbackBar({
   below,
   copyText = "",
   quiet = false,
+  reader,
+  sourceSeq,
 }: FeedbackBarProps) {
+  const { t } = useTranslation("agent");
   const reduce = useReducedMotion();
   const rating = feedback?.rating;
   const hidden = quiet && !feedback && !formOpen;
+  const citeReply = (button: HTMLButtonElement, remember = false) => {
+    if (!reader || sourceSeq === undefined) return;
+    const source = button
+      .closest("[data-agent-list]")
+      ?.querySelector(`[data-reply-seq="${sourceSeq}"]`);
+    const raw = source?.textContent ?? "";
+    const text = raw.trim();
+    if (!text) {
+      toast.info(t("reader.missing"));
+      return;
+    }
+    reader.cite({ seq: sourceSeq, offset: raw.indexOf(text), text });
+    if (remember) reader.prompt(t("reader.quotePrompt"));
+  };
   return (
     <div data-slot="run-feedback" className="group/foot flex flex-col gap-2 text-xs">
-      <div className="flex min-h-7 items-center gap-1">
+      <div className="flex min-h-7 flex-wrap items-center gap-1">
         {leading}
         <div
           className={cn(
             "ml-auto flex items-center gap-0.5 transition-opacity duration-120",
-            hidden && "opacity-0 group-focus-within/foot:opacity-100 group-hover/foot:opacity-100",
+            hidden &&
+              "[@media(hover:hover)]:opacity-0 group-focus-within/foot:opacity-100 group-hover/foot:opacity-100",
           )}
         >
           {feedback && !formOpen && (
             <span data-slot="run-feedback-note" className="text-muted-foreground mr-1">
               {feedbackNote(feedback)}
             </span>
+          )}
+          {reader && sourceSeq && copyText && (
+            <>
+              <button
+                type="button"
+                className={THUMB_BASE}
+                title={t("reader.remember")}
+                aria-label={t("reader.remember")}
+                onClick={(event) => citeReply(event.currentTarget, true)}
+              >
+                <Bookmark />
+              </button>
+              <button
+                type="button"
+                className={THUMB_BASE}
+                title={t("reader.quoteReply")}
+                aria-label={t("reader.quoteReply")}
+                onClick={(event) => citeReply(event.currentTarget)}
+              >
+                <Quote />
+              </button>
+            </>
           )}
           {copyText && <CopyButton text={copyText} />}
           <Thumb
@@ -236,7 +288,7 @@ export function RunFeedback({
   ...slots
 }: { runId: string; ctl: AgentController } & Pick<
   FeedbackBarProps,
-  "leading" | "below" | "copyText" | "quiet"
+  "leading" | "below" | "copyText" | "quiet" | "reader" | "sourceSeq"
 >) {
   const feedback = ctl.state.feedback[runId];
   const [saving, setSaving] = useState(false);

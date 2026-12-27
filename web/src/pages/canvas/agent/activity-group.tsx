@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
+  BookHeart,
   BookOpen,
+  NotebookPen,
   Camera,
   ChevronRight,
   CircleStop,
@@ -54,6 +56,9 @@ const VERB_ICON: Record<VerbIcon, LucideIcon> = {
   frame: Camera,
   search: Search,
   web: Globe,
+  memory: BookHeart,
+  library: BookOpen,
+  review: NotebookPen,
   other: Wrench,
 };
 

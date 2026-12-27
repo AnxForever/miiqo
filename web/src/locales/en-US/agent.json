@@ -109,6 +109,18 @@
     "drama_run_job": {
       "label": "Submit task",
       "verb": "Submit"
+    },
+    "creative_memory": {
+      "label": "Creative memory",
+      "verb": "Memory"
+    },
+    "director_review": {
+      "label": "Review work",
+      "verb": "Review"
+    },
+    "director_library": {
+      "label": "Director library",
+      "verb": "Library"
     }
   },
   "runStatus": {
@@ -166,7 +178,10 @@
       "frame": "captured a video frame",
       "search": "searched the web",
       "web": "read a web page",
-      "unknown": "used “{{verb}}”"
+      "unknown": "used “{{verb}}”",
+      "memory": "checked creative memory",
+      "review": "reviewed the work",
+      "library": "checked the director library"
     },
     "adminPhrase": {
       "admin_query": "queried admin records",
@@ -330,5 +345,83 @@
     "more": "Show {{count}} more",
     "images_one": "{{count}} image",
     "images_other": "{{count}} images"
+  },
+  "reader": {
+    "reading": "Reading settings",
+    "size": "Text size",
+    "small": "Small",
+    "normal": "Regular",
+    "large": "Large",
+    "spacing": "Line spacing",
+    "compact": "Compact",
+    "relaxed": "Comfortable",
+    "loose": "Spacious",
+    "focus": "Focus mode",
+    "greet": "Say hi to Miiqo",
+    "contents": "Section list",
+    "prev": "Previous section",
+    "next": "Next section",
+    "unread": "New reply",
+    "bottom": "Jump to bottom",
+    "quote": "Quote and ask",
+    "quoteReply": "Quote reply",
+    "remove": "Remove quote",
+    "source": "Show quoted passage",
+    "back": "Back to question",
+    "missing": "The source is not loaded. Scroll up to see earlier messages.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "failed": "Copy failed. Select the text and copy it manually.",
+    "limit": "A message including quoted text can have up to 20,000 characters.",
+    "search": "Find a chat on this canvas",
+    "noResults": "No matching chats",
+    "creative": "Creative memory and director notes",
+    "remember": "Remember a preference",
+    "list": "Show preferences",
+    "edit": "Update a preference",
+    "forget": "Forget a preference",
+    "library": "Director library",
+    "review": "Review selection",
+    "history": "Review recent work",
+    "compare": "Blind comparison",
+    "newTitle": "What shall we make today?",
+    "newReview": "Review these shots",
+    "newVote": "Compare two versions",
+    "newMemory": "Remember my preferences",
+    "quotePrompt": "From the quoted text, propose one creative preference and let me choose its scope.",
+    "mode": "Task mode",
+    "trial": "A/B comparison",
+    "scope": "Creative preference",
+    "vote": "Submit votes",
+    "confirm": "Confirm choice",
+    "submitting": "Submitting…",
+    "story": "Story",
+    "composition": "Framing",
+    "emotion": "Emotion",
+    "pace": "Pace",
+    "overall": "Overall",
+    "abstain": "Choose “Can't tell” overall to skip recording.",
+    "tie": "Tie",
+    "unknown": "Can't tell",
+    "tryAgain": "Submission failed. Your choices are saved here. Try again.",
+    "selected": "Confirmed · {{value}}",
+    "reedit": "Edit and retry",
+    "timedOut": "This run timed out. Edit the original message to retry.",
+    "retryNote": "Review the previous results before sending.",
+    "prompt": {
+      "list": "Show my confirmed creative preferences and which ones apply to this canvas.",
+      "remember": "Help me save a preference. Ask me to choose its scope first. My preference is ",
+      "edit": "Help me update a creative preference and confirm its scope. I want to change ",
+      "forget": "List my preferences and let me choose the topic and scope to forget.",
+      "library": "Open my director library and show active and emerging methods and counterexamples.",
+      "review": "Inspect the referenced work, propose one technique backed by evidence, and ask for my assessment.",
+      "history": "Review recent runs and feedback on this canvas and suggest one improvement.",
+      "compare": "Inspect both referenced versions, identify the change and run a five-part blind A/B vote. Reveal the versions after my vote."
+    },
+    "submitted": "Submitted",
+    "saved": "Saved · {{scope}}",
+    "forgot": "Forgotten · {{scope}}",
+    "thisCanvas": "This canvas",
+    "allCanvases": "All my canvases"
   }
 }

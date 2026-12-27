@@ -1,11 +1,21 @@
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, Clapperboard, LayoutGrid, Users, type LucideIcon } from "lucide-react";
+import {
+  ArrowUpRight,
+  Clapperboard,
+  Columns2,
+  LayoutGrid,
+  ScanEye,
+  BookHeart,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import { AgentMark } from "@/components/brand/agent-mark";
 import { TAP_CARD } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { Greeting } from "./reader-tools";
 
 /** 空会话的文案：标题、副标题、起步建议、底部提示。画布 Agent 用默认的，短剧助手和后台助手传自己的 */
 export type AgentEmptyCopy = {
@@ -59,15 +69,63 @@ export function AgentEmpty({
   onStarter,
   copy: customCopy,
   branded = !customCopy,
+  creative = false,
+  selectedCount = 0,
 }: {
   onStarter: (text: string) => void;
   copy?: AgentEmptyCopy;
   /** 使用米可兔标识及统一的欢迎区布局。 */
   branded?: boolean;
+  creative?: boolean;
+  selectedCount?: number;
 }) {
   const reduce = useReducedMotion();
   const defaults = useWelcomeCopy();
+  const { t } = useTranslation("agent");
   const copy = customCopy ?? defaults;
+  if (creative && !customCopy) {
+    const review = { icon: ScanEye, label: t("reader.newReview"), text: t("reader.prompt.review") };
+    const trial = { icon: Columns2, label: t("reader.newVote"), text: t("reader.prompt.compare") };
+    const memory = {
+      icon: BookHeart,
+      label: t("reader.newMemory"),
+      text: t("reader.prompt.remember"),
+    };
+    const actions =
+      selectedCount > 1
+        ? [trial, review, defaults.starters[0], memory]
+        : selectedCount === 1
+          ? [review, defaults.starters[0], trial, memory]
+          : [...defaults.starters, memory];
+    return (
+      <div className="agent-scroll flex min-h-0 flex-1 flex-col px-5 py-3 [container-type:size]">
+        <div className="m-auto flex w-full max-w-80 flex-col items-center gap-3 [@container(height<330px)]:gap-1">
+          <Greeting large />
+          <h3 className="mb-2 text-center text-xl font-semibold tracking-tight [@container(height<330px)]:text-base">
+            {t("reader.newTitle")}
+          </h3>
+          <div className="divide-chrome-border w-full divide-y">
+            {actions.map(({ text, label, icon: Icon }) => (
+              <motion.button
+                key={text}
+                type="button"
+                onClick={() => onStarter(text)}
+                whileTap={reduce ? undefined : TAP_CARD}
+                className="group/start text-foreground/90 hover:bg-chrome-hover focus-visible:ring-node-ring/60 flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors duration-120 focus-visible:ring-2 [@container(height<330px)]:min-h-10"
+              >
+                <Icon aria-hidden className="text-muted-foreground size-4.5 shrink-0" />
+                <span className="min-w-0 flex-1">{label}</span>
+                <ArrowUpRight
+                  aria-hidden
+                  className="text-muted-foreground size-4 shrink-0 motion-safe:transition-transform motion-safe:duration-180 motion-safe:group-hover/start:translate-x-0.5 motion-safe:group-hover/start:-translate-y-0.5"
+                />
+              </motion.button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="agent-scroll flex min-h-0 flex-1 flex-col px-4 py-3 [container-type:size]">
       <div

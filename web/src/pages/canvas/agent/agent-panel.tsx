@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -22,7 +23,7 @@ import { GLASS_POPUP } from "@/components/admin-ui/glass";
 import { useTranslation } from "react-i18next";
 import type { AgentController } from "@/hooks/use-agent-controller";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { DURATION, EASE_OUT } from "@/lib/motion";
+import { DURATION, EASE_OUT, EASE_OUT_CSS, ms } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { DOCK_WIDTH, useAgentSettings } from "@/store/agent-settings";
 import { usePetStore } from "@/store/pet";
@@ -30,6 +31,11 @@ import { PET_MARGIN, panelSize, placePanel } from "@/utils/pet/placement";
 import { useAgentAttachments } from "@/hooks/use-agent-attachments";
 import { toAttachmentsPayload } from "@/utils/agent/attachments";
 
+import { toast } from "sonner";
+import { quoteMessage, type AgentQuote } from "@/utils/agent/reader";
+import { QuoteLine } from "./reply-reader";
+import type { ReadingHandle, ReadingPosition } from "./use-conversation-scroll";
+import "./creative-panel.css";
 import { AgentComposer, type ComposerFeatures } from "./agent-composer";
 import type { ContextRef } from "./context-chips";
 import type { RefNode } from "@/utils/agent/selection-refs";
@@ -45,6 +51,11 @@ import { SteerTray } from "./steer-tray";
 
 /** 停靠后画布至少留这么宽，放不下就临时退回浮窗 */
 const MIN_CANVAS_WIDTH = 480;
+const readerMotion = {
+  "--motion-base": ms(DURATION.base),
+  "--motion-fast": ms(DURATION.fast),
+  "--motion-ease": EASE_OUT_CSS,
+} as CSSProperties;
 /** 调宽手柄每按一次方向键改多少 */
 const RESIZE_STEP = 16;
 /** 停靠侧栏打开 / 关闭时外层宽度的过渡：和后台助手抽屉同样的 200ms ease-out */
@@ -56,7 +67,7 @@ const clampDockWidth = (width: number) =>
 
 /** 窗口宽度，随窗口变化更新 */
 function useWindowWidth() {
-  const [width, setWidth] = useState(() => window.innerWidth);
+  const [width, setWidth] = useState(() => (typeof window === "undefined" ? 0 : window.innerWidth));
   useEffect(() => {
     const onResize = () => setWidth(window.innerWidth);
     window.addEventListener("resize", onResize);
@@ -65,31 +76,7 @@ function useWindowWidth() {
   return width;
 }
 
-/**
- * 画布 Agent 浮窗（设计稿 6.8）。三种形态共用同一棵元素树（切换时输入框里的草稿不丢）：
- * - 浮窗：右下角 400×600 的圆角面板，拖顶栏移动、限制在画布内；
- * - 停靠：画布右侧的全高侧栏，作为和画布并列的一列让出宽度；拖左边缘调宽（拖动时侧栏跟手、松手后画布才让出），双击复位；
- * - 窄屏：底部 Sheet，不能拖动、不能停靠。
- * 停靠后窗口变窄放不下时临时退回浮窗，偏好不变。等你决定的审批和提问在消息流里是交互卡片，输入框始终可用。
- */
-export function AgentPanel({
-  ctl,
-  models,
-  selection,
-  nodes,
-  refNodes,
-  onClose,
-  variant = "floating",
-  branded = variant === "floating",
-  label: explicitLabel,
-  emptyCopy,
-  features,
-  placeholder,
-  contextRefs,
-  onRemoveContextRef,
-  closeShortcut,
-  mascot,
-}: {
+type AgentPanelProps = {
   ctl: AgentController;
   models: AgentModelDto[];
   /** 画布上选中的节点 id（含组）：输入框里先显示浅色占位，激活输入框后变成引用 */
@@ -122,7 +109,72 @@ export function AgentPanel({
   closeShortcut?: string;
   /** 趴在输入框上沿探头的形象（画布里桌宠活跃时是米可兔）：靠右，只露出上半身，下半身被框沿挡住 */
   mascot?: ReactNode;
-}) {
+};
+
+/** 只在当前画布存活期间保留草稿与阅读位置。收起时卸载富文本编辑器及其事件监听。 */
+function usePanelDrafts(draftKey: string) {
+  const positions = useRef(new Map<string, ReadingPosition>());
+  const [quotes, setQuotes] = useState(new Map<string, AgentQuote>());
+  const [drafts, setDrafts] = useState(new Map<string, string>());
+  const revision = useRef(0);
+  const editor = useRef<AgentEditorHandle>(null);
+  const setQuote = (value?: AgentQuote) => {
+    setQuotes((previous) => {
+      const next = new Map(previous);
+      if (value) next.set(draftKey, value);
+      else next.delete(draftKey);
+      return next;
+    });
+    editor.current?.focus();
+  };
+  const text = drafts.get(draftKey) ?? "";
+  const setText = (value: string) => {
+    revision.current++;
+    setDrafts((current) => {
+      const next = new Map(current);
+      if (value) next.set(draftKey, value);
+      else next.delete(draftKey);
+      return next;
+    });
+  };
+  return { positions, quotes, setQuotes, text, setText, setQuote, revision, editor };
+}
+
+export function AgentPanel({ open = true, ...props }: AgentPanelProps & { open?: boolean }) {
+  const state = usePanelDrafts(props.ctl.draftKey);
+  return (
+    <AnimatePresence>
+      {open && <AgentPanelFrame key="agent-panel" {...props} state={state} />}
+    </AnimatePresence>
+  );
+}
+
+/**
+ * 画布 Agent 浮窗（设计稿 6.8）。三种形态共用同一棵元素树（切换时输入框里的草稿不丢）：
+ * - 浮窗：右下角 400×600 的圆角面板，拖顶栏移动、限制在画布内；
+ * - 停靠：画布右侧的全高侧栏，作为和画布并列的一列让出宽度；拖左边缘调宽（拖动时侧栏跟手、松手后画布才让出），双击复位；
+ * - 窄屏：底部 Sheet，不能拖动、不能停靠。
+ * 停靠后窗口变窄放不下时临时退回浮窗，偏好不变。等你决定的审批和提问在消息流里是交互卡片，输入框始终可用。
+ */
+function AgentPanelFrame({
+  state,
+  ctl,
+  models,
+  selection,
+  nodes,
+  refNodes,
+  onClose,
+  variant = "floating",
+  branded = variant === "floating",
+  label: explicitLabel,
+  emptyCopy,
+  features,
+  placeholder,
+  contextRefs,
+  onRemoveContextRef,
+  closeShortcut,
+  mascot,
+}: AgentPanelProps & { state: ReturnType<typeof usePanelDrafts> }) {
   const { t } = useTranslation(["agent", "common"]);
   const label = explicitLabel ?? t("common:brand.agent");
   const mobile = useIsMobile();
@@ -135,24 +187,29 @@ export function AgentPanel({
   const embedded = variant === "embedded";
   const docked = wantDock && canDock && !mobile && !embedded;
 
+  const creative =
+    !embedded &&
+    ctl.scope === "canvas" &&
+    ctl.currentMode !== "admin" &&
+    ctl.currentMode !== "drama" &&
+    ctl.session?.mode !== "drama" &&
+    typeof window !== "undefined" &&
+    window.location.hostname.toLowerCase().replace(/\.$/, "") !== "studio.11lab.cn";
+  const textSize = useAgentSettings((s) => s.textSize);
+  const spacing = useAgentSettings((s) => s.spacing);
+  const focusReading = useAgentSettings((s) => s.focusReading);
+  const reading = useMemo(
+    () => (creative ? { textSize, spacing, focusReading } : undefined),
+    [creative, textSize, spacing, focusReading],
+  );
   const { draftKey } = ctl;
-  const [drafts, setDrafts] = useState(new Map<string, string>());
-  const text = drafts.get(draftKey) ?? "";
-  const revision = useRef(0);
-  const setText = (value: string) => {
-    revision.current++;
-    setDrafts((current) => {
-      const next = new Map(current);
-      if (value) next.set(draftKey, value);
-      else next.delete(draftKey);
-      return next;
-    });
-  };
+  const readerRef = useRef<ReadingHandle>(null);
+  const { positions, quotes, setQuotes, text, setText, setQuote, revision, editor } = state;
+  const quote = creative ? quotes.get(draftKey) : undefined;
   const attachments = useAgentAttachments(draftKey);
   /** 当前模型能不能看图；没选模型时按会话默认（清单第一个）算 */
   const vision = (models.find((m) => m.key === ctl.modelKey) ?? models[0])?.vision ?? true;
   const [scrolled, setScrolled] = useState(false);
-  const editor = useRef<AgentEditorHandle>(null);
   const bounds = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [scope, animate] = useAnimate<HTMLDivElement>();
@@ -217,13 +274,34 @@ export function AgentPanel({
     void animate(scope.current, from, { duration: DURATION.base, ease: EASE_OUT });
   }, [docked, reduce, animate, scope]);
 
+  const prefill = (prompt: string) => {
+    if (!editor.current) return;
+    const next = creative && text.trim() ? text.trimEnd() + "\n" + prompt : prompt;
+    editor.current.setText(next);
+    editor.current.focus();
+  };
   const send = async (message: string) => {
+    if (quote && message.trim()) message = quoteMessage(quote, message);
+    if (Array.from(message).length > 20000) {
+      toast.error(t("agent:reader.limit"));
+      return false;
+    }
     const sentRevision = revision.current;
     const sentEditor = editor.current;
     const ok = await ctl.send(message, toAttachmentsPayload(attachments.items));
     // 请求期间可以继续编辑。回执仅清理当时发送的文字和附件。
     if (ok) {
-      if (revision.current === sentRevision && sentEditor === editor.current) sentEditor?.clear();
+      if (revision.current === sentRevision) {
+        if (sentEditor && editor.current === sentEditor) sentEditor.clear();
+        else setText("");
+      }
+      if (quote && message.trim())
+        setQuotes((previous) => {
+          if (previous.get(draftKey) !== quote) return previous;
+          const next = new Map(previous);
+          next.delete(draftKey);
+          return next;
+        });
       for (const item of attachments.items) attachments.remove(item.id);
     }
     return ok;
@@ -272,6 +350,7 @@ export function AgentPanel({
         scrolled={!empty && !loading && scrolled}
         onToggleDock={() => useAgentSettings.getState().patch({ docked: !docked })}
         onClose={onClose}
+        onPrompt={creative ? prefill : undefined}
         closeShortcut={closeShortcut}
         onDragStart={mobile || docked || embedded ? undefined : (e) => controls.start(e)}
       />
@@ -285,10 +364,9 @@ export function AgentPanel({
         <AgentEmpty
           copy={emptyCopy}
           branded={branded}
-          onStarter={(t) => {
-            editor.current?.setText(t);
-            editor.current?.focus();
-          }}
+          creative={creative}
+          selectedCount={selection.length}
+          onStarter={prefill}
         />
       ) : (
         <MessageList
@@ -298,6 +376,11 @@ export function AgentPanel({
           nodes={nodes}
           refNodes={refNodes}
           onScrolled={setScrolled}
+          readerRef={readerRef}
+          reading={reading}
+          positions={creative ? positions : undefined}
+          onQuote={setQuote}
+          onPrompt={prefill}
         />
       )}
       {/* 审批和提问是消息流里的交互卡片，输入框始终可用：等回答时发消息，视为新消息，这张卡被跳过 */}
@@ -320,10 +403,19 @@ export function AgentPanel({
               )}
             </AnimatePresence>
             <SteerTray items={steerQueue} />
+            {quote && (
+              <QuoteLine
+                quote={quote}
+                onLocate={() => readerRef.current?.locate(quote)}
+                onRemove={() => setQuote()}
+              />
+            )}
             <AgentComposer
               key={draftKey}
               text={text}
               onTextChange={setText}
+              mode={creative && ctl.chooseMode ? ctl.currentMode : undefined}
+              onMode={creative ? ctl.chooseMode : undefined}
               onSend={() => void send(text)}
               onStop={() => void ctl.stop()}
               busy={ctl.busy}
@@ -348,7 +440,11 @@ export function AgentPanel({
     </>
   );
 
-  const shell = "@container text-popover-foreground flex flex-col overflow-hidden";
+  const shell = cn(
+    "@container text-popover-foreground flex flex-col overflow-hidden",
+    creative && "creative-panel",
+    creative && focusReading && "creative-focus",
+  );
 
   if (embedded) {
     return (
@@ -368,6 +464,7 @@ export function AgentPanel({
     return (
       <motion.div
         ref={scope}
+        style={creative ? readerMotion : undefined}
         role="dialog"
         aria-label={label}
         onKeyDown={onKeyDown}
@@ -379,6 +476,7 @@ export function AgentPanel({
           shell,
           GLASS_POPUP,
           "pointer-events-auto fixed inset-x-0 bottom-0 z-30 h-[82%] rounded-t-2xl [corner-shape:squircle]",
+          creative && "max-h-[82dvh] pb-[env(safe-area-inset-bottom)]",
         )}
       >
         {body}
@@ -460,6 +558,7 @@ export function AgentPanel({
           exit={reveal ? undefined : { ...exit, transition: { duration: DURATION.exit } }}
           transition={{ duration: DURATION.base, ease: EASE_OUT }}
           style={{
+            ...(creative && readerMotion),
             transformOrigin: docked ? "right center" : (petPanel?.origin ?? "bottom right"),
           }}
           className={cn(

@@ -65,6 +65,8 @@ export type TimelineItem =
       /** 助手的回复 */
       type: "assistant";
       key: string;
+      /** 持久化事件序号，供同一会话的引用回跳。 */
+      seq?: number;
       /** 正文 */
       text: string;
       /** 思考过程，没有为空串 */
@@ -151,6 +153,7 @@ export type TimelineItem =
       /** 助手用 show_card 展示的结论卡 / 对比表：独立条目，不折进活动组，位置就在它出现的地方 */
       type: "card";
       key: string;
+      runId?: string;
       card: AgentCard;
     }
   | {
@@ -363,6 +366,7 @@ export function buildTimeline(
           items.push({
             type: "assistant",
             key: assistantKey(runId, n),
+            seq: ev.seq,
             text: str(d.text),
             thinking: str(d.thinking),
             streaming: false,
@@ -475,7 +479,7 @@ export function buildTimeline(
       case "card.shown": {
         // 结构不对的卡不渲染（不画半张）；key 用工具调用 id，回放和重连后是同一个元素
         const card = parseCard(d.card);
-        if (card) items.push({ type: "card", key: `c${str(d.id) || ev.seq}`, card });
+        if (card) items.push({ type: "card", key: `c${str(d.id) || ev.seq}`, runId, card });
         break;
       }
       case "plan.updated": {

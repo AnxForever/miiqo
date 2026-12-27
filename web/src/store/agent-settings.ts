@@ -56,7 +56,14 @@ export function migrateAgentSettings(persisted: unknown, _version: number): unkn
   return { ...base, pet: normalizePet(base.pet) };
 }
 
-type AgentSettings = {
+/** 本机的阅读偏好按面板复用，旧版持久化数据使用默认值。 */
+export type ReadingSettings = {
+  textSize: "small" | "normal" | "large";
+  spacing: "compact" | "relaxed" | "loose";
+  focusReading: boolean;
+};
+
+type AgentSettings = ReadingSettings & {
   /** 选用的 Agent 模型 key，空表示取第一个可用的 */
   modelKey: string;
   /** 是否显示思考过程 */
@@ -81,6 +88,9 @@ export const useAgentSettings = create<AgentSettings>()(
     (set) => ({
       modelKey: "",
       showThinking: false,
+      textSize: "normal",
+      spacing: "relaxed",
+      focusReading: false,
       offset: null,
       docked: false,
       dockWidth: DOCK_WIDTH.default,
