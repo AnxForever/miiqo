@@ -22,9 +22,13 @@
 </p>
 
 <p align="center">
-  <a href="docs/assets/miiqo/tour-en.mp4?raw=1"><img src="docs/assets/miiqo/canvas-en.jpg" width="100%" alt="A script and lighting references feed into a keyframe, with a shot plan beside it. Open the video tour."></a>
+  <a href="docs/assets/miiqo/tour-en.mp4?raw=1">
+    <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@52560f230dbc32fe39c6b8d8b98346c25bd60258/docs/assets/miiqo/canvas-en.jpg" width="100%" alt="Miiqo canvas and shot plan · Download the 30-second tour (MP4)">
+  </a>
   <br>
-  <sub>A Message Before the Rain Stops · Three shots in twelve seconds. Screenshots and recordings use sample data and built-in stills.</sub>
+  <sub>A Message Before the Rain Stops · Three shots in twelve seconds · <a href="docs/assets/miiqo/canvas-en.jpg">Full-size canvas</a></sub>
+  <br>
+  <sub>Screenshots and recordings use sample data and built-in stills.</sub>
 </p>
 
 ## Direct a 12-second scene

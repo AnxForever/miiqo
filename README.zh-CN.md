@@ -22,9 +22,13 @@
 </p>
 
 <p align="center">
-  <a href="docs/assets/miiqo/tour-zh.mp4?raw=1"><img src="docs/assets/miiqo/canvas-zh.jpg" width="100%" alt="画布把剧本、光线参考和构图连接到林禾回头的主画面，右侧米可兔给出三个镜头的分镜建议。点击查看操作录屏。"></a>
+  <a href="docs/assets/miiqo/tour-zh.mp4?raw=1">
+    <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@52560f230dbc32fe39c6b8d8b98346c25bd60258/docs/assets/miiqo/canvas-zh.jpg" width="100%" alt="米可画布和分镜建议 · 下载 30 秒演示（MP4）">
+  </a>
   <br>
-  <sub>《雨停前的留言》 · 米可兔将咖啡馆门口的 12 秒拆成三个镜头。截图与录屏使用内置样片和演示数据。</sub>
+  <sub>《雨停前的留言》 · 咖啡馆门口的 12 秒，三个镜头 · <a href="docs/assets/miiqo/canvas-zh.jpg">查看画布原图</a></sub>
+  <br>
+  <sub>截图与录屏使用内置样片和演示数据。</sub>
 </p>
 
 ## 拍一场 12 秒的戏
