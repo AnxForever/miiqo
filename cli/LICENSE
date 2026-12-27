@@ -9,9 +9,32 @@ modification, redistribution, sublicensing or commercial exploitation
 of these contributions requires the permission of the relevant rights
 holder, except as permitted by law or by a separate agreement.
 
-This includes original Miiqo branding, the rabbit character, illustrations,
-animation frames and carrot artwork. Use of Miiqo brand identifiers as a
-trademark requires separate authorization where applicable.
+This includes the original rabbit character, illustrations, animation
+frames and carrot artwork, as well as original material in the screenshots
+and recordings.
+
+Commercial use of the Miiqo brand / 品牌商用
+-------------------------------------------
+
+No commercial brand license is granted by this repository. Except where
+applicable law permits otherwise, third parties must obtain prior written
+permission from the relevant rights holder to use Miiqo (in any letter
+case), 米可, 米可兔, the wordmark, logo or mascot as branding for products
+or services. This includes names of apps, websites, domains, hosted
+instances, paid APIs and resold versions, and branding in advertising.
+
+Do not imply official status, affiliation, sponsorship or endorsement
+without authorization. Lawful factual references to the project, including
+source attribution and accurate compatibility statements, are unaffected.
+The original Kule code remains available on its own MIT terms.
+
+本仓库未授予品牌商用许可。除适用法律另有规定外，未经相应权利人事先书面
+授权，第三方不得将 Miiqo（含 miiqo 等大小写形式）、米可、米可兔、字标、
+图标或吉祥物作为其商业产品或服务的品牌使用。这包括为应用、网站、域名、
+托管实例、付费 API 和转售版本命名，以及在广告中作为品牌标识使用。
+
+未经授权，不得暗示官方身份、关联、赞助或认可。依法如实注明项目来源或
+说明兼容性等指称性使用不受影响。Kule 原有代码继续适用其 MIT 许可。
 
 In files containing both upstream and new material, this reservation applies
 only to the original Miiqo contributions. Upstream code and third-party
