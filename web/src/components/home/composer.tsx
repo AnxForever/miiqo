@@ -316,6 +316,7 @@ export function Composer({
                   <DropdownMenuRadioItem
                     key={item.id}
                     value={item.id}
+                    closeOnClick
                     className="items-start gap-2.5 rounded-[10px] py-2 pr-8 pl-2.5"
                   >
                     <item.icon className="mt-0.5" />

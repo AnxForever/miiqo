@@ -263,6 +263,7 @@ test("游客生成按钮按时长更新胡萝卜报价，切换模式不会访�
   );
   expect(video).toBeDefined();
   await dom.click(video);
+  expect(field('[data-control="mode"]')?.getAttribute("aria-expanded")).not.toBe("true");
   expect(amount()).toBe("20");
   expect(get.mock.calls.some(([path]) => path === "/preview-models")).toBe(true);
   await dom.click(field('.mq-param[aria-label^="视频时长"]'));
@@ -271,9 +272,13 @@ test("游客生成按钮按时长更新胡萝卜报价，切换模式不会访�
   );
   await dom.click(eight);
   expect(amount()).toBe("32");
-  await dom.act(() => {
-    useComposerStore.getState().setMode("image");
-  });
+  await dom.click(field('[data-control="mode"]'));
+  const image = [...document.querySelectorAll('[role="menuitemradio"]')].find((item) =>
+    item.textContent?.startsWith("图片生成"),
+  );
+  expect(image).toBeDefined();
+  await dom.click(image);
+  expect(field('[data-control="mode"]')?.getAttribute("aria-expanded")).not.toBe("true");
   expect(amount()).toBe("1");
   expect(get.mock.calls.some(([path]) => path === "/models")).toBe(false);
 });
