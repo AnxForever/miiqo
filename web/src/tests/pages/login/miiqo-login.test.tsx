@@ -162,7 +162,12 @@ test("首页保留草稿，登录失败可重试，登录后直接进入创作�
   expect(document.querySelectorAll('[role="dialog"]').length).toBe(0);
   const generate = field('[data-slot="composer"] button[type="submit"]') as HTMLButtonElement;
   expect(generate.getAttribute("aria-label")).toBe("生成");
-  expect(generate.querySelector('[data-slot="credit-mark"]')?.parentElement?.textContent).toBe("1");
+  expect(
+    generate.previousElementSibling?.querySelector('[data-slot="credit-mark"]')?.parentElement
+      ?.textContent,
+  ).toBe("1");
+  expect(generate.getAttribute("aria-description")).toContain("1");
+  expect(generate.textContent).toBe("");
   expect(generate.disabled).toBe(true);
   await dom.type(field("[data-miiqo-prompt]"), "   ");
   expect(generate.disabled).toBe(true);
@@ -267,10 +272,44 @@ test("公开模型加载失败可重试，空列表保留草稿并隐藏报价",
   expect(useComposerStore.getState().text).toBe("云海");
 });
 
-test("游客生成按钮按时长更新胡萝卜报价，切换模式不会访问私有模型接口", async () => {
+test("游客在工具栏添加和移除参考图，只有选图后才显示预览行", async () => {
+  await open("/");
+  const composer = field('[data-slot="composer"]')!;
+  const add = composer.querySelector<HTMLButtonElement>(
+    '[data-slot="composer-tools"] [aria-label="添加参考素材"]',
+  );
+  expect(add).not.toBeNull();
+  expect(add?.disabled).toBe(false);
+  expect(composer.querySelector(".mq-refs")).toBeNull();
+  const input = composer.querySelector<HTMLInputElement>('input[type="file"]')!;
+  expect(input.accept).toBe("image/*");
+  let opened = false;
+  input.addEventListener("click", () => {
+    opened = true;
+  });
+  await dom.click(add);
+  expect(opened).toBe(true);
+  await dom.type(field("[data-miiqo-prompt]"), "海边");
+  Object.defineProperty(input, "files", {
+    value: [new File(["demo"], "sea.png", { type: "image/png" })],
+  });
+  await dom.act(() => {
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(composer.querySelector('.mq-refs img[alt="sea.png"]')).not.toBeNull();
+  expect(composer.querySelectorAll('input[type="file"]')).toHaveLength(1);
+  expect(useComposerStore.getState().refs[0]?.status).toBe("local");
+  await dom.click(field('[aria-label="移除 sea.png"]'));
+  expect(composer.querySelector(".mq-refs")).toBeNull();
+  expect(composer.contains(add)).toBe(true);
+  expect(useComposerStore.getState().text).toBe("海边");
+  expect(post).not.toHaveBeenCalled();
+});
+
+test("游客生成键旁按时长更新胡萝卜报价，切换模式不会访问私有模型接口", async () => {
   await open("/");
   const amount = () =>
-    field('[data-slot="composer"] button[type="submit"] [data-slot="credit-mark"]')?.parentElement
+    field('[data-slot="composer-tools"] .mq-cost [data-slot="credit-mark"]')?.parentElement
       ?.textContent;
   await dom.click(field('[data-control="mode"]'));
   const video = [...document.querySelectorAll('[role="menuitemradio"]')].find((item) =>
@@ -438,7 +477,7 @@ test("登录后余额和预估积分都使用胡萝卜，余额不足时仍禁�
   });
 
   const balance = field('[data-slot="site-header"] button[aria-label^="胡萝卜"]');
-  const estimate = field('[data-slot="composer"] button[type="submit"] .mq-cost');
+  const estimate = field('[data-slot="composer-tools"] .mq-cost');
   expect(balance?.querySelector("svg.lucide-carrot")?.getAttribute("aria-hidden")).toBe("true");
   expect(estimate?.querySelector("svg.lucide-carrot")?.getAttribute("aria-hidden")).toBe("true");
   expect(estimate?.textContent).toBe("8");

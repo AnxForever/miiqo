@@ -1,8 +1,8 @@
 <h1 align="center">
   <a href="https://miiqo.cn/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/miiqo/banner-night.jpg">
-      <img src="docs/assets/miiqo/banner-sky.jpg" alt="Miiqo AI Video Studio · the Miiqo rabbit with a clapperboard" width="100%">
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/banner-night.jpg">
+      <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/banner-sky.jpg" alt="Miiqo · AI Video Studio" width="100%">
     </picture>
   </a>
 </h1>
@@ -37,7 +37,7 @@ The rain has just stopped. Lin He hears the café door chime behind her. She tur
 
 Sign in and open [Drama Studio](https://miiqo.cn/drama), expand **A Message Before the Rain Stops** and choose **Use this script**. Three crops of the same still take the viewer from the street to Lin He’s face, then to the glass.
 
-![The sample script with a wide shot of the street, a close-up of Lin He and a detail of the window](docs/assets/miiqo/shots-en.jpg)
+![The sample script with a wide shot of the street, a close-up of Lin He and a detail of the window](https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/shots-en.jpg)
 
 Select a script node on the canvas. Click the rabbit in the lower-right corner and use `@` to reference a node. Try giving Miiqo Agent a constraint.
 
@@ -56,8 +56,8 @@ One suggestion from the demo is to frame the empty chair first. When the light c
 <summary><strong>Give Miiqo Agent a recurring direction</strong></summary>
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="web/src/assets/auth/board.webp">
-  <img align="right" src="web/src/assets/auth/take.webp" width="68" alt="Miiqo’s rabbit with a clapperboard">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/web/src/assets/auth/board.webp">
+  <img align="right" src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/web/src/assets/auth/take.webp" width="68" alt="Miiqo’s rabbit with a clapperboard">
 </picture>
 
 With creative memory enabled, try “Keep the camera still during dialogue.” Save the preference for this canvas or for all your canvases. You can review, correct or remove it later.
@@ -72,15 +72,15 @@ Drop a reference into the studio, choose **Video**, then set the aspect ratio an
 <p align="center">
   <a href="https://miiqo.cn/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/miiqo/studio-night-en.jpg">
-      <img src="docs/assets/miiqo/studio-sky-en.jpg" width="100%" alt="A rainy street reference in the studio, ready for a five-second widescreen shot">
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/studio-night-en.jpg">
+      <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/studio-sky-en.jpg" width="100%" alt="A rainy street reference in the studio, ready for a five-second widescreen shot">
     </picture>
   </a>
 </p>
 
 In [Marketing Studio](https://miiqo.cn/marketing), open on light catching the rim of a cup, or follow someone carrying it around a corner. **Use opening** appends the direction to your brief and keeps the product images, model photo and settings in place.
 
-![Two openings for the same coffee, a close-up of the cup and a shot of someone carrying it](docs/assets/miiqo/coffee-en.jpg)
+![Two openings for the same coffee, a close-up of the cup and a shot of someone carrying it](https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/coffee-en.jpg)
 
 ## Quick start
 
@@ -126,9 +126,9 @@ The production Compose file defaults to upstream images. Select images built fro
 
 **The code is [MIT licensed](LICENSE).** You may modify, distribute, sell or host it commercially. Keep the copyright and permission notices when distributing copies or substantial portions.
 
-A GitHub link is optional for local testing, API-only integrations without Miiqo branding and fully rebranded deployments.
+New API and other relays may embed the full canvas and charge against a user’s balance. A GitHub link is optional for local testing, API-only integrations without Miiqo branding and fully rebranded deployments.
 
-To keep the Miiqo, 米可 or 米可兔 name, logo, mascot or brand animations in a public deployment, **obtain prior written permission and display a prominent link to [this GitHub repository](https://github.com/AnxForever/miiqo)**. This includes free and paid services that embed the branded studio, such as New API relays. See the [brand terms and rebranding guide](BRANDING.md#branded-deployments).
+To keep the Miiqo, 米可 or 米可兔 name, logo, mascot or brand animations in a public deployment, **obtain prior written permission and display a prominent link to [this GitHub repository](https://github.com/AnxForever/miiqo)**. Third parties running a standalone paid studio must use their own branding and artwork. See the [brand terms and rebranding guide](BRANDING.md#branded-deployments).
 
 Miiqo builds on [Kule v0.8.6](https://github.com/zaylora/video-canvas/tree/9ff6bfc7d72c5b24589649546a5585151287ab07) by Smooth and the Kule contributors. This edition adds a studio that follows the time of day, an interactive rabbit companion, creative memory and carrot-based usage estimates.
 

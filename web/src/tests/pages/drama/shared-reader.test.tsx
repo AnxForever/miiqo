@@ -5,7 +5,7 @@ import { dramaSharing } from "@/api/drama/share";
 import type { SharedWorkspace } from "@/api/drama/shared-workspace";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SharedWorkspaceContext } from "@/hooks/use-shared-workspace";
-import { installDom } from "@/tests/helpers/dom";
+import { installDom, installStaticMotionDom } from "@/tests/helpers/dom";
 import { DramaWorkspaceContext } from "@/pages/drama/workspace/context";
 
 import type { DramaWorkspace } from "@/pages/drama/workspace/use-workspace";
@@ -40,7 +40,7 @@ test("共享短剧无法加载时返回原共享范围，可原地重试", async
 });
 
 test("退出共享先说明后果，取消保留短剧，确认后才移除访问权限", async () => {
-  const dom = await installDom();
+  const dom = await installStaticMotionDom();
   const { Topbar } = await import("@/pages/drama/workspace/topbar");
   const remove = spyOn(dramaSharing, "remove").mockResolvedValue(undefined);
   const lang = i18n.language;
@@ -101,7 +101,7 @@ test("退出共享先说明后果，取消保留短剧，确认后才移除访�
 });
 
 test("编辑剧名时 Esc 撤销输入，中文选词确认不触发保存", async () => {
-  const dom = await installDom();
+  const dom = await installStaticMotionDom();
   const { Topbar } = await import("@/pages/drama/workspace/topbar");
   const updates: string[] = [];
   const ctx = {

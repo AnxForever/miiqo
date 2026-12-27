@@ -1,8 +1,8 @@
 <h1 align="center">
   <a href="https://miiqo.cn/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/miiqo/banner-night.jpg">
-      <img src="docs/assets/miiqo/banner-sky.jpg" alt="米可 Miiqo · AI 视频创作平台，米可兔举着场记板" width="100%">
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/banner-night.jpg">
+      <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/banner-sky.jpg" alt="米可 Miiqo · AI 视频创作平台" width="100%">
     </picture>
   </a>
 </h1>
@@ -37,7 +37,7 @@
 
 登录后打开[短剧工作室](https://miiqo.cn/drama)，展开《雨停前的留言》，点**带入剧本**。这三个画面取自同一张参考图。先看街道，再看人物，最后把视线引向玻璃上的倒影。
 
-![试读剧本，依次比较远景、人物近景和橱窗特写](docs/assets/miiqo/shots-zh.jpg)
+![试读剧本，依次比较远景、人物近景和橱窗特写](https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/shots-zh.jpg)
 
 在画布里选中剧本节点，点右下角的米可兔。用 `@` 引用节点，试试这段指令。
 
@@ -56,8 +56,8 @@
 <summary><strong>让米可兔记住你的拍摄偏好</strong></summary>
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="web/src/assets/auth/board.webp">
-  <img align="right" src="web/src/assets/auth/take.webp" width="68" alt="米可兔打板">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/web/src/assets/auth/board.webp">
+  <img align="right" src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/web/src/assets/auth/take.webp" width="68" alt="米可兔打板">
 </picture>
 
 在启用了创作记忆的画布上，告诉它「以后拍对白，尽量用固定机位」。你可以只在这张画布使用这条偏好，也可以应用到自己的所有画布。随时可以查看、更正或忘记偏好。
@@ -72,15 +72,15 @@
 <p align="center">
   <a href="https://miiqo.cn/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/miiqo/studio-night-zh.jpg">
-      <img src="docs/assets/miiqo/studio-sky-zh.jpg" width="100%" alt="米可创作台中放入一张雨夜街景，设置 16:9 画幅与 5 秒时长">
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/studio-night-zh.jpg">
+      <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/studio-sky-zh.jpg" width="100%" alt="米可创作台中放入一张雨夜街景，设置 16:9 画幅与 5 秒时长">
     </picture>
   </a>
 </p>
 
 拍商品短片时，可以在 [营销工作室](https://miiqo.cn/marketing) 试两种开场。先给杯沿一道侧光，或者跟着捧杯的人走过街角。点**试用开场**会把拍法追加到商品描述里，保留已选的商品图、模特和参数。
 
-![同一杯咖啡的两种开场，左侧是产品特写，右侧从人物动作开始](docs/assets/miiqo/coffee-zh.jpg)
+![同一杯咖啡的两种开场，左侧是产品特写，右侧从人物动作开始](https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/coffee-zh.jpg)
 
 ## 本地运行
 
@@ -126,9 +126,9 @@ docker compose -f docker-compose.dev.yml up --build
 
 **代码采用 [MIT 许可](LICENSE)，可以修改、分发、商用和提供收费服务。** 分发副本或实质性部分时，请保留版权和许可声明。
 
-本地试用、仅接入 API 且未沿用米可品牌，或完整换标后对外提供服务时，GitHub 链接可选。
+New API 等中转站可以嵌入完整画布，按用户已有余额扣费。本地试用、仅接入 API 且未沿用米可品牌，或完整换标后对外提供服务时，GitHub 链接可选。
 
-对外部署时沿用 Miiqo、米可、米可兔的名称、标志、角色形象或品牌动效，**须事先取得书面授权，并在界面显著展示直达 [本项目 GitHub 仓库](https://github.com/AnxForever/miiqo) 的链接**。在 New API 等中转站里嵌入创作台并保留米可兔，也适用这项要求，无论免费还是收费。详见[品牌授权与换标指南](BRANDING.md#沿用品牌的部署)。
+对外部署时沿用 Miiqo、米可、米可兔的名称、标志、角色形象或品牌动效，**须事先取得书面授权，并在界面显著展示直达 [本项目 GitHub 仓库](https://github.com/AnxForever/miiqo) 的链接**。第三方独立经营收费创作站须使用自己的品牌和美术素材。详见[品牌授权与换标指南](BRANDING.md#沿用品牌的部署)。
 
 米可基于 [Kule 连镜 v0.8.6](https://github.com/zaylora/video-canvas/tree/9ff6bfc7d72c5b24589649546a5585151287ab07) 二次开发。感谢 Smooth 和上游贡献者。米可在此基础上加入了随时间变化的创作台、米可兔交互、创作记忆与胡萝卜用量展示。
 

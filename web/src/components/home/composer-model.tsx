@@ -49,6 +49,7 @@ export function ModelMenu({
       </button>
     );
   }
+  const vendor = modelVendor(value);
   const groups = modelFamilies(models);
   const current = groups.find((group) => group.models.some((item) => item.key === value.key));
   const active = groups.find((group) => group.id === browsing) ?? current;
@@ -76,7 +77,8 @@ export function ModelMenu({
         disabled={disabled}
       >
         <VendorAvatar
-          vendor={modelVendor(value)}
+          vendor={vendor}
+          data-vendor={vendor}
           name={value.label}
           seed={value.key}
           className="size-[22px] rounded-[7px] text-[10px]"

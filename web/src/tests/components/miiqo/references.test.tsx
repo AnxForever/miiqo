@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import * as assets from "@/api/asset";
 import type { AssetDto } from "@/api/asset/type";
 import type { ModelInfo } from "@/api/model/type";
-import { References, useReferences } from "@/components/miiqo/references";
+import { ReferenceUpload, References, useReferences } from "@/components/miiqo/references";
 import { replaceImage, stageReference, useComposerRefs } from "@/hooks/use-composer-refs";
 import type { useGeneration } from "@/hooks/use-generation";
 import { useComposerStore } from "@/store/composer";
@@ -52,7 +52,12 @@ function Composer({ guest }: { guest: boolean }) {
     typeof useGeneration
   >;
   const tools = useReferences(generation, guest);
-  return <References generation={generation} tools={tools} ratio={1} />;
+  return (
+    <>
+      <References generation={generation} tools={tools} ratio={1} />
+      <ReferenceUpload tools={tools} disabled={sending} />
+    </>
+  );
 }
 
 async function mount(guest = false) {
