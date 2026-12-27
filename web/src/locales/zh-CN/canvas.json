@@ -592,7 +592,19 @@
     "voiceName": "音色",
     "personImage": "真人图片",
     "chooseModel": "选择模型",
-    "loading": "加载模型…"
+    "loading": "加载模型…",
+    "unsupportedRef": "当前生成方式用不了这种文件",
+    "refUploadError": "上传失败，请重试",
+    "notReady": "还没生成",
+    "unused": "当前生成方式用不到",
+    "previewRef": "{{name}} 的大图",
+    "locateRef": "引用：{{name}}，点击定位到节点",
+    "unlink": "断开「{{name}}」的引用",
+    "manualRef": "{{name}}（手动添加）",
+    "removeRef": "移除这份素材",
+    "referenceHint": "引用画布里的素材（会自动连线）",
+    "selectPerson": "从真人库选择",
+    "uploadRef": "上传参考素材"
   },
   "archive": {
     "download": "下载",

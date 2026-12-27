@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { FilingPhase, FilingStatus as FilingStatusValue } from "@/api/virtual-human/type";
 import { cn } from "@/lib/utils";
 import { filingLabel } from "@/utils/virtual-human/virtual-human";
@@ -25,6 +26,7 @@ export function FilingStatus({
   cover?: boolean;
   className?: string;
 }) {
+  useTranslation("editor");
   return (
     <span
       data-slot="filing-status"

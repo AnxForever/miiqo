@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Check, FolderPlus } from "lucide-react";
 
@@ -17,6 +18,7 @@ export function AddToLibraryAction({
   inLibrary: boolean;
   onAdd: (folderId: string | null) => Promise<unknown>;
 }) {
+  const { t } = useTranslation("editor");
   const [open, setOpen] = useState(false);
   const chip =
     "bg-chrome ring-chrome-border text-foreground flex h-7 items-center gap-1.5 rounded-full px-3 ring-1";
@@ -25,7 +27,7 @@ export function AddToLibraryAction({
     return (
       <span className={`${chip} text-muted-foreground`}>
         <Check className="size-3.5" />
-        已在资产库
+        {t("assetsUi.inLibrary")}
       </span>
     );
   }
@@ -37,13 +39,13 @@ export function AddToLibraryAction({
         className={`${chip} hover:bg-chrome-hover focus-visible:ring-node-ring transition-colors outline-none focus-visible:ring-2`}
       >
         <FolderPlus className="size-3.5" />
-        加入资产库…
+        {t("assetsUi.assetAdd")}
       </button>
       <FolderPickerDialog
         open={open}
         onOpenChange={setOpen}
-        title="加入资产库"
-        confirmLabel="加入"
+        title={t("assetsUi.addTitle")}
+        confirmLabel={t("assetsUi.add")}
         onConfirm={onAdd}
       />
     </>

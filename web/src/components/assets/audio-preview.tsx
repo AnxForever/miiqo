@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { AudioLines } from "lucide-react";
 
@@ -19,6 +20,7 @@ function voiceTags(entry: AssetPreviewEntry): string[] {
 
 /** 播放卡正文：人物头像 + 名字 + 标签 + 波形播放器；头像的颜色晕在整张卡的背景上 */
 function AudioPreviewBody({ entry }: { entry: AssetPreviewEntry }) {
+  useTranslation("editor");
   const [playing, setPlaying] = useState(false);
   const { asset } = entry;
   const tags = voiceTags(entry);
@@ -44,8 +46,8 @@ function AudioPreviewBody({ entry }: { entry: AssetPreviewEntry }) {
         data-playing={playing}
         className={cn(
           "relative grid size-32 place-items-center rounded-full",
-          "bg-chrome-hover ring-chrome-border shadow-2xl ring-1 transition-transform duration-300",
-          playing && "scale-105",
+          "bg-chrome-hover ring-chrome-border shadow-2xl ring-1 motion-safe:transition-transform motion-safe:duration-200",
+          playing && "motion-safe:scale-105",
         )}
       >
         {playing && (

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 import type { VirtualHumanDto } from "@/api/virtual-human/type";
 import type { FilingBatch } from "@/api/virtual-human/filing-batch";
@@ -14,6 +14,7 @@ import { FilingStatus } from "@/components/virtual-human/filing-status";
 import { FilingRecords } from "@/components/virtual-human/filing-records";
 import { HumanDetailDialog } from "@/components/virtual-human/human-detail-dialog";
 import { useVirtualHumans } from "@/hooks/use-virtual-humans";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { TAP_CARD } from "@/lib/motion";
 import {
   filterHumans,
@@ -34,6 +35,7 @@ export function HumansView() {
   const { t } = useTranslation("editor");
   const { humans, filingReady, filingChannels, loading, error, reload, upsert, drop } =
     useVirtualHumans(true);
+  const compact = !useMediaQuery("(min-width: 640px)");
   const [filter, setFilter] = useState<HumanFilter | "attention">("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const [replaceImageId, setReplaceImageId] = useState<string>();
@@ -53,21 +55,34 @@ export function HumansView() {
 
   return (
     <div className="relative min-h-[60vh]">
-      <AssetsToolbar className="mt-6 mb-7">
-        <h2 className="flex h-9 items-center pr-2 pl-3 text-[15px] font-semibold">
+      <AssetsToolbar className="mt-6 mb-7 max-sm:mt-4 max-sm:mb-5">
+        <h2 className="flex h-9 min-w-0 items-center pr-2 pl-3 text-[15px] font-semibold max-sm:text-sm">
           {t("assetsUi.humans")}
         </h2>
         <Segmented<HumanFilter | "attention">
-          className="ml-auto"
+          className="ml-auto min-w-0 max-w-full max-sm:order-last max-sm:w-full max-sm:[&_[role=tab]]:h-auto! max-sm:[&_[role=tab]]:min-w-0 max-sm:[&_[role=tab]]:flex-1 max-sm:[&_[role=tab]]:px-1 max-sm:[&_[role=tab]]:py-1.5"
           label={t("assetsUi.humanStatus")}
           value={filter}
           onChange={setFilter}
           options={FILTERS.map((value) => ({
             value,
-            label: `${t(`assetsUi.${value}`)} ${counts[value]}`,
+            ariaLabel: `${t(`assetsUi.${value}`)} ${counts[value]}`,
+            label: compact ? (
+              <span className="grid justify-items-center gap-0.5 text-xs">
+                {t(`assetsUi.statusShort.${value}`)}
+                <span className="font-medium tabular-nums">{counts[value]}</span>
+              </span>
+            ) : (
+              `${t(`assetsUi.${value}`)} ${counts[value]}`
+            ),
           }))}
         />
-        <Button variant="outline" size="sm" onClick={() => setRecords(true)}>
+        <Button
+          variant="outline"
+          className="max-sm:ml-auto max-sm:rounded-full"
+          size="sm"
+          onClick={() => setRecords(true)}
+        >
           {t("assetsUi.filingHistory")}
         </Button>
       </AssetsToolbar>
@@ -88,7 +103,19 @@ export function HumansView() {
           title={filingReady ? t("assetsUi.humanEmpty") : t("assetsUi.humanNotConfigured")}
         />
       ) : shown.length === 0 ? (
-        <EmptyMark title={t("assetsUi.humanNoMatch")} />
+        <EmptyMark
+          title={t("assetsUi.humanNoMatch")}
+          hint={
+            <Button
+              className="rounded-full"
+              variant="outline"
+              size="sm"
+              onClick={() => setFilter("all")}
+            >
+              {t("assetsUi.clearFilters")}
+            </Button>
+          }
+        />
       ) : (
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] md:gap-4">
           {shown.map((human) => (
@@ -139,13 +166,14 @@ export function HumansView() {
 /** 一张真人卡：封面 + 状态 + 名称 + 可用张数 */
 function HumanCard({ human, onOpen }: { human: VirtualHumanDto; onOpen: () => void }) {
   const { t } = useTranslation("editor");
+  const reduced = useReducedMotion();
   const cover = human.images[0]?.asset;
   const ready = readyImages(human).length;
   return (
     <li>
       <motion.button
         type="button"
-        whileTap={TAP_CARD}
+        whileTap={reduced ? undefined : TAP_CARD}
         onClick={onOpen}
         aria-label={human.name}
         className="group/card bg-muted focus-visible:ring-ring/60 relative block aspect-[3/4] w-full overflow-hidden rounded-2xl text-left outline-none [corner-shape:squircle] focus-visible:ring-3"

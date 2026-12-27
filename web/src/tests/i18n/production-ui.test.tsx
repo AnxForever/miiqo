@@ -10,8 +10,10 @@ import { installDom } from "@/tests/helpers/dom";
 import service from "@/utils/requests/service";
 import type { DramaWorkspace } from "@/pages/drama/workspace/use-workspace";
 
-test("英文资产页和短剧首页显示本地化的导航、筛选和上传入口", async () => {
+test("桌面英文资产页和短剧首页显示本地化的导航、筛选和上传入口", async () => {
   const dom = await installDom();
+  const media = dom.win.matchMedia;
+  dom.win.matchMedia = (query) => ({ ...media(query), matches: query === "(min-width: 640px)" });
   const get = spyOn(service, "get").mockResolvedValue({ items: [], total: 0 });
   const view = await dom.mount(
     <MemoryRouter>

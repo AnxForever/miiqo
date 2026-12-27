@@ -72,10 +72,12 @@ describe("引用条上的上游缩略图", () => {
         errors={[]}
       />,
     );
+    getSpy.mockClear();
     await dom.click(container.querySelector('button[aria-label="引用画布里的素材"]'));
     await dom.flush();
     expect(dom.win.document.body.textContent).toContain("音色库");
     await unmount();
+    expect(getSpy).not.toHaveBeenCalled();
   });
 
   test("添加参考图打开现有的画布和上传菜单", async () => {

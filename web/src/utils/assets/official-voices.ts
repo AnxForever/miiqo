@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { AssetDto } from "@/api/asset/type";
 
 /** 大类别：语言。中文音色（方舟国内）与英文音色（BytePlus 与方舟里的少数英文声音）。 */
@@ -8,19 +9,23 @@ export type VoiceLangFilter = VoiceLang | "all";
 export type VoiceGroup = "boy" | "girl" | "man" | "woman";
 export type VoiceGroupFilter = VoiceGroup | "all";
 
-export const VOICE_LANG_OPTIONS: { value: VoiceLangFilter; label: string }[] = [
-  { value: "all", label: "全部" },
-  { value: "zh", label: "中文" },
-  { value: "en", label: "English" },
-];
+function voiceOptionLabel(value: VoiceLangFilter | VoiceGroupFilter) {
+  return i18n.t(`editor:assetsUi.voiceOptions.${value}`);
+}
 
-export const VOICE_GROUP_OPTIONS: { value: VoiceGroupFilter; label: string }[] = [
-  { value: "all", label: "全部" },
-  { value: "boy", label: "男孩" },
-  { value: "girl", label: "女孩" },
-  { value: "man", label: "男生" },
-  { value: "woman", label: "女生" },
-];
+/** 使用 getter 让已打开的筛选菜单跟随界面语言。 */
+function voiceOption<T extends VoiceLangFilter | VoiceGroupFilter>(value: T) {
+  return {
+    value,
+    get label() {
+      return voiceOptionLabel(value);
+    },
+  };
+}
+export const VOICE_LANG_OPTIONS = (["all", "zh", "en"] as const).map(voiceOption);
+export const VOICE_GROUP_OPTIONS = (["all", "boy", "girl", "man", "woman"] as const).map(
+  voiceOption,
+);
 
 const GROUP_LABEL: Record<VoiceGroup, string> = {
   boy: "男孩",
@@ -63,7 +68,7 @@ export function voiceGroupOf(asset: Pick<AssetDto, "voiceAge" | "voiceGender">):
 /** 卡片角标上的子类别文字；没有性别信息时返回空串（不显示角标）。 */
 export function voiceGroupLabel(asset: Pick<AssetDto, "voiceAge" | "voiceGender">): string {
   const group = voiceGroupOf(asset);
-  return group ? GROUP_LABEL[group] : "";
+  return group ? voiceOptionLabel(group) : "";
 }
 
 /** BytePlus 的名字带着「Age - Gender - 」前缀，信息已由角标表达，展示时去掉。 */
@@ -79,16 +84,17 @@ export function stripVoicePrefix(fileName: string | null | undefined): string {
  * 方舟的名字本来就只是名字；空名字给个兜底。
  */
 export function voiceDisplayName(asset: Pick<AssetDto, "fileName">): string {
-  return stripVoicePrefix(asset.fileName) || "音色";
+  return stripVoicePrefix(asset.fileName) || i18n.t("editor:assetsUi.voice");
 }
 
 /** 一条音色参与搜索的文本：名字、语言、人群、年龄段，都小写。 */
 function searchTextOf(asset: AssetDto): string {
   const lang = voiceLangOf(asset);
+  const group = voiceGroupOf(asset);
   return [
     asset.fileName ?? "",
-    lang === "zh" ? "中文" : lang === "en" ? "英文 english" : "",
-    voiceGroupLabel(asset),
+    lang === "zh" ? "中文 chinese" : lang === "en" ? "英文 english" : "",
+    group ? GROUP_LABEL[group] : "",
     AGE_LABEL[asset.voiceAge ?? ""] ?? "",
   ]
     .join(" ")
@@ -125,7 +131,7 @@ export function filterOfficialVoices(
   return items.filter((asset) => {
     if (lang !== "all" && voiceLangOf(asset) !== lang) return false;
     if (group !== "all" && voiceGroupOf(asset) !== group) return false;
-    if (q && !searchTextOf(asset).includes(q)) return false;
+    if (q && voiceGroupOf(asset) !== q && !searchTextOf(asset).includes(q)) return false;
     return true;
   });
 }

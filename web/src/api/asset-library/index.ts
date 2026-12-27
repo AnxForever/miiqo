@@ -53,7 +53,11 @@ const mapPage = <B, T>(page: BackendCursorPage<B>, map: (raw: B) => T): CursorPa
  * @returns 文件夹列表，带各自的素材数
  */
 export const listFolders = async (): Promise<FolderDto[]> => {
-  const response = await service.get<{ items: BackendFolderDto[] | null }>("/asset-folders");
+  const response = await service.get<{ items: BackendFolderDto[] | null }>(
+    "/asset-folders",
+    undefined,
+    { silent: true },
+  );
   return (response.items ?? []).map(mapFolder);
 };
 

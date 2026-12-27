@@ -592,7 +592,19 @@
     "voiceName": "Voice",
     "personImage": "Portrait",
     "chooseModel": "Select model",
-    "loading": "Loading models…"
+    "loading": "Loading models…",
+    "unsupportedRef": "This mode doesn’t support that file type.",
+    "refUploadError": "Upload failed. Try again.",
+    "notReady": "Not ready yet",
+    "unused": "Unused in this mode",
+    "previewRef": "Preview of {{name}}",
+    "locateRef": "Locate the source node for {{name}}",
+    "unlink": "Disconnect {{name}}",
+    "manualRef": "{{name}} (added manually)",
+    "removeRef": "Remove reference",
+    "referenceHint": "Use media from the canvas and connect it automatically",
+    "selectPerson": "Choose from people",
+    "uploadRef": "Upload reference"
   },
   "archive": {
     "download": "Download",

@@ -1,3 +1,5 @@
+import i18n from "i18next";
+
 /** 文件夹名称最长多少个字，与后端一致 */
 export const FOLDER_NAME_MAX = 30;
 /** 素材名称长度与后端库条目一致。 */
@@ -13,20 +15,28 @@ export type FolderNameResult = { ok: true; name: string } | { ok: false; message
  * @returns 校验结果
  */
 export function validateFolderName(raw: string): FolderNameResult {
-  return validateName(raw, "文件夹名称", FOLDER_NAME_MAX);
+  return validateName(raw, "folder", FOLDER_NAME_MAX);
 }
 
 /** 校验个人资产库中的素材名称。 */
 export function validateAssetName(raw: string): FolderNameResult {
-  return validateName(raw, "素材名称", ASSET_NAME_MAX);
+  return validateName(raw, "asset", ASSET_NAME_MAX);
 }
 
-function validateName(raw: string, label: string, max: number): FolderNameResult {
+function validateName(raw: string, target: "asset" | "folder", max: number): FolderNameResult {
   const name = raw.trim();
-  if (!name) return { ok: false, message: `请输入${label}` };
-  if (name.includes("\0")) return { ok: false, message: `${label}包含无效字符` };
+  if (!name)
+    return {
+      ok: false,
+      message: i18n.t(
+        target === "asset"
+          ? "editor:assetsUi.missingAssetName"
+          : "editor:assetsUi.missingFolderName",
+      ),
+    };
+  if (name.includes("\0")) return { ok: false, message: i18n.t("editor:assetsUi.invalidName") };
   if (Array.from(name).length > max) {
-    return { ok: false, message: `名称最多 ${max} 个字` };
+    return { ok: false, message: i18n.t("editor:assetsUi.nameLimit", { limit: max }) };
   }
   return { ok: true, name };
 }

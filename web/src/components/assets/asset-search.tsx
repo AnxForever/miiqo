@@ -25,12 +25,13 @@ export function AssetSearch({
   return (
     <div
       data-slot="asset-search"
-      className="relative bg-chrome-hover ring-chrome-border text-muted-foreground focus-within:ring-ring flex h-9 w-36 min-w-0 items-center gap-1.5 rounded-full pl-3.5 pr-1.5 ring-1 transition-shadow md:w-56"
+      className="relative bg-chrome-hover ring-chrome-border text-muted-foreground focus-within:ring-ring flex h-9 w-36 min-w-0 items-center gap-1.5 rounded-full pl-3.5 pr-1.5 ring-1 transition-shadow motion-reduce:transition-none md:w-56"
     >
       <Search aria-hidden className="size-4 shrink-0" />
       <WritingLight />
       <input
         ref={field}
+        enterKeyHint="search"
         value={shown}
         onCompositionStart={(event) => setComposing(event.currentTarget.value)}
         onCompositionEnd={(event) => {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Check,
@@ -133,10 +134,11 @@ function RemoveButton({
   disabled?: boolean;
   onClick: () => void;
 }) {
+  const reduce = useReducedMotion();
   return (
     <motion.button
       type="button"
-      whileTap={TAP}
+      whileTap={reduce || disabled ? undefined : TAP}
       aria-label={label}
       title={label}
       disabled={disabled}
@@ -214,6 +216,7 @@ export function RefStrip({
   filingItems?: ReadonlyMap<string, RefFiling>;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation(["canvas", "generation"]);
   const refs = usePromptRefs();
   const locate = useLocateNode();
   const reduce = useReducedMotion();
@@ -230,18 +233,23 @@ export function RefStrip({
   const lastCount = useRef(count);
   useEffect(() => {
     if (count > lastCount.current)
-      scroller.current?.scrollTo({ left: scroller.current.scrollWidth, behavior: "smooth" });
+      scroller.current?.scrollTo({
+        left: scroller.current.scrollWidth,
+        behavior: reduce ? "instant" : "smooth",
+      });
     lastCount.current = count;
-  }, [count]);
+  }, [count, reduce]);
 
   const upload = async (file: File) => {
     const target = uploadKinds.find((item) => file.type.startsWith(`${item.kind}/`));
     if (!target) {
-      setUploadError("当前生成方式用不了这种文件");
+      setUploadError(t("mediaNode.unsupportedRef"));
       return;
     }
     if (file.size > target.maxMb * 1024 * 1024) {
-      setUploadError(`单个${target.label}不能超过 ${target.maxMb} MB`);
+      setUploadError(
+        t("generation:capabilities.upload.tooLarge", { label: target.label, maxMb: target.maxMb }),
+      );
       return;
     }
     setUploading(true);
@@ -254,7 +262,7 @@ export function RefStrip({
         mediaType: target.kind,
       });
     } catch {
-      setUploadError("上传失败，请重试");
+      setUploadError(t("mediaNode.refUploadError"));
     } finally {
       setUploading(false);
     }
@@ -282,10 +290,18 @@ export function RefStrip({
             const lit = refs?.highlight === item.id;
             const empty = item.kind === "script" ? !item.text?.trim() : !item.src;
             const note =
-              item.running || empty ? " · 还没生成" : item.used ? "" : " · 当前生成方式用不到";
+              item.running || empty
+                ? " · " + t("mediaNode.notReady")
+                : item.used
+                  ? ""
+                  : " · " + t("mediaNode.unused");
             return (
               // 悬停 / 聚焦时弹出大图（设计稿 10.1）；RefPeek 带着 key 站在 AnimatePresence 的直接子级上
-              <RefPeek key={item.id} target={item} alt={`${item.label} 的大图`}>
+              <RefPeek
+                key={item.id}
+                target={item}
+                alt={t("mediaNode.previewRef", { name: item.label })}
+              >
                 {(peek) => (
                   <motion.span
                     {...enter}
@@ -303,9 +319,9 @@ export function RefStrip({
                   >
                     <motion.button
                       type="button"
-                      whileTap={TAP}
-                      title={`${item.label}${note}\n点击定位到节点`}
-                      aria-label={`引用：${item.label}，点击定位到节点`}
+                      whileTap={reduce ? undefined : TAP}
+                      title={t("mediaNode.locateRef", { name: item.label + note })}
+                      aria-label={t("mediaNode.locateRef", { name: item.label })}
                       onClick={() => locate(item.id)}
                       className={cn("size-full outline-none", !item.used && "opacity-40")}
                     >
@@ -323,7 +339,7 @@ export function RefStrip({
                       </Badge>
                     )}
                     <RemoveButton
-                      label={`断开「${item.label}」的引用`}
+                      label={t("mediaNode.unlink", { name: item.label })}
                       disabled={disabled}
                       onClick={unlink}
                     />
@@ -333,7 +349,7 @@ export function RefStrip({
             );
           })}
           {manual.map((ref) => {
-            const name = ref.asset?.fileName ?? `素材 #${ref.assetId}`;
+            const name = ref.asset?.fileName ?? t("generation:record.asset", { id: ref.assetId });
             const filing =
               ref.key === "images" ? filingItems?.get(`asset:${ref.assetId}`) : undefined;
             const remove = () => onRemoveManual(ref.key, ref.assetId);
@@ -356,7 +372,7 @@ export function RefStrip({
                   mediaType: ref.asset?.mediaType,
                   src: ref.asset?.url,
                 }}
-                alt={`${name} 的大图`}
+                alt={t("mediaNode.previewRef", { name })}
               >
                 {(peek) => (
                   <motion.span
@@ -364,12 +380,16 @@ export function RefStrip({
                     {...peek}
                     exit={exit}
                     transition={SPRING}
-                    title={`${name}（手动添加）`}
+                    title={t("mediaNode.manualRef", { name })}
                     className={TILE}
                   >
                     {thumb}
                     {filing && <RefFilingBadge filing={filing} name={name} disabled={disabled} />}
-                    <RemoveButton label="移除这份素材" disabled={disabled} onClick={remove} />
+                    <RemoveButton
+                      label={t("mediaNode.removeRef")}
+                      disabled={disabled}
+                      onClick={remove}
+                    />
                   </motion.span>
                 )}
               </RefPeek>
@@ -382,29 +402,32 @@ export function RefStrip({
           onOpenChange={(open) => {
             if (open) {
               setChoices(candidates());
-              if (officialVoice) voices.load();
             }
           }}
         >
           <DropdownMenuTrigger
             disabled={disabled || uploading}
-            aria-label={referencePrompt?.action ?? "引用画布里的素材"}
-            title={referencePrompt?.hint ?? "引用画布里的素材（会自动连线）"}
+            aria-label={referencePrompt?.action ?? t("mediaNode.references")}
+            title={referencePrompt?.hint ?? t("mediaNode.referenceHint")}
             className={cn(
               TILE,
               "text-muted-foreground hover:text-foreground bg-foreground/5 ring-foreground/8 hover:bg-foreground/10 disabled:opacity-50",
               referencePrompt && "flex w-auto gap-1 px-2.5 text-xs",
             )}
           >
-            {uploading ? <Loader2 className="size-5 animate-spin" /> : <Plus className="size-5" />}
+            {uploading ? (
+              <Loader2 className="size-5 motion-safe:animate-spin" />
+            ) : (
+              <Plus className="size-5" />
+            )}
             {referencePrompt?.action}
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-64" align="start" sideOffset={6}>
             <DropdownMenuGroup>
-              <DropdownMenuLabel>画布中可引用 · 选中后自动连线</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("mediaNode.autoLink")}</DropdownMenuLabel>
               {choices.length === 0 && (
                 <p className="text-muted-foreground px-1.5 py-2 text-xs">
-                  画布里没有能接进来的素材
+                  {t("mediaNode.noReference")}
                 </p>
               )}
               {choices.map((choice) => (
@@ -421,24 +444,24 @@ export function RefStrip({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => setHumanPickerOpen(true)}>
                   <ScanFace />
-                  从真人库选择
+                  {t("mediaNode.selectPerson")}
                 </DropdownMenuItem>
               </>
             )}
             {officialVoice && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuSub>
+                <DropdownMenuSub
+                  onOpenChange={(open) => {
+                    if (open && !disabled && !officialVoice.disabled) voices.load();
+                  }}
+                >
                   <DropdownMenuSubTrigger disabled={disabled || officialVoice.disabled}>
                     <Music2 />
-                    音色库
+                    {t("officialVoicePicker.library")}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="w-60">
-                    <OfficialVoiceMenuContent
-                      items={voices.items}
-                      loaded={voices.loaded}
-                      onPick={officialVoice.onPick}
-                    />
+                    <OfficialVoiceMenuContent {...voices} onPick={officialVoice.onPick} />
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
               </>
@@ -448,9 +471,11 @@ export function RefStrip({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => inputRef.current?.click()}>
                   <Upload />
-                  上传参考素材
+                  {t("mediaNode.uploadRef")}
                   <span className="text-muted-foreground ml-auto text-[11px]">
-                    {uploadKinds.map((item) => item.label.replace("参考", "")).join(" / ")}
+                    {uploadKinds
+                      .map((item) => t(`generation:capabilities.refKind.${item.kind}`))
+                      .join(" / ")}
                   </span>
                 </DropdownMenuItem>
               </>

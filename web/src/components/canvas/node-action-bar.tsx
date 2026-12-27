@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown, Copy, Download, FolderPlus, Maximize2, Replace } from "lucide-react";
 import { toast } from "sonner";
@@ -145,11 +146,11 @@ function MenuAction({
 
 /** 查看类按钮的图标、名字和提示 */
 const TAIL_META = {
-  zoom: { icon: Maximize2, label: "放大预览" },
-  download: { icon: Download, label: "下载" },
-  copy: { icon: Copy, label: "复制文本" },
-  addToLibrary: { icon: FolderPlus, label: "加入资产库" },
-  replaceFromLibrary: { icon: Replace, label: "从资产库替换" },
+  zoom: { icon: Maximize2, label: "assetsUi.zoomPreview" },
+  download: { icon: Download, label: "assetsUi.download" },
+  copy: { icon: Copy, label: "assetsUi.copyText" },
+  addToLibrary: { icon: FolderPlus, label: "assetsUi.addTitle" },
+  replaceFromLibrary: { icon: Replace, label: "assetsUi.replaceFromLibrary" },
 } as const;
 
 /** 没有处理函数的功能不渲染：菜单里只保留有处理函数的项 */
@@ -204,6 +205,7 @@ export function NodeActionBar({
   /** 页面追加的内容（见 canvas-editor 的 toolbarExtra），接在查看类按钮之后 */
   extra?: ReactNode;
 }) {
+  const { t } = useTranslation("editor");
   const actions = visibleActions(config.actions, onAction, onGridPick);
   const run = (id: string, name: string) => {
     const handler = onAction?.[id];
@@ -214,7 +216,7 @@ export function NodeActionBar({
   const tail = visibleTail(config.tail, onTail).map((item) => {
     const meta = TAIL_META[item];
     const reason = item === "addToLibrary" ? libraryDisabledReason : undefined;
-    const hint = reason ?? meta.label;
+    const hint = reason ?? t(meta.label);
     return (
       <ChromeTooltip key={item} label={hint}>
         <ChromeButton
@@ -224,7 +226,7 @@ export function NodeActionBar({
           disabled={gate.actionsDisabled}
           onClick={() => {
             if (reason) return;
-            (onTail?.[item] ?? (() => comingSoon(meta.label)))();
+            (onTail?.[item] ?? (() => comingSoon(hint)))();
           }}
         >
           <meta.icon />
@@ -237,7 +239,7 @@ export function NodeActionBar({
   return (
     <ChromePill
       role="toolbar"
-      aria-label={`${label} 的功能区`}
+      aria-label={t("assetsUi.nodeToolbar", { label })}
       className="nodrag nopan max-w-[calc(100vw-1.5rem)] gap-0.5"
     >
       {leading}

@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { VIRTUAL_HUMAN_NAME_MAX } from "@/api/virtual-human";
 import type { AssetDto } from "@/api/asset/type";
 import type { AssetItem } from "@/utils/drama/assets";
@@ -40,26 +41,23 @@ export function validateHumanName(raw: string): HumanNameResult {
 
 /** 备案状态的展示文案 */
 export const FILING_LABEL: Record<FilingStatus, string> = {
-  pending: "备案中",
-  active: "可用",
-  failed: "失败",
+  get pending() {
+    return i18n.t("editor:assetsUi.filingStates.pending");
+  },
+  get active() {
+    return i18n.t("editor:assetsUi.active");
+  },
+  get failed() {
+    return i18n.t("editor:assetsUi.filingStates.failed");
+  },
 };
 
-/** 真人库的筛选：全部或某个整体状态 */
 export type HumanFilter = "all" | FilingStatus;
 
-const FILING_PHASE_LABEL: Record<FilingPhase, string> = {
-  submitting: "待提交",
-  paused: "已暂停",
-  confirmation_pending: "结果待确认",
-  processing: "方舟处理中",
-  submission_failed: "提交失败",
-  processing_failed: "处理失败",
-  active: "可用",
-};
-
 export function filingLabel(status: FilingStatus, phase?: FilingPhase): string {
-  return (phase && FILING_PHASE_LABEL[phase]) || FILING_LABEL[status];
+  return phase
+    ? i18n.t(`editor:assetsUi.filingStates.${phase}`, { defaultValue: FILING_LABEL[status] })
+    : FILING_LABEL[status];
 }
 
 /**
