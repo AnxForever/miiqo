@@ -1,0 +1,49 @@
+/** 对应字标中播放键和四角星的两种颜色。 */
+[data-slot="writing-light"] {
+  pointer-events: none;
+  user-select: none;
+  position: absolute;
+  display: block;
+  bottom: -3px;
+  left: 0;
+  width: min(9rem, 58%);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--play, var(--beam)),
+    var(--status-running) 58%,
+    transparent
+  );
+  opacity: 0;
+  transform-origin: left;
+  transform: scaleX(0.62);
+  transition:
+    opacity 126ms cubic-bezier(0.2, 0, 0, 1),
+    transform 126ms cubic-bezier(0.2, 0, 0, 1);
+}
+[data-slot="writing-light"][data-writing] {
+  opacity: 0.82;
+  transform: scaleX(1);
+  transition-duration: 180ms;
+}
+[data-slot="writing-light"]::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+  background: var(--play, var(--beam));
+}
+[data-pane="paste"] [data-slot="writing-light"] {
+  bottom: 10px;
+  left: 1.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="writing-light"] {
+    transition: none;
+    transform: none;
+  }
+}

@@ -1,0 +1,261 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router";
+import { Clapperboard } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { getAuthConfig, login, type AuthConfig } from "@/api/auth";
+import type { ShowcaseDto } from "@/api/showcase/type";
+import jump from "@/assets/auth/jump.webp";
+import { DialogSession } from "@/components/dialog-session";
+import Home from "@/pages/home";
+import { HomeShell } from "@/pages/home/layout";
+import { LanguageSwitcher } from "@/components/language-menu";
+import { HomeSidebarTrigger } from "@/components/home/sidebar-nav";
+import { SceneMenu } from "@/components/miiqo/scene-menu";
+import { ChromePill } from "@/components/canvas/chrome/chrome";
+import { ShowcaseCaption } from "@/components/showcase/showcase-caption";
+import { ShowcaseLayers } from "@/components/showcase/showcase-layers";
+import { ShowcaseProgress } from "@/components/showcase/showcase-progress";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { usePageTitle } from "@/hooks/use-page-title";
+import { useShowcase } from "@/hooks/use-showcase";
+import { useShowcasePlayer } from "@/hooks/use-showcase-player";
+import { useComposerStore } from "@/store/composer";
+import { mapAuthError } from "@/utils/auth/register-rules";
+import { formatPageTitle, homePageTitle } from "@/utils/page-title";
+import { ApiError } from "@/utils/requests/request";
+import { getToken, removeToken, setToken } from "@/utils/storage/token";
+import { AuthPanel, type AuthMode } from "./auth-panel";
+import { AuthStage, authTimings } from "./auth-stage";
+import { LoginStage } from "./login-stage";
+
+function getDestination(next: string | null) {
+  if (!next?.startsWith("/") || next.startsWith("//") || /[\\\t\r\n]/.test(next)) return "/";
+  return /^\/login(?:[/?#]|$)/i.test(next) ? "/" : next;
+}
+
+/** 用户打开作品集后再挂载媒体播放器，避免与首页的字标抢占带宽。 */
+function Showcase({ data, onSame }: { data: ShowcaseDto; onSame: (text: string) => void }) {
+  const player = useShowcasePlayer(
+    data.items,
+    data.settings.clipSeconds,
+    data.settings.posterOnSaveData,
+  );
+  return (
+    <>
+      <LoginStage>
+        <ShowcaseLayers player={player} />
+      </LoginStage>
+      {player.current && (
+        <div className="absolute inset-x-0 bottom-0 z-10 flex max-h-full flex-col gap-4 overflow-y-auto bg-linear-to-t from-black/55 via-black/30 to-transparent px-6 pt-16 pb-6 max-md:px-4 md:flex-row md:items-end md:justify-between">
+          <ShowcaseCaption
+            item={player.current}
+            instant={player.reducedMotion}
+            paused={player.paused || player.hidden}
+            onSame={onSame}
+          />
+          <ShowcaseProgress
+            player={player}
+            className="w-full shrink-0 justify-end md:w-[min(36%,320px)]"
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** 公开入口与受保护页面的登录弹窗共用认证流程。草稿保存在同一标签页的创作状态里。 */
+export default function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { t } = useTranslation(["auth", "home"]);
+  const params = new URLSearchParams(location.search);
+  const area = params.get("create");
+  const destination = params.has("next")
+    ? getDestination(params.get("next"))
+    : area
+      ? "/?create=" + encodeURIComponent(area)
+      : "/";
+  const tab = params.get("tab");
+  const initialMode = tab === "register" || tab === "forgot" ? tab : "login";
+  const [config, setConfig] = useState<AuthConfig | null>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const [cardOpen, setCardOpen] = useState(
+    location.pathname !== "/" || initialMode !== "login" || params.has("next"),
+  );
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [featured, setFeatured] = useState(false);
+  const showcase = useShowcase();
+  const showShowcase = showcase?.settings.showOnLogin && showcase.items.length > 0;
+
+  useEffect(() => {
+    let active = true;
+    getAuthConfig()
+      .then((value) => {
+        if (active) setConfig(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+  const registerOpen = config?.register_enabled === true;
+  const registerClosedHint = tab === "register" && config !== null && !registerOpen;
+  const activeMode = mode === "register" && !registerOpen ? "login" : mode;
+  usePageTitle(
+    cardOpen
+      ? formatPageTitle(activeMode === "login" ? t("pageTitle") : t(`card.${activeMode}`))
+      : homePageTitle("/"),
+  );
+  if (getToken()) return <Navigate to={destination} replace />;
+  const changeMode = (value: AuthMode) => {
+    setMode(value);
+    setLoginError("");
+  };
+  const openLogin = () => {
+    changeMode("login");
+    setCardOpen(true);
+  };
+  /** 跳转与反馈同时开始，成功动画由跨路由的提示层完成。 */
+  function celebrate(message: string) {
+    toast.success(message, {
+      icon: <img className="mq-auth-jump" style={authTimings} src={jump} alt="" />,
+      classNames: { icon: "mq-auth-success" },
+    });
+  }
+  const enter = () => navigate(destination, { replace: true });
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) return;
+    setLoading(true);
+    setLoginError("");
+    try {
+      const result = await login({ username: username.trim(), password });
+      try {
+        setToken(result.token, result.expire_at, result.role);
+      } catch (error) {
+        // 令牌先于过期时间和角色写入，后续写入失败时不能留下半个会话。
+        removeToken();
+        throw error;
+      }
+    } catch (error) {
+      const message =
+        error instanceof ApiError ? mapAuthError(error.code)?.message || error.message : "";
+      setLoginError(message || t("common:request.failed"));
+      setLoading(false);
+      return;
+    }
+    celebrate(t("stage.signedIn"));
+    enter();
+  };
+  const handleRegistered = (firstUser: boolean) => {
+    celebrate(firstUser ? t("welcome.firstAdmin") : t("stage.joined"));
+    /** 普通注册从个人资料起步。已有草稿或明确的访问目标时直接继续原来的操作。 */
+    const { text, refs } = useComposerStore.getState();
+    if (destination === "/" && !text.trim() && !refs.length) {
+      navigate("/profile?tab=profile", { replace: true });
+      return;
+    }
+    enter();
+  };
+  return (
+    <HomeShell guest>
+      <header data-slot="site-header">
+        <HomeSidebarTrigger />
+        <div className="flex-1" />
+        <ChromePill>
+          <LanguageSwitcher className="rounded-full max-sm:[&_span]:hidden" />
+          <SceneMenu />
+        </ChromePill>
+        <button className="mq-login" type="button" onClick={openLogin}>
+          {registerOpen ? t("home:miiqo.signIn") : t("header.login")}
+        </button>
+      </header>
+      <Home
+        covered={cardOpen || featured}
+        onLogin={openLogin}
+        showcase={
+          showShowcase ? (
+            <button
+              type="button"
+              className="mq-showcase"
+              aria-label={t("home:miiqo.showcase")}
+              onClick={() => setFeatured(true)}
+            >
+              <Clapperboard />
+              <span>{t("home:miiqo.showcase")}</span>
+            </button>
+          ) : null
+        }
+      />
+      <Dialog
+        open={cardOpen}
+        onOpenChange={(value) => {
+          if (!loading) {
+            setCardOpen(value);
+            if (!value && (location.pathname !== "/" || params.has("next") || params.has("tab"))) {
+              navigate(area ? "/?create=" + encodeURIComponent(area) : "/", { replace: true });
+            }
+            setPassword("");
+            setLoginError("");
+          }
+        }}
+      >
+        <DialogContent
+          ref={popup}
+          initialFocus={popup}
+          aria-describedby={undefined}
+          className="mq-auth-viewport inset-0 translate-none"
+          style={authTimings}
+          showCloseButton={false}
+        >
+          <DialogSession open={cardOpen}>
+            <AuthStage mode={activeMode} busy={loading}>
+              <AuthPanel
+                mode={activeMode}
+                config={config}
+                registerOpen={registerOpen}
+                registerClosedHint={registerClosedHint}
+                resumeDraft={destination === "/"}
+                username={username}
+                password={password}
+                loading={loading}
+                loginError={loginError}
+                onModeChange={changeMode}
+                onUsernameChange={setUsername}
+                onPasswordChange={setPassword}
+                onSubmit={handleSubmit}
+                onRegistered={handleRegistered}
+              />
+            </AuthStage>
+          </DialogSession>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={featured} onOpenChange={setFeatured}>
+        <DialogContent
+          className="text-on-stage h-[min(75dvh,670px)] overflow-hidden rounded-3xl border-none p-0 sm:max-w-[min(94vw,1100px)]"
+          aria-describedby={undefined}
+        >
+          <DialogTitle className="sr-only">{t("home:miiqo.showcase")}</DialogTitle>
+          <DialogSession open={featured}>
+            {showShowcase && (
+              <Showcase
+                data={showcase}
+                onSame={(text) => {
+                  useComposerStore.getState().fill(text);
+                  setFeatured(false);
+                  changeMode(registerOpen ? "register" : "login");
+                  setCardOpen(true);
+                }}
+              />
+            )}
+          </DialogSession>
+        </DialogContent>
+      </Dialog>
+    </HomeShell>
+  );
+}

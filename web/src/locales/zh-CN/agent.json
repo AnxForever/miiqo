@@ -1,0 +1,334 @@
+{
+  "modes": {
+    "all": {
+      "label": "全能创作",
+      "hint": "按你的想法搭建、修改、整理画布，需要时申请生成"
+    },
+    "script": {
+      "label": "剧本创编",
+      "hint": "只写剧本和台词，不拆镜头、不建图片视频节点"
+    },
+    "storyboard": {
+      "label": "分镜搭建",
+      "hint": "把剧本拆成角色组和镜头组，连好参考关系"
+    },
+    "prompt": {
+      "label": "提示词优化",
+      "hint": "只改已有节点的提示词，不新建不删除"
+    }
+  },
+  "tools": {
+    "canvas_get_state": {
+      "label": "读取画布",
+      "verb": "读取"
+    },
+    "canvas_apply_ops": {
+      "label": "修改画布",
+      "verb": "修改"
+    },
+    "canvas_arrange": {
+      "label": "整理布局",
+      "verb": "整理"
+    },
+    "canvas_delete": {
+      "label": "申请删除",
+      "verb": "删除"
+    },
+    "canvas_inspect_image": {
+      "label": "查看图片",
+      "verb": "看图"
+    },
+    "plan_update": {
+      "label": "更新计划",
+      "verb": "计划"
+    },
+    "show_card": {
+      "label": "展示卡片",
+      "verb": "展示"
+    },
+    "ask_user": {
+      "label": "向你提问",
+      "verb": "提问"
+    },
+    "model_list": {
+      "label": "查看可用模型",
+      "verb": "查模型"
+    },
+    "generate_media": {
+      "label": "申请生成",
+      "verb": "生成"
+    },
+    "task_get": {
+      "label": "查询任务",
+      "verb": "查任务"
+    },
+    "skill_search": {
+      "label": "搜索技能",
+      "verb": "技能"
+    },
+    "skill_read": {
+      "label": "读取技能",
+      "verb": "技能"
+    },
+    "canvas_inspect_video": {
+      "label": "查看视频",
+      "verb": "看视频"
+    },
+    "canvas_capture_frame": {
+      "label": "截取视频帧",
+      "verb": "截帧"
+    },
+    "web_search": {
+      "label": "搜索网页",
+      "verb": "搜索"
+    },
+    "web_fetch": {
+      "label": "读取网页",
+      "verb": "读网页"
+    },
+    "codemode": {
+      "label": "运行脚本",
+      "verb": "脚本"
+    },
+    "drama_read": {
+      "label": "读取短剧",
+      "verb": "读取"
+    },
+    "drama_update_outline": {
+      "label": "修改大纲",
+      "verb": "改大纲"
+    },
+    "drama_update_episode": {
+      "label": "修改剧本",
+      "verb": "改剧本"
+    },
+    "drama_update_segment": {
+      "label": "修改片段",
+      "verb": "改片段"
+    },
+    "drama_run_job": {
+      "label": "提交任务",
+      "verb": "提交"
+    }
+  },
+  "runStatus": {
+    "failed": {
+      "title": "运行失败",
+      "hint": "可以换个说法重试"
+    },
+    "timeout": {
+      "title": "运行超时",
+      "hint": "可以继续，或换个说法重试"
+    },
+    "interrupted": {
+      "title": "运行被中断",
+      "hint": "服务重启或运行进程退出了，可以从断点继续"
+    },
+    "budget_exhausted": {
+      "title": "本轮额度用完了",
+      "hint": "追加额度后可以继续"
+    },
+    "step_limit": {
+      "title": "达到本轮步数上限",
+      "hint": "继续的话会再给一轮步数"
+    },
+    "canceled": {
+      "title": "已停止",
+      "hint": "没做完的计划还留着，可以接着让它做"
+    },
+    "expired": {
+      "title": "等待超时",
+      "hint": "你太久没有回应，这一轮已经结束"
+    }
+  },
+  "activity": {
+    "aborted": "已中止",
+    "processed": "已处理",
+    "processedFor": "已处理 {{seconds}}s",
+    "separator": "、",
+    "repeated_one": "{{phrase}} {{count}} 次",
+    "repeated_other": "{{phrase}} {{count}} 次",
+    "andMore": "{{list}}等 {{count}} 项",
+    "phrase": {
+      "read": "读取了画布",
+      "edit": "修改了画布",
+      "arrange": "整理了布局",
+      "delete": "申请了删除",
+      "look": "查看了图片",
+      "plan": "更新了计划",
+      "ask": "向你提了问题",
+      "models": "查看了可用模型",
+      "generate": "申请了生成",
+      "task": "查询了任务",
+      "skill": "查阅了技能",
+      "script": "运行了脚本",
+      "video": "查看了视频",
+      "frame": "截取了视频帧",
+      "search": "搜索了网页",
+      "web": "读取了网页",
+      "unknown": "调用了「{{verb}}」"
+    },
+    "adminPhrase": {
+      "admin_query": "查询了后台记录",
+      "admin_get_resource": "读取了后台资源",
+      "admin_list_models": "查看了模型列表",
+      "admin_get_model": "读取了模型配置",
+      "admin_list_channels": "查看了渠道",
+      "admin_get_pricing_settings": "读取了定价设置",
+      "admin_quote_preview": "预览了价格",
+      "admin_propose_changes": "提交了变更单",
+      "admin_list_plugins": "查看了插件",
+      "admin_get_plugin": "读取了插件代码",
+      "admin_plugin_check": "验证了插件",
+      "admin_request_secret": "请求填写密钥",
+      "admin_test_run": "申请了试跑"
+    },
+    "repeated": "repeated"
+  },
+  "watch": {
+    "taskState": {
+      "running": "生成中",
+      "succeeded": "成功",
+      "failed": "失败"
+    },
+    "queued": "生成已结束，米可兔将在本轮结束后继续",
+    "waiting": "后台等待生成 · {{settled}}/{{total}} 已结束",
+    "titlePending": "⏸ 待批准 · ",
+    "noticeApproval": "{{name}}：米可兔正在等你批准生成",
+    "noticeSettled": "{{name}}：生成已完成，米可兔正在验收",
+    "failedCount_one": " · {{count}} 项失败",
+    "failedCount_other": " · {{count}} 项失败",
+    "stopWaiting": "不用等了",
+    "resumed": "生成已结束 · 米可兔继续处理",
+    "steered": "生成已结束 · 结果已加入本轮对话",
+    "stopHint": "米可兔将停止跟进，生成会继续",
+    "stopping": "停止跟进中…",
+    "empty": "正在同步任务…",
+    "locate": "定位到{{label}}",
+    "unavailable": "当前画布中找不到这个节点",
+    "untitled": "未命名节点"
+  },
+  "read": "read",
+  "panel": {
+    "history": "历史会话",
+    "title": "会话标题",
+    "current": "历史会话，当前：{{title}}",
+    "rename": "重命名当前对话",
+    "empty": "还没有会话",
+    "locked": "本轮结束后可以切换会话",
+    "remove": "删除「{{title}}」",
+    "confirmRemove": "确认删除「{{title}}」",
+    "confirm": "确认删除",
+    "settings": "米可兔设置",
+    "thinking": "显示思考过程",
+    "approval": "生成前确认",
+    "always": "始终开启",
+    "usage": "在输入框下方切换模型、查看上下文用量。",
+    "float": "改为浮窗",
+    "dock": "停靠到右侧",
+    "tooNarrow": "窗口太窄，无法停靠",
+    "newChat": "新对话",
+    "busy": "本轮结束后可以新建对话",
+    "resize": "调整米可兔面板宽度",
+    "drag": "拖动调宽，双击恢复默认宽度",
+    "loading": "米可兔正在翻看对话…",
+    "failed": "暂时无法加载对话",
+    "retry": "重试",
+    "noModel": "暂时没有可用的助手模型",
+    "checkError": "暂时无法检查助手模型",
+    "configure": "配置助手模型",
+    "busyNotice": "当前任务结束后，在历史会话中打开「{{title}}」",
+    "missing": "此会话已无法访问",
+    "loadingList": "正在读取历史会话…"
+  },
+  "composer": {
+    "model": "助手模型",
+    "locked": "运行中不能换模型",
+    "unselected": "未选",
+    "noVision": "不能看图",
+    "chat": "给米可兔的消息",
+    "stop": "停止",
+    "send": "发送",
+    "steer": "插话",
+    "busy": "补充要求，米可兔会在下一步看到",
+    "placeholder": "描述你的想法，@ 引用节点，/ 插入技能",
+    "tools": "插入工具",
+    "mention": "引用节点",
+    "insertModel": "插入模型",
+    "category": "模型种类",
+    "mediaModels": "素材模型",
+    "image": "图片",
+    "video": "视频",
+    "loading": "加载中…",
+    "noImage": "还没有已发布的图片模型",
+    "noVideo": "还没有已发布的视频模型",
+    "insertSkill": "插入技能",
+    "skills": "技能",
+    "search": "搜索技能",
+    "skillLoading": "正在加载技能…",
+    "skillFailed": "技能加载失败",
+    "skillError": "技能加载失败，请用下方的技能按钮重试",
+    "noSkills": "还没有启用的技能",
+    "noMatch": "没有找到匹配的技能",
+    "context": "上下文",
+    "usage": "上下文用量 {{summary}}",
+    "limit": "上限",
+    "used": "已用",
+    "compress": "快满时会自动压缩较早的对话，不影响继续使用",
+    "unknown": "这个模型没有配置上下文上限",
+    "modelFailed": "暂时无法加载模型"
+  },
+  "attachments": {
+    "add": "添加附件",
+    "addImage": "添加图片",
+    "uploadImage": "上传图片",
+    "paste": "也可以直接粘贴或拖进输入框",
+    "uploadStory": "上传故事或剧本",
+    "storyHint": "选择 .txt 或 .md 文件发给米可兔",
+    "imageLimit": "最多可附 {{limit}} 张图片，已跳过 {{skipped}} 张",
+    "skipped": "仅支持图片，已跳过 {{skipped}} 个其他文件",
+    "unnamed": "图片 {{index}}",
+    "documentLimit": "最多可附 {{limit}} 个文档，已跳过 {{skipped}} 个",
+    "documentType": "只支持 .txt 和 .md",
+    "tooLarge": "文件太大了，请控制在 20 万字节以内",
+    "empty": "这个文件是空的",
+    "unsupported": "当前模型看不到图片，换一个能看图的模型或移除图片",
+    "uploading": "附件上传中…",
+    "blocked": "有附件上传失败，重试或移除后再发送",
+    "progress": "上传中 {{percent}}%",
+    "failed": "上传失败",
+    "error": "上传失败：{{message}}",
+    "retry": "重试上传",
+    "remove": "移除 {{name}}"
+  },
+  "drama": {
+    "label": "短剧助手",
+    "title": "和米可兔一起打磨短剧",
+    "subtitle": "米可兔会先读剧本，等你确认后再修改或生成。",
+    "read": "读一遍大纲，告诉我哪里可以更紧凑",
+    "ending": "把第 1 集的结尾改得更有悬念",
+    "check": "检查各集的分镜片段，看提示词有没有遗漏",
+    "outline": "梳理大纲",
+    "cliffhanger": "改写结尾",
+    "storyboard": "检查分镜",
+    "contact": "请联系管理员发布助手模型。"
+  },
+  "run": {
+    "thinking": "思考中…",
+    "recovering": "正在恢复…",
+    "compacting": "正在整理较早的对话…",
+    "approval": "等你确认",
+    "input": "等你回答",
+    "tool": "正在{{tool}}…",
+    "collapse": "收起计划",
+    "expand": "展开计划",
+    "complete": "完成",
+    "unfinished": "未完成",
+    "allDone": "全部步骤已完成",
+    "hide": "隐藏这个计划",
+    "less": "收起",
+    "more": "还有 {{count}} 条",
+    "images_one": "{{count}} 张图",
+    "images_other": "{{count}} 张图"
+  }
+}

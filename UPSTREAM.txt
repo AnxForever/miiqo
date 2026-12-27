@@ -1,0 +1,5 @@
+Project: Kule (video-canvas)
+Version: v0.8.6
+Commit: 9ff6bfc7d72c5b24589649546a5585151287ab07
+Upstream license: MIT (see licenses/Kule-MIT.txt)
+Source: https://github.com/zaylora/video-canvas

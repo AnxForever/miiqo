@@ -1,0 +1,334 @@
+{
+  "modes": {
+    "all": {
+      "label": "All-in-one",
+      "hint": "Builds, edits, and organizes the canvas your way, and requests generation when needed"
+    },
+    "script": {
+      "label": "Script writing",
+      "hint": "Writes only the script and dialogue; no shot breakdown, no image or video nodes"
+    },
+    "storyboard": {
+      "label": "Shot breakdown",
+      "hint": "Breaks the script into character and shot groups, with references connected"
+    },
+    "prompt": {
+      "label": "Prompt tuning",
+      "hint": "Only edits prompts on existing nodes; never adds or deletes"
+    }
+  },
+  "tools": {
+    "canvas_get_state": {
+      "label": "Read canvas",
+      "verb": "Read"
+    },
+    "canvas_apply_ops": {
+      "label": "Edit canvas",
+      "verb": "Edit"
+    },
+    "canvas_arrange": {
+      "label": "Arrange layout",
+      "verb": "Arrange"
+    },
+    "canvas_delete": {
+      "label": "Request deletion",
+      "verb": "Delete"
+    },
+    "canvas_inspect_image": {
+      "label": "View image",
+      "verb": "Image"
+    },
+    "plan_update": {
+      "label": "Update plan",
+      "verb": "Plan"
+    },
+    "show_card": {
+      "label": "Show card",
+      "verb": "Show"
+    },
+    "ask_user": {
+      "label": "Ask you",
+      "verb": "Ask"
+    },
+    "model_list": {
+      "label": "View available models",
+      "verb": "Models"
+    },
+    "generate_media": {
+      "label": "Request generation",
+      "verb": "Generate"
+    },
+    "task_get": {
+      "label": "Check task",
+      "verb": "Task"
+    },
+    "skill_search": {
+      "label": "Search skills",
+      "verb": "Skill"
+    },
+    "skill_read": {
+      "label": "Read skill",
+      "verb": "Skill"
+    },
+    "canvas_inspect_video": {
+      "label": "View video",
+      "verb": "Video"
+    },
+    "canvas_capture_frame": {
+      "label": "Capture video frame",
+      "verb": "Frame"
+    },
+    "web_search": {
+      "label": "Search the web",
+      "verb": "Search"
+    },
+    "web_fetch": {
+      "label": "Read web page",
+      "verb": "Web"
+    },
+    "codemode": {
+      "label": "Run script",
+      "verb": "Script"
+    },
+    "drama_read": {
+      "label": "Read short drama",
+      "verb": "Read"
+    },
+    "drama_update_outline": {
+      "label": "Edit outline",
+      "verb": "Outline"
+    },
+    "drama_update_episode": {
+      "label": "Edit script",
+      "verb": "Script"
+    },
+    "drama_update_segment": {
+      "label": "Edit clip",
+      "verb": "Clip"
+    },
+    "drama_run_job": {
+      "label": "Submit task",
+      "verb": "Submit"
+    }
+  },
+  "runStatus": {
+    "failed": {
+      "title": "Run failed",
+      "hint": "Try again with different wording"
+    },
+    "timeout": {
+      "title": "Run timed out",
+      "hint": "Continue, or try again with different wording"
+    },
+    "interrupted": {
+      "title": "Run interrupted",
+      "hint": "The service restarted or the run process exited. You can resume from where it stopped"
+    },
+    "budget_exhausted": {
+      "title": "This round's budget is used up",
+      "hint": "Add more budget to continue"
+    },
+    "step_limit": {
+      "title": "Reached this round's step limit",
+      "hint": "Continuing gives it another round of steps"
+    },
+    "canceled": {
+      "title": "Stopped",
+      "hint": "Unfinished plan items are kept; you can have it pick up where it left off"
+    },
+    "expired": {
+      "title": "Wait timed out",
+      "hint": "You didn't respond in time, so this round has ended"
+    }
+  },
+  "activity": {
+    "aborted": "Stopped",
+    "processed": "Worked",
+    "processedFor": "Worked {{seconds}}s",
+    "separator": ", ",
+    "repeated_one": "{{phrase}} {{count}} time",
+    "repeated_other": "{{phrase}} {{count}} times",
+    "andMore": "{{list}}, and more ({{count}} kinds)",
+    "phrase": {
+      "read": "read the canvas",
+      "edit": "edited the canvas",
+      "arrange": "arranged the layout",
+      "delete": "requested deletion",
+      "look": "viewed images",
+      "plan": "updated the plan",
+      "ask": "asked you a question",
+      "models": "checked available models",
+      "generate": "requested generation",
+      "task": "checked tasks",
+      "skill": "looked up skills",
+      "script": "ran a script",
+      "video": "viewed a video",
+      "frame": "captured a video frame",
+      "search": "searched the web",
+      "web": "read a web page",
+      "unknown": "used “{{verb}}”"
+    },
+    "adminPhrase": {
+      "admin_query": "queried admin records",
+      "admin_get_resource": "read an admin resource",
+      "admin_list_models": "viewed the model list",
+      "admin_get_model": "read a model config",
+      "admin_list_channels": "viewed channels",
+      "admin_get_pricing_settings": "read pricing settings",
+      "admin_quote_preview": "previewed prices",
+      "admin_propose_changes": "submitted a change request",
+      "admin_list_plugins": "viewed plugins",
+      "admin_get_plugin": "read plugin code",
+      "admin_plugin_check": "validated a plugin",
+      "admin_request_secret": "asked for a secret",
+      "admin_test_run": "requested a test run"
+    },
+    "repeated": "repeated"
+  },
+  "watch": {
+    "taskState": {
+      "running": "Generating",
+      "succeeded": "Done",
+      "failed": "Failed"
+    },
+    "queued": "Miiqo Agent will review the results after this run",
+    "waiting": "{{settled}}/{{total}} finished",
+    "titlePending": "⏸ Needs approval · ",
+    "noticeApproval": "{{name}} · Miiqo Agent needs your approval to generate",
+    "noticeSettled": "{{name}} · Miiqo Agent is reviewing your results",
+    "failedCount_one": " · {{count}} failed",
+    "failedCount_other": " · {{count}} failed",
+    "stopWaiting": "Stop waiting",
+    "resumed": "Generation finished · Miiqo Agent resumed",
+    "steered": "Generation finished · Results added to this run",
+    "stopHint": "Stop following these tasks. Generation will continue.",
+    "stopping": "Stopping…",
+    "empty": "Syncing tasks…",
+    "locate": "Locate {{label}}",
+    "unavailable": "This node is no longer on the canvas.",
+    "untitled": "Untitled node"
+  },
+  "read": "read",
+  "panel": {
+    "history": "Chat history",
+    "title": "Chat title",
+    "current": "Chat history, current chat: {{title}}",
+    "rename": "Rename current chat",
+    "empty": "No chats yet",
+    "locked": "Switch chats when this run ends",
+    "remove": "Delete “{{title}}”",
+    "confirmRemove": "Confirm deletion of “{{title}}”",
+    "confirm": "Delete?",
+    "settings": "Miiqo Agent settings",
+    "thinking": "Show reasoning",
+    "approval": "Approval before generation",
+    "always": "Always on",
+    "usage": "Switch models and check context usage below the message box.",
+    "float": "Float panel",
+    "dock": "Dock on the right",
+    "tooNarrow": "Make the window wider to dock",
+    "newChat": "New chat",
+    "busy": "Start a new chat when this run ends",
+    "resize": "Resize Miiqo Agent",
+    "drag": "Drag to resize, double-click to reset",
+    "loading": "Miiqo Agent is loading your chat…",
+    "failed": "Couldn’t load this chat",
+    "retry": "Retry",
+    "noModel": "No assistant models available",
+    "checkError": "Couldn’t check assistant models",
+    "configure": "Set up an assistant model",
+    "busyNotice": "When this run ends, open “{{title}}” in chat history.",
+    "missing": "This chat is no longer available.",
+    "loadingList": "Loading chats…"
+  },
+  "composer": {
+    "model": "Assistant model",
+    "locked": "Switch models after this run",
+    "unselected": "Select model",
+    "noVision": "Text only",
+    "chat": "Message Miiqo Agent",
+    "stop": "Stop",
+    "send": "Send",
+    "steer": "Add to run",
+    "busy": "Add a note for Miiqo Agent’s next step",
+    "placeholder": "Describe your idea, @ node, / skill",
+    "tools": "Insert tools",
+    "mention": "Reference a node",
+    "insertModel": "Insert model",
+    "category": "Model type",
+    "mediaModels": "Media models",
+    "image": "Image",
+    "video": "Video",
+    "loading": "Loading…",
+    "noImage": "No image models available",
+    "noVideo": "No video models available",
+    "insertSkill": "Insert skill",
+    "skills": "Skills",
+    "search": "Search skills",
+    "skillLoading": "Loading skills…",
+    "skillFailed": "Couldn’t load skills",
+    "skillError": "Couldn’t load skills. Use the skills button below to retry.",
+    "noSkills": "No skills enabled",
+    "noMatch": "No matching skills",
+    "context": "Context",
+    "usage": "Context usage {{summary}}",
+    "limit": "Limit",
+    "used": "Used",
+    "compress": "Earlier messages are summarized as the context fills up.",
+    "unknown": "No context limit is configured for this model.",
+    "modelFailed": "Couldn’t load the models"
+  },
+  "attachments": {
+    "add": "Add attachment",
+    "addImage": "Add image",
+    "uploadImage": "Upload images",
+    "paste": "You can also paste or drag images here",
+    "uploadStory": "Upload a story or script",
+    "storyHint": "Attach a .txt or .md file",
+    "imageLimit": "Image limit: {{limit}}. Skipped {{skipped}}.",
+    "skipped": "Only images are supported. Skipped {{skipped}} other files.",
+    "unnamed": "Image {{index}}",
+    "documentLimit": "Document limit: {{limit}}. Skipped {{skipped}}.",
+    "documentType": "Only .txt and .md files are supported",
+    "tooLarge": "This file exceeds 200,000 bytes",
+    "empty": "This file is empty",
+    "unsupported": "Choose a model that supports images or remove the images.",
+    "uploading": "Uploading attachments…",
+    "blocked": "Retry or remove failed uploads before sending.",
+    "progress": "Uploading {{percent}}%",
+    "failed": "Upload failed",
+    "error": "Upload failed: {{message}}",
+    "retry": "Retry upload",
+    "remove": "Remove {{name}}"
+  },
+  "drama": {
+    "label": "Drama assistant",
+    "title": "Shape your story with Miiqo Agent",
+    "subtitle": "Review each change before edits or generation begin.",
+    "read": "Read the outline and suggest where to tighten the pace.",
+    "ending": "Make the ending of episode 1 more suspenseful.",
+    "check": "Check each episode’s storyboard for missing prompts.",
+    "outline": "Review the outline",
+    "cliffhanger": "Rewrite the ending",
+    "storyboard": "Check the storyboard",
+    "contact": "Ask an administrator to publish an assistant model."
+  },
+  "run": {
+    "thinking": "Thinking…",
+    "recovering": "Resuming…",
+    "compacting": "Summarizing earlier messages…",
+    "approval": "Waiting for approval",
+    "input": "Waiting for your reply",
+    "tool": "{{tool}}…",
+    "collapse": "Collapse plan",
+    "expand": "Expand plan",
+    "complete": "Done",
+    "unfinished": "Incomplete",
+    "allDone": "All steps complete",
+    "hide": "Hide plan",
+    "less": "Show less",
+    "more": "Show {{count}} more",
+    "images_one": "{{count}} image",
+    "images_other": "{{count}} images"
+  }
+}

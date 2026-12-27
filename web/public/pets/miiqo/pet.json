@@ -1,0 +1,14 @@
+{
+  "id": "miiqo",
+  "displayName": "米可兔",
+  "description": "粉耳朵、金星发夹的米可兔小导演，帮你盯着每一条片子。",
+  "spritesheetPath": "spritesheet.webp",
+  "extensions": ["sleeping"],
+  "rows": {
+    "idle": [1450, 130, 95, 115, 210, 1110],
+    "waiting": [400, 175, 160, 320, 175, 350],
+    "running": [540, 170, 200, 125, 135, 300],
+    "review": [200, 200, 200, 200, 180, 320],
+    "sleeping": [330, 350, 400, 530, 400, 350]
+  }
+}

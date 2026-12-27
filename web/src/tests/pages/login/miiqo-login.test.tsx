@@ -1,0 +1,425 @@
+import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
+import { RouterProvider } from "react-router";
+import type { StoreApi } from "zustand";
+
+import type { router as appRouter } from "@/router";
+import { useScene } from "@/components/miiqo/scene";
+import { useComposerStore } from "@/store/composer";
+import { useConversationsStore } from "@/store/conversations";
+import { useCreditsStore } from "@/store/credits";
+import { useDialogStore } from "@/store/dialog";
+import { useMeStore } from "@/store/me";
+import { useModelsStore } from "@/store/models";
+import { useTasksStore } from "@/store/tasks";
+import { installDom, type DomEnv } from "@/tests/helpers/dom";
+import { defaultCapabilities } from "@/utils/admin/model-template";
+import { ApiError } from "@/utils/requests/request";
+import service from "@/utils/requests/service";
+import { getRole, getToken, setToken } from "@/utils/storage/token";
+
+let dom: DomEnv;
+let router: typeof appRouter;
+let unmount: (() => Promise<void>) | undefined;
+let runtime: ReturnType<typeof spyOn>;
+let get: ReturnType<typeof spyOn>;
+let post: ReturnType<typeof spyOn>;
+
+/** 真实路由还会挂载全局弹窗和侧栏。隔离上个测试留下的弹窗、任务和本次登录加载的数据。 */
+const restoreStores: Array<() => void> = [];
+function isolateStore<T>(store: StoreApi<T>) {
+  const previous = store.getState();
+  restoreStores.push(() => store.setState(previous, true));
+  store.setState(store.getInitialState(), true);
+}
+
+beforeAll(async () => {
+  dom = await installDom();
+  dom.win.HTMLCanvasElement.prototype.getContext = () => null;
+  runtime = spyOn(await import("@/components/ws-runtime"), "WsRuntime").mockReturnValue(null);
+  router = (await import("@/router")).router;
+});
+
+afterAll(() => {
+  router.dispose();
+  runtime.mockRestore();
+  dom.restore();
+});
+
+afterEach(async () => {
+  try {
+    await unmount?.();
+  } finally {
+    unmount = undefined;
+    get.mockRestore();
+    post.mockRestore();
+    for (const restore of restoreStores.splice(0)) restore();
+    localStorage.clear();
+    sessionStorage.clear();
+  }
+});
+
+/** 挂载真实路由与表单，接口只返回本地数据。 */
+async function open(path: string, { register = false, verify = false, showOnLogin = false } = {}) {
+  isolateStore(useScene);
+  isolateStore(useDialogStore);
+  isolateStore(useTasksStore);
+  isolateStore(useComposerStore);
+  isolateStore(useMeStore);
+  isolateStore(useConversationsStore);
+  isolateStore(useModelsStore);
+  isolateStore(useCreditsStore);
+  get = spyOn(service, "get").mockImplementation(async (url) => {
+    if (url === "/models" || url === "/conversations") return [];
+    if (url === "/me")
+      return { id: 1, username: "miiqo", role: "user", created_at: "2026-12-26T09:00:00Z" };
+    if (url === "/preview-prices")
+      return {
+        image: { billing: "per_call", unit: 1 },
+        video: { billing: "per_second", per_second: 4 },
+      };
+    if (url === "/credits") return { balance: 12, frozen: 6, available: 6 };
+    if (url === "/auth/config")
+      return { register_enabled: register, email_verify_required: verify };
+    if (url === "/showcase")
+      return {
+        settings: { show_on_login: showOnLogin, clip_seconds: 5 },
+        items: [{ id: 1, prompt: "云上列车", video_url: "/sample.mp4" }],
+      };
+    return { items: [] };
+  });
+  post = spyOn(service, "post").mockResolvedValue({
+    token: "test-session",
+    role: "user",
+    expire_at: Math.floor(Date.now() / 1000) + 600,
+  });
+  await router.navigate(path, { replace: true });
+  ({ unmount } = await dom.mount(<RouterProvider router={router} />));
+}
+
+const field = (selector: string) => document.querySelector(selector);
+const button = (label: string) =>
+  [...document.querySelectorAll("button")].find((item) => item.textContent === label);
+const submit = () => dom.click(field('[role="dialog"] button[type="submit"]'));
+
+async function fillLogin() {
+  await dom.type(field("#username"), "miiqo");
+  await dom.type(field("#password"), "example1");
+}
+
+test("首页保留草稿，登录失败可重试，登录后直接进入创作页", async () => {
+  await open("/");
+  expect(document.querySelectorAll('[role="dialog"]').length).toBe(0);
+  const generate = field('[data-slot="composer"] button[type="submit"]') as HTMLButtonElement;
+  expect(generate.getAttribute("aria-label")).toBe("生成");
+  expect(generate.querySelector('[data-slot="credit-mark"]')?.parentElement?.textContent).toBe("1");
+  expect(generate.disabled).toBe(true);
+  await dom.type(field("[data-miiqo-prompt]"), "   ");
+  expect(generate.disabled).toBe(true);
+  await dom.type(field("[data-miiqo-prompt]"), "雨后海边");
+  expect(generate.disabled).toBe(false);
+  await dom.click(generate);
+  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("雨后海边");
+  expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("登录并继续创作");
+  await fillLogin();
+  post.mockRejectedValueOnce(new ApiError("用户名或密码错误", 20003, 401));
+  await submit();
+  expect(getToken()).toBeNull();
+  expect(field('[role="alert"]')?.textContent).toBe("用户名或密码错误");
+  expect(field('[data-slot="auth-director"]')?.getAttribute("data-pose")).toBe("fail");
+  await dom.type(field("#password"), "example2");
+  await submit();
+  expect(getRole()).toBe("user");
+  expect(router.state.location.pathname).toBe("/");
+  expect(document.querySelectorAll(".mq-login").length).toBe(0);
+  expect(document.querySelector<HTMLTextAreaElement>("[data-miiqo-prompt]")?.value).toBe(
+    "雨后海边",
+  );
+});
+
+test("旧版服务未提供报价接口时使用发布价，接口空列表或临时故障时不误报免费", async () => {
+  await open("/");
+  const amount = () =>
+    field('[data-slot="composer"] button[type="submit"] [data-slot="credit-mark"]')?.parentElement
+      ?.textContent;
+  const refresh = () =>
+    dom.act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  get.mockImplementation(async (path) => {
+    if (path === "/preview-prices") throw new ApiError("Not found", "HTTP_404", 404);
+    return [];
+  });
+  await refresh();
+  expect(amount()).toBe("1");
+  await dom.act(() => useComposerStore.getState().setMode("video"));
+  expect(amount()).toBe("5");
+  get.mockResolvedValue({});
+  await refresh();
+  expect(amount()).toBeUndefined();
+  get.mockRejectedValue(new ApiError("Unavailable", "HTTP_503", 503));
+  await refresh();
+  expect(amount()).toBeUndefined();
+});
+
+test("游客生成按钮按时长更新胡萝卜报价，切换模式不会访问私有模型接口", async () => {
+  await open("/");
+  const amount = () =>
+    field('[data-slot="composer"] button[type="submit"] [data-slot="credit-mark"]')?.parentElement
+      ?.textContent;
+  await dom.act(() => {
+    useComposerStore.getState().setMode("video");
+  });
+  expect(amount()).toBe("20");
+  expect(get.mock.calls.some(([path]) => path === "/preview-prices")).toBe(true);
+  await dom.click(field('.mq-param[aria-label^="视频时长"]'));
+  const eight = Array.from(document.querySelectorAll('[role="menuitemradio"]')).find(
+    (item) => item.textContent?.trim() === "8 秒",
+  );
+  await dom.click(eight);
+  expect(amount()).toBe("32");
+  await dom.act(() => {
+    useComposerStore.getState().setMode("image");
+  });
+  expect(amount()).toBe("1");
+  expect(get.mock.calls.some(([path]) => path === "/models")).toBe(false);
+});
+
+test("受保护链接经登录页注册后回到原地址，保留查询串和锚点", async () => {
+  const path = "/cli/authorize?code=A%2BB&from=web#confirm";
+  await open(path, { register: true });
+  expect(router.state.location.pathname).toBe("/login");
+  expect(new URLSearchParams(router.state.location.search).get("next")).toBe(path);
+  await dom.click(button("注册"));
+  expect(document.querySelectorAll("#reg-username")).toHaveLength(0);
+  await dom.type(field("#reg-email"), "test@example.com");
+  await dom.type(field("#reg-password"), "example1");
+  await dom.type(field("#reg-confirm"), "example1");
+  await submit();
+  expect(getToken()).toBe("test-session");
+  expect(window.location.pathname + window.location.search + window.location.hash).toBe(path);
+});
+
+test("邮箱注册自动分配独立账号，注册成功进入自己的资料页", async () => {
+  await open("/?tab=register", { register: true, verify: true });
+  expect(document.querySelectorAll("#reg-username")).toHaveLength(0);
+  await dom.type(field("#reg-email"), "director@example.com");
+  await dom.type(field("#reg-code"), "038617");
+  await dom.type(field("#reg-password"), "example1");
+  await dom.type(field("#reg-confirm"), "example1");
+  await submit();
+  const request = post.mock.calls.find(([url]) => url === "/auth/register")?.[1];
+  expect(request).toMatchObject({ email: "director@example.com", code: "038617" });
+  expect(request.username).toMatch(/^miiqo_[0-9a-f]{16}$/);
+  expect(router.state.location.pathname).toBe("/profile");
+  expect(router.state.location.search).toBe("?tab=profile");
+});
+
+test("从生成框注册后继续编辑原草稿，等待本人确认生成", async () => {
+  await open("/", { register: true });
+  await dom.type(field("[data-miiqo-prompt]"), "海岸上的晚霞");
+  await dom.click(field('[data-slot="composer"] button[type="submit"]'));
+  await dom.click(button("注册"));
+  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("海岸上的晚霞");
+  await dom.type(field("#reg-email"), "sky@example.com");
+  await dom.type(field("#reg-password"), "example1");
+  await dom.type(field("#reg-confirm"), "example1");
+  await submit();
+  expect(router.state.location.pathname).toBe("/");
+  expect(document.querySelector<HTMLTextAreaElement>("[data-miiqo-prompt]")?.value).toBe(
+    "海岸上的晚霞",
+  );
+  expect(post.mock.calls.map(([path]) => path)).toEqual(["/auth/register"]);
+});
+
+test("关闭注册和精选作品时，即使有作品数据也只展示登录入口，仍可找回密码", async () => {
+  await open("/?tab=register");
+  expect(document.body.textContent).toContain("暂未开放注册");
+  expect(document.querySelectorAll("#reg-email")).toHaveLength(0);
+  expect(document.querySelectorAll(".mq-showcase").length).toBe(0);
+  await dom.click(button("忘记密码？"));
+  expect(field("#forgot-email")).not.toBeNull();
+});
+
+test("找回密码直达入口显示找回表单，开启精选时提供作品入口", async () => {
+  await open("/?tab=forgot", { showOnLogin: true });
+  expect(field(".mq-showcase")).not.toBeNull();
+  expect(field("#forgot-email")).not.toBeNull();
+});
+
+test("登录页末尾有斜杠时仍自动打开登录表单", async () => {
+  await open("/login/");
+  expect(field("#username")).not.toBeNull();
+});
+
+test("已登录访问登录页时忽略再次指向登录页的 next", async () => {
+  setToken("test-session", Math.floor(Date.now() / 1000) + 600);
+  await open("/login?next=" + encodeURIComponent("/LOGIN/?next=/cli/authorize"));
+  expect(router.state.location.pathname).toBe("/");
+  expect(field("[data-miiqo-prompt]")).not.toBeNull();
+});
+
+test("登录态写入中断时撤回已写入的令牌，留在表单允许重试", async () => {
+  await open("/login");
+  await fillLogin();
+  const storage = dom.win.Storage.prototype;
+  const write = storage.setItem;
+  const save = spyOn(storage, "setItem").mockImplementation(function (this: Storage, key, value) {
+    if (key === "video_design_token_expire_at") throw new Error("quota");
+    write.call(this, key, value);
+  });
+  try {
+    await submit();
+    expect(getToken()).toBeNull();
+    expect(field('[role="alert"]')?.textContent).toBe("请求失败");
+    expect(field("#password")?.hasAttribute("disabled")).toBe(false);
+  } finally {
+    save.mockRestore();
+  }
+});
+
+test("访客可以发现工作区，切换创作方式不请求私有数据，登录后展示原版输入卡片和导航", async () => {
+  await open("/");
+  for (const url of ["/canvases?scope=all", "/assets", "/drama", "/marketing"]) {
+    expect(field('a[href="' + url + '"]')).not.toBeNull();
+  }
+  const tabs = () => Array.from(document.querySelectorAll('[role="tab"]'));
+  expect(tabs().map((node) => node.textContent)).toEqual(["生成", "画布", "短剧", "营销"]);
+  await dom.type(field("[data-miiqo-prompt]"), "傍晚的海岸线");
+  await dom.click(tabs()[1]);
+  expect(tabs()[1].getAttribute("aria-selected")).toBe("true");
+  expect(
+    get.mock.calls.some(([path]) =>
+      ["/canvas", "/models", "/me", "/credits", "/conversations"].includes(path),
+    ),
+  ).toBe(false);
+  await dom.click(tabs()[0]);
+  expect(document.querySelector<HTMLTextAreaElement>("[data-miiqo-prompt]")?.value).toBe(
+    "傍晚的海岸线",
+  );
+  await dom.click(field(".mq-login"));
+  await fillLogin();
+  await submit();
+  expect(field('[data-slot="composer"][data-placement="page"]')).not.toBeNull();
+  expect(field('[data-slot="sidebar"]')?.getAttribute("data-state")).toBe("expanded");
+  expect(document.body.textContent).toContain("对话");
+  expect(post).toHaveBeenCalledTimes(1);
+});
+
+test("登录后余额和预估积分都使用胡萝卜，余额不足时仍禁止提交", async () => {
+  setToken("test-session", Math.floor(Date.now() / 1000) + 600);
+  await open("/");
+  const model = {
+    key: "image-test",
+    kind: "image",
+    label: "测试模型",
+    capabilities: defaultCapabilities("image"),
+    pricing: { billing: "per_call", unit: 8 },
+  } as const;
+  await dom.act(() => {
+    useComposerStore.setState({ mode: "image", text: "云边的兔子" });
+    useModelsStore.setState({
+      byKind: { image: { status: "ready", models: [model], loadedAt: Date.now() } },
+    });
+  });
+
+  const balance = field('[data-slot="site-header"] button[aria-label^="胡萝卜"]');
+  const estimate = field('[data-slot="composer"] button[type="submit"] .mq-cost');
+  expect(balance?.querySelector("svg.lucide-carrot")?.getAttribute("aria-hidden")).toBe("true");
+  expect(estimate?.querySelector("svg.lucide-carrot")?.getAttribute("aria-hidden")).toBe("true");
+  expect(estimate?.textContent).toBe("8");
+  expect(estimate?.getAttribute("title")).toContain("可用 6");
+  expect(field('[data-slot="composer"] button[type="submit"]')?.hasAttribute("disabled")).toBe(
+    true,
+  );
+  expect(balance?.querySelector("number-flow-react")).toHaveProperty("data.value", 6);
+
+  await dom.click(balance);
+  const details = field('[data-slot="popover-content"]');
+  expect(details?.querySelector("svg.lucide-carrot")).toBeTruthy();
+  expect(details?.textContent).toContain("总余额12");
+  expect(details?.textContent).toContain("生成中冻结6");
+});
+
+test("选择短剧后登录仍在短剧工作区，从侧栏回创作可看到生成框", async () => {
+  await open("/");
+  await dom.click(button("短剧"));
+  await dom.click(field(".mq-create"));
+  await fillLogin();
+  await submit();
+  expect(field('[data-slot="drama-tab"]')).not.toBeNull();
+  expect(field('[data-slot="drama-tab"] a[href="/drama"]')).not.toBeNull();
+  await dom.click(field('[data-slot="sidebar-menu"] a[href="/"]'));
+  expect(field("[data-miiqo-prompt]")).not.toBeNull();
+});
+test("从受保护页面取消登录后回到公开首页，随后创作不再带旧跳转", async () => {
+  await open("/assets");
+  await dom.click(field('[data-slot="dialog-close"]'));
+  expect(router.state.location.pathname).toBe("/");
+  expect(router.state.location.search).toBe("");
+});
+
+test("登录片场切换天色保留表单，密码输入、注册和找回分别触发对应动作", async () => {
+  await open("/login", { register: true, verify: true });
+  const stage = field('[data-slot="auth-stage"]');
+  /** 全屏片场从视口左上角开始，构建后也不能带上通用弹窗居中的半屏偏移。 */
+  const viewport = stage?.closest('[data-slot="dialog-content"]');
+  expect(viewport?.classList.contains("inset-0")).toBe(true);
+  expect(viewport?.className).not.toMatch(/-translate-[xy]-1\/2/);
+  expect(stage?.querySelector('[data-slot="dialog-title"]')?.textContent).toBe("欢迎回来，导演");
+  expect(stage?.querySelector('[data-slot="auth-film"]')).not.toBeNull();
+  expect(!!stage?.querySelector('[data-slot="auth-director"]')?.closest("button")).toBe(false);
+  const actor = () =>
+    stage?.querySelector('[data-slot="auth-director"]')?.getAttribute("data-pose");
+  expect(actor()).toBe("take");
+  await dom.act(() => document.querySelector<HTMLInputElement>("#username")?.focus());
+  expect(actor()).toBe("look");
+  await fillLogin();
+  await dom.act(() => document.querySelector<HTMLInputElement>("#password")?.focus());
+  expect(actor()).toBe("sleep");
+  await dom.click(stage?.querySelector('button[aria-label="显示密码"]'));
+  await dom.click(stage?.querySelector('button[aria-label="晚霞"]'));
+  expect(stage?.getAttribute("data-scene")).toBe("sunset");
+  expect(document.querySelector<HTMLInputElement>("#password")?.type).toBe("text");
+  expect(document.querySelector<HTMLInputElement>("#username")?.value).toBe("miiqo");
+  expect(actor()).toBe("sleep");
+  await dom.click(button("注册"));
+  expect(actor()).toBe("wave");
+  await dom.act(() => document.querySelector<HTMLInputElement>("#reg-code")?.focus());
+  expect(actor()).toBe("monitor");
+  await dom.click(stage?.querySelector('button[role="tab"]'));
+  await dom.click(button("忘记密码？"));
+  expect(actor()).toBe("think");
+  expect(field('[data-slot="auth-draft"]')).toBeNull();
+  expect(post).not.toHaveBeenCalled();
+});
+
+test("仅有参考素材时显示数量，登录框关闭后可继续编辑", async () => {
+  await open("/");
+  await dom.act(() =>
+    useComposerStore
+      .getState()
+      .addRef({ kind: "image", id: "local", name: "rain.png", status: "local" }),
+  );
+  await dom.click(field(".mq-login"));
+  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("1 份参考素材");
+  await dom.click(field('[data-slot="dialog-close"]'));
+  expect(useComposerStore.getState().refs[0]?.id).toBe("local");
+  expect(post).not.toHaveBeenCalled();
+});
+
+test("侧栏我的作品进入混排视图，最近画布分组仍直达个人画布", async () => {
+  setToken("test-session", Math.floor(Date.now() / 1000) + 600);
+  await open("/");
+  const all = field('[data-slot="sidebar-menu"] a[href="/canvases?scope=all"]');
+  expect(all?.textContent).toContain("我的作品");
+  expect(field('a[href="/canvases"]')).not.toBeNull();
+  await dom.click(all);
+  expect(router.state.location.pathname + router.state.location.search).toBe("/canvases?scope=all");
+  expect(
+    field('[data-slot="sidebar-menu"] a[href="/canvases?scope=all"]')?.hasAttribute("data-active"),
+  ).toBe(true);
+  expect(button("全部")?.getAttribute("aria-selected")).toBe("true");
+  await dom.click(button("个人短剧"));
+  expect(router.state.location.search).toBe("?scope=drama");
+  expect(button("个人短剧")?.getAttribute("aria-selected")).toBe("true");
+});

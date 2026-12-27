@@ -1,0 +1,298 @@
+/** 尺寸由外层任务卡、画布或时间线决定。窄卡收起装饰，保留文字与操作。 */
+.mq-render {
+  container: render-cell / size;
+  --render-ink: var(--foreground);
+  --render-faint: color-mix(in srgb, var(--foreground) 76%, var(--background));
+  --render-accent: var(--beam);
+  --render-glint: var(--status-running);
+  --render-ease: cubic-bezier(0.2, 0, 0, 1);
+  isolation: isolate;
+  color: var(--render-ink);
+}
+.mq-render:has([data-media="video"]) {
+  --render-glint: var(--preset);
+}
+.mq-render:has([data-media="audio"]) {
+  --render-glint: var(--status-success);
+}
+.mq-render .mq-render-sky {
+  background:
+    radial-gradient(
+      ellipse at 20% 16%,
+      color-mix(in srgb, var(--render-glint) 17%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      ellipse at 94% 95%,
+      color-mix(in srgb, var(--render-accent) 13%, transparent),
+      transparent 58%
+    ),
+    var(--card);
+  opacity: 1;
+  animation: none;
+  box-shadow: inset 0 0 0 1px var(--chrome-border);
+}
+.mq-render-body {
+  position: absolute;
+  inset: 0;
+  padding: 0.625rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.42rem;
+  text-align: center;
+  pointer-events: none;
+}
+.mq-render-art {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 78px;
+  height: 68px;
+  flex: none;
+}
+.mq-render-art img {
+  width: 62px;
+  height: 68px;
+  object-fit: contain;
+  user-select: none;
+}
+.mq-render-art > span {
+  position: absolute;
+  right: -4px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 29px;
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--render-ink);
+  box-shadow:
+    0 4px 12px -3px color-mix(in srgb, var(--render-glint) 36%, transparent),
+    inset 0 0 0 1px var(--chrome-border);
+  overflow: hidden;
+}
+.mq-render-art .mq-render-photo {
+  transform: rotate(8deg);
+}
+.mq-render-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 24%,
+    color-mix(in oklab, var(--render-glint) 58%, transparent) 54%,
+    transparent 78%
+  );
+  transform: translateX(-100%);
+}
+.mq-render-reel::after,
+.mq-render-reel::before {
+  content: "";
+  height: 3px;
+  position: absolute;
+  inset-inline: -10px;
+  background: repeating-linear-gradient(to right, var(--render-ink) 0 4px, transparent 4px 8px);
+  opacity: 0.48;
+}
+.mq-render-reel::after {
+  top: 2px;
+}
+.mq-render-reel::before {
+  bottom: 2px;
+}
+.mq-render-art .mq-render-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.mq-render-wave i {
+  background: currentColor;
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+}
+.mq-render-wave i:nth-child(even) {
+  height: 8px;
+  animation-delay: -0.3s;
+}
+.mq-render-wave i:nth-child(3) {
+  height: 19px;
+  animation-delay: -0.5s;
+}
+.mq-render-wave i:last-child {
+  height: 9px;
+  animation-delay: -0.2s;
+}
+.mq-render-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.mq-render-detail {
+  font-size: 0.75rem;
+  color: var(--render-faint);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.mq-render-track {
+  height: 4px;
+  border-radius: 10px;
+  overflow: hidden;
+  width: min(8rem, 84%);
+  flex: none;
+  background: var(--chrome-hover);
+}
+.mq-render-track > div {
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(to right, var(--render-glint), var(--render-accent));
+  border-radius: inherit;
+}
+.mq-render .mq-render-cancel {
+  min-height: 30px;
+}
+@keyframes mq-film-advance {
+  to {
+    transform: translateX(8px);
+  }
+}
+@keyframes mq-image-develop {
+  0% {
+    transform: translateX(-100%);
+  }
+  75%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes mq-queue-tick {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes mq-modulate {
+  to {
+    transform: scaleY(0.33);
+  }
+}
+@keyframes mq-save {
+  0% {
+    transform: translateY(-3px);
+    opacity: 0.4;
+  }
+  70%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes mq-arrival {
+  from {
+    transform: translateY(3px) scale(0.985);
+    opacity: 0.42;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-render-reel::after,
+  .mq-render-reel::before {
+    animation: mq-film-advance 0.8s linear infinite;
+  }
+  .mq-render-photo::after {
+    animation: mq-image-develop 1.8s var(--render-ease) infinite;
+  }
+  .mq-render-wave i {
+    animation: mq-modulate 0.66s ease-in-out infinite alternate;
+  }
+  .mq-render-art[data-phase="queued"] svg path {
+    transform-origin: center;
+    transform-box: view-box;
+    animation: mq-queue-tick 12s steps(12) infinite;
+  }
+  .mq-render-art[data-phase="uploading"] svg {
+    animation: mq-save 0.9s var(--render-ease) infinite alternate-reverse;
+  }
+  .mq-render-art[data-phase="finalizing"] svg {
+    animation: mq-save 0.9s var(--render-ease) infinite alternate;
+  }
+  .mq-render-track > div {
+    transition: transform 180ms var(--render-ease);
+  }
+  .mq-render-art > span,
+  [data-slot="result-cell"] > button:first-child {
+    animation: mq-arrival 180ms var(--render-ease);
+  }
+}
+@container render-cell (max-height: 13rem) {
+  .mq-render-body[data-cancel] {
+    padding-bottom: 2.6rem;
+  }
+}
+@container render-cell (max-height: 11rem) {
+  .mq-render-body {
+    gap: 0.32rem;
+  }
+  .mq-render-art {
+    width: 42px;
+    height: 30px;
+  }
+  .mq-render-art img {
+    display: none;
+  }
+  .mq-render-art > span {
+    position: static;
+  }
+}
+@container render-cell (max-height: 8rem) {
+  .mq-render-art {
+    display: none;
+  }
+  .mq-render-body {
+    gap: 0.25rem;
+    padding: 0.375rem;
+  }
+  .mq-render-title {
+    font-size: 0.8rem;
+  }
+  .mq-render-detail {
+    font-size: 0.7rem;
+  }
+  .mq-render-body[data-cancel] {
+    padding: 4px 4.75rem 4px 6px;
+  }
+  .mq-render .mq-render-cancel {
+    top: 50%;
+    bottom: auto;
+    translate: 0 -50%;
+    right: 4px;
+    max-width: 4.5rem;
+  }
+}
+@container render-cell (max-height: 5rem) {
+  .mq-render-detail {
+    display: none;
+  }
+  .mq-render-title {
+    font-size: 0.75rem;
+  }
+}
+@container render-cell (max-width: 10rem) and (min-height: 8rem) {
+  .mq-render-body[data-cancel] {
+    padding-bottom: 2.75rem;
+  }
+  .mq-render .mq-render-cancel {
+    bottom: 5px;
+    right: 50%;
+    translate: 50% 0;
+  }
+}

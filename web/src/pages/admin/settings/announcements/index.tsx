@@ -1,0 +1,133 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Plus } from "lucide-react";
+import { Notice } from "@/components/admin-ui/notice";
+import wave from "@/assets/auth/wave.webp";
+
+import type { AnnouncementAdminItem } from "@/api/admin/announcement/type";
+import { confirm } from "@/components/admin-ui/confirm-dialog";
+import {
+  EmptyState,
+  EmptyStateActions,
+  EmptyStateIcon,
+  EmptyStateTitle,
+} from "@/components/admin-ui/empty-state";
+import { GLASS_PANEL } from "@/components/admin-ui/glass";
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderHeading,
+  PageHeaderTitle,
+} from "@/components/admin-ui/page-header";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+import { SettingsError } from "../settings-state";
+import { AnnouncementList } from "./announcement-list";
+import { AnnouncementDialog } from "./announcement-dialog";
+import { useAnnouncementsAdmin } from "./use-announcements-admin";
+
+/** 弹窗的状态：关闭、新建（item 为 null）、编辑某一条 */
+type EditorState = { open: boolean; item: AnnouncementAdminItem | null };
+
+/**
+ * 首页公告（/admin/settings/announcements，设计稿 docs/design/公告/公告.md §6.2）：
+ * 公告列表（拖动排序、启用开关、编辑、删除）+ 新建 / 编辑弹窗。admin 与 super_admin 都能改。
+ * 请求错误的全局提示由拦截器弹，这里不重复。
+ */
+export default function AnnouncementsSettingsPage() {
+  const { t } = useTranslation("admin");
+  const admin = useAnnouncementsAdmin();
+  const [editor, setEditor] = useState<EditorState>({ open: false, item: null });
+  const { items, status } = admin;
+
+  const openNew = () => setEditor({ open: true, item: null });
+  const askRemove = (item: AnnouncementAdminItem) =>
+    void confirm({
+      title: t("announcementRules.confirmDelete"),
+      description: t("announcementRules.confirmDeleteDescription", { title: item.title }),
+      confirmLabel: t("announcementRules.delete"),
+      destructive: true,
+      onConfirm: () => admin.remove(item),
+    });
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <main className="px-4 py-6 lg:px-6">
+        <PageHeader>
+          <PageHeaderHeading>
+            <PageHeaderTitle>{t("nav.announcements")}</PageHeaderTitle>
+          </PageHeaderHeading>
+          {status === "ready" && items.length > 0 && (
+            <PageHeaderActions>
+              <Button disabled={admin.sorting} onClick={openNew}>
+                <Plus />
+                {t("announcementRules.newTitle")}
+              </Button>
+            </PageHeaderActions>
+          )}
+        </PageHeader>
+
+        {status === "loading" && (
+          <Skeleton className="h-60 w-full rounded-xl motion-reduce:animate-none" />
+        )}
+        {status === "error" && <SettingsError onRetry={() => void admin.reload()} />}
+        {status === "ready" && admin.stale && (
+          <Notice
+            tone="warning"
+            className="mb-3"
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={admin.sorting}
+                onClick={() => void admin.reload()}
+              >
+                {t("shell.retry")}
+              </Button>
+            }
+          >
+            {t("announcementRules.stale")}
+          </Notice>
+        )}
+        {status === "ready" && (
+          <Card className={cn(GLASS_PANEL, "gap-0 py-0")}>
+            {items.length === 0 ? (
+              <EmptyState className="m-4 border-0">
+                <EmptyStateIcon>
+                  <img className="size-20 object-contain" src={wave} alt="" />
+                </EmptyStateIcon>
+                <EmptyStateTitle>{t("announcementRules.empty")}</EmptyStateTitle>
+                <EmptyStateActions>
+                  <Button disabled={admin.sorting} onClick={openNew}>
+                    <Plus />
+                    {t("announcementRules.newTitle")}
+                  </Button>
+                </EmptyStateActions>
+              </EmptyState>
+            ) : (
+              <AnnouncementList
+                items={items}
+                busyIds={admin.busyIds}
+                sorting={admin.sorting}
+                onReorder={(next) => void admin.reorder(next)}
+                onToggle={(item) => void admin.toggleEnabled(item)}
+                onEdit={(item) => setEditor({ open: true, item })}
+                onRemove={askRemove}
+              />
+            )}
+          </Card>
+        )}
+
+        <AnnouncementDialog
+          open={editor.open}
+          item={editor.item}
+          onClose={() => setEditor((prev) => ({ ...prev, open: false }))}
+          onSaved={() => void admin.reload()}
+        />
+      </main>
+    </div>
+  );
+}

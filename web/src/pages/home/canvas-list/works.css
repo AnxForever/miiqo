@@ -1,0 +1,150 @@
+/** 按作品页实际宽度排版，侧栏展开时也给封面和操作菜单留够空间。 */
+.mq-works {
+  container: projects / inline-size;
+}
+.mq-works-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 1.75rem 1rem;
+}
+.mq-works-grid > *,
+.mq-work-tile {
+  min-width: 0;
+}
+.mq-work-tile {
+  position: relative;
+  isolation: isolate;
+  transition: transform var(--base) var(--ease);
+}
+.mq-work-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  position: absolute;
+  top: 0.625rem;
+  left: 0.625rem;
+  max-width: calc(100% - 3.5rem);
+  background: var(--chrome);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--chrome-border);
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  font-weight: 550;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  backdrop-filter: blur(14px) saturate(140%);
+  pointer-events: none;
+}
+.mq-work-kind svg {
+  flex-shrink: 0;
+}
+.mq-new-work {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 4px 12px var(--shadow);
+  cursor: pointer;
+  transition: transform var(--quick) var(--ease);
+}
+.mq-new-work > svg {
+  color: var(--beam-bright);
+  transition: transform var(--base) var(--ease);
+}
+.mq-new-work:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.mq-new-work:focus-visible,
+.mq-works-grid button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.mq-works-grid [data-slot="dropdown-menu-trigger"] {
+  height: 2.25rem;
+  width: 2.25rem;
+}
+.mq-works-grid [data-slot="dropdown-menu-trigger"]:focus-visible {
+  opacity: 1;
+}
+.mq-works [data-slot="assets-toolbar"] > [role="tablist"] {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+@container projects (max-width:55rem) {
+  .mq-works [data-slot="assets-toolbar"] {
+    border-radius: 1.4rem;
+    gap: 0.5rem;
+  }
+  .mq-works [data-slot="assets-toolbar"] > [role="tablist"] {
+    width: 100%;
+  }
+  .mq-works [data-slot="assets-toolbar"] .mq-work-search {
+    width: 100%;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+  .mq-work-search [data-slot="asset-search"] {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+  .mq-works [data-slot="assets-toolbar"] [role="tab"] {
+    flex: 1 0 auto;
+  }
+}
+@container projects (max-width:32rem) {
+  .mq-works [data-slot="assets-toolbar"] [role="tab"] {
+    min-height: 2.5rem;
+    padding-inline: 0.35rem;
+  }
+  .mq-works-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.125rem 0.75rem;
+  }
+  .mq-work-kind {
+    top: 0.45rem;
+    left: 0.45rem;
+    font-size: 0.675rem;
+    max-width: calc(100% - 3.25rem);
+  }
+  .mq-work-kind svg {
+    display: none;
+  }
+  .mq-works .mq-new-work {
+    min-height: 2.75rem;
+    padding-inline: 0.85rem;
+  }
+  .mq-works-grid [data-slot="dropdown-menu-trigger"] {
+    opacity: 1;
+  }
+}
+@container projects (max-width:21rem) {
+  .mq-works-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-new-work:active {
+    transform: scale(0.96);
+  }
+  .mq-new-work[aria-expanded="true"] > svg {
+    transform: rotate(45deg);
+  }
+  .mq-work-tile:focus-within {
+    transform: translateY(-2px);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mq-work-tile:hover,
+  .mq-new-work:enabled:hover {
+    transform: translateY(-2px);
+  }
+}

@@ -1,0 +1,36 @@
+Miiqo 米可
+
+Miiqo-specific contributions
+-----------------------------
+
+Original Miiqo code, modifications, documentation and artwork belong to
+their respective rights holders. All rights reserved. Use, copying,
+modification, redistribution, sublicensing or commercial exploitation
+of these contributions requires the permission of the relevant rights
+holder, except as permitted by law or by a separate agreement.
+
+This includes original Miiqo branding, the rabbit character, illustrations,
+animation frames and carrot artwork. Use of Miiqo brand identifiers as a
+trademark requires separate authorization where applicable.
+
+In files containing both upstream and new material, this reservation applies
+only to the original Miiqo contributions. Upstream code and third-party
+materials are governed by their respective licenses and notices.
+
+Kule (video-canvas) v0.8.6
+--------------------------
+
+Source: https://github.com/zaylora/video-canvas
+Commit: 9ff6bfc7d72c5b24589649546a5585151287ab07
+
+Kule material, including the upstream portions of modified files, is
+licensed under the MIT License. The original copyright and permission
+notice is reproduced in licenses/Kule-MIT.txt. Include that notice with
+copies or substantial portions of the Kule software.
+
+米可 Miiqo 的原创代码、改动和美术素材由相应权利人保留权利。除法律规定
+或另行授权外，使用、复制、修改、分发或商业利用这些内容须获得权利人许可。
+该范围包括米可自有的字标、米可兔形象、插画、动画和胡萝卜图形。
+
+源自 Kule 的部分适用 MIT 许可，完整版权和许可声明见 licenses/Kule-MIT.txt。
+同一文件内的原创改动与上游内容分别适用相应条款。第三方内容按各自许可使用。

@@ -1,0 +1,1220 @@
+[data-shell="home"] {
+  --ink: #142246;
+  --faint: #3a4e70;
+  --mq-panel: oklch(1 0 0 / 0.76);
+  --mq-highlight: rgb(255 255 255 / 54%);
+  --mq-stroke: color-mix(in srgb, var(--ink) 10%, transparent);
+  --control: color-mix(in srgb, var(--ink) 6%, transparent);
+  --control-hover: color-mix(in srgb, var(--ink) 10%, transparent);
+  --play: #ff875f;
+  --card: oklch(1 0 0);
+  --button-ink: #fff;
+  --line: rgb(255 255 255 / 78%);
+  --button: #172752;
+  --frost: rgb(255 255 255 / 48%);
+  --active: rgb(255 255 255 / 93%);
+  --focus: #375cf3;
+  --shadow: rgb(38 69 139 / 13%);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --quick: 120ms;
+  --base: 180ms;
+  --side: clamp(20px, 3.1vw, 64px);
+  --logo: clamp(325px, min(54svh, 52vw), 475px);
+}
+[data-shell="home"][data-scene="sunset"] {
+  --ink: #392339;
+  --button: #402444;
+  --faint: #744952;
+  --shadow: rgb(152 64 108 / 15%);
+  --focus: #a63650;
+  --play: #ff916b;
+  --mq-panel: rgb(255 249 244 / 80%);
+}
+[data-shell="home"][data-scene="night"] {
+  color-scheme: dark;
+  --play: #b33a12;
+  --ink: #f9faff;
+  --faint: #c7d3f5;
+  --button: #e8efff;
+  --button-ink: #111f49;
+  --mq-panel: rgb(20 32 72 / 80%);
+  --mq-highlight: rgb(231 241 255 / 9%);
+  --card: #222f5a;
+  --frost: rgb(20 34 80 / 76%);
+  --active: rgb(156 187 255 / 23%);
+  --line: rgb(255 255 255 / 24%);
+  --focus: #afc6ff;
+  --shadow: rgb(3 13 58 / 30%);
+}
+.mq-sky,
+.mq-layer,
+.mq-clouds,
+.mq-sky canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mq-sky {
+  position: fixed;
+  z-index: -1;
+  overflow: hidden;
+  background: #bcdafe;
+}
+.mq-layer {
+  isolation: isolate;
+  overflow: hidden;
+}
+:is(.mq-layer, .mq-swatch)[data-sky="sky"] {
+  background:
+    radial-gradient(ellipse at 50% 39%, #f7fdffab 0%, #e0f7ff63 29%, transparent 59%),
+    radial-gradient(ellipse at 90% 78%, #fff1e1 0%, #ffe4f6a1 23%, transparent 61%),
+    radial-gradient(ellipse at 3% 40%, #88ddfc 0%, transparent 56%),
+    linear-gradient(145deg, #54a7ff, #91b6ff 45%, #a6abfc 72%, #fcddf2);
+}
+:is(.mq-layer, .mq-swatch)[data-sky="sunset"] {
+  background:
+    radial-gradient(ellipse at 61% 61%, #fffef6 0%, #fff1cf 18%, transparent 54%),
+    radial-gradient(ellipse at 7% 64%, #ffb287 8%, transparent 66%),
+    linear-gradient(164deg, #9fa9ec 0%, #f9afc2 37%, #ffd6a0 73%, #f9cbd3);
+}
+:is(.mq-layer, .mq-swatch)[data-sky="night"] {
+  background:
+    radial-gradient(ellipse at 36% 70%, #468ce488 0%, transparent 62%),
+    radial-gradient(ellipse at 92% 68%, #bc7de36b 0%, transparent 53%),
+    linear-gradient(168deg, #080e33, #142660 44%, #364d98 66%, #805697);
+}
+/* 从十二点方向顺时针揭开新天空，光带与遮罩共用同一时钟。 */
+@property --mq-clock-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 366deg;
+}
+@keyframes mq-clock {
+  from {
+    --mq-clock-angle: -6deg;
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  to {
+    --mq-clock-angle: 366deg;
+    opacity: 1;
+  }
+}
+@keyframes mq-hand {
+  0% {
+    transform: rotate(-6deg);
+    opacity: 0;
+  }
+  13%,
+  79% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(366deg);
+    opacity: 0;
+  }
+}
+@keyframes mq-turn {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.mq-sky) {
+    --mq-rotation: 940ms cubic-bezier(0.42, 0, 0.22, 1) both;
+  }
+  .mq-layer + .mq-layer {
+    mask-image: conic-gradient(
+      #000 0deg,
+      #000 calc(var(--mq-clock-angle) - 6deg),
+      transparent calc(var(--mq-clock-angle) + 6deg)
+    );
+    animation: mq-clock var(--mq-rotation);
+  }
+  .mq-layer + .mq-layer::after {
+    content: "";
+    position: absolute;
+    width: min(15vmax, 160px);
+    height: 78vmax;
+    right: 50%;
+    bottom: 50%;
+    transform-origin: right bottom;
+    background: linear-gradient(
+      to right,
+      transparent,
+      rgba(255, 246, 221, 0.17) 94%,
+      rgba(255, 255, 255, 0.58)
+    );
+    animation: mq-hand var(--mq-rotation);
+  }
+  body:has(.mq-layer + .mq-layer) .mq-theme svg {
+    animation: mq-turn var(--mq-rotation);
+  }
+}
+.mq-clouds {
+  max-width: none;
+  width: 106%;
+  height: 106%;
+  inset: -3%;
+  object-fit: fill;
+  user-select: none;
+}
+[data-sky="sunset"] .mq-clouds {
+  filter: sepia(0.33) saturate(1.36) hue-rotate(320deg);
+  opacity: 0.95;
+}
+[data-sky="night"] .mq-clouds {
+  filter: brightness(0.72) saturate(1.9);
+  opacity: 0.32;
+  mix-blend-mode: soft-light;
+}
+
+/* 使用 Kule 的原侧栏、顶栏、分段器和输入卡片。天空位于整个工作区的背后。 */
+body:has(.mq-sky) {
+  isolation: isolate;
+}
+[data-shell="home"]:has(.mq) {
+  --foreground: var(--ink);
+  --corner: var(--control-hover);
+  --muted-foreground: var(--faint);
+  --sidebar-foreground: var(--ink);
+  --chrome-border: var(--line);
+  --chrome-hover: var(--control-hover);
+  --muted: var(--control);
+  --border: var(--line);
+  --beam: #e5552c;
+  --beam-bright: #ff7045;
+  --ring: var(--focus);
+  --background: var(--button-ink);
+  --sidebar: transparent;
+  --mq-header-pad: clamp(14px, 2.2vw, 36px);
+  background: transparent;
+  color: var(--ink);
+}
+[data-shell="home"]:has(.mq) [data-slot="sidebar-inset"] {
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+  border-radius: 0;
+}
+[data-shell="home"]:has(.mq) [data-slot="sidebar-inner"] {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--frost) 58%, transparent),
+    transparent
+  );
+  border-radius: 21px;
+  backdrop-filter: blur(12px);
+}
+[data-shell="home"]:has(.mq) [data-sidebar="header"] {
+  padding-top: 10px;
+  padding-bottom: 12px;
+}
+[data-shell="home"]:has(.mq) [data-slot="sidebar-menu-button"] {
+  color: var(--ink);
+  font-weight: 500;
+  border-radius: 13px;
+}
+[data-shell="home"]:has(.mq) [data-slot="sidebar-menu-button"][data-active] {
+  font-weight: 650;
+}
+[data-shell="home"]:has(.mq) [data-slot="sidebar-menu-button"][data-active] > span:first-child {
+  background: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: inherit;
+}
+[data-shell="home"]:has(.mq) [data-slot="site-header"] {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  z-index: 10;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding-inline: var(--mq-header-pad);
+  background: transparent;
+  backdrop-filter: none;
+  border: 0;
+}
+[data-shell="home"]:has(.mq) [data-slot="chrome-pill"],
+.mq-tabs,
+.mq-showcase {
+  color: var(--ink);
+  background: var(--frost);
+  border-radius: 100px;
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 3px 9px var(--shadow);
+  backdrop-filter: blur(18px) saturate(124%);
+}
+[data-shell="home"]:has(.mq) [data-slot="chrome-pill"] {
+  height: 44px;
+  gap: 1px;
+}
+.mq-theme,
+[data-shell="home"]:has(.mq) [data-slot="sidebar-trigger"] {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  height: 38px;
+  width: 38px;
+  border-radius: 100px;
+  cursor: pointer;
+}
+[data-shell="home"]:has(.mq) [data-slot="sidebar-trigger"] {
+  width: 44px;
+  height: 44px;
+}
+.mq-theme,
+[data-shell="home"]:has(.mq) [data-slot="site-header"] button {
+  transition:
+    background-color var(--quick),
+    color var(--quick),
+    transform var(--quick) var(--ease);
+}
+.mq-theme:is(:hover, [aria-expanded="true"]),
+[data-shell="home"]:has(.mq) [data-slot="sidebar-trigger"]:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+.mq-login,
+.mq-create,
+.mq [data-slot="composer-tools"] button[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 7px;
+  border-radius: 13px;
+  min-width: 94px;
+  width: auto;
+  height: 40px;
+  padding-inline: 17px;
+  background: linear-gradient(
+    164deg,
+    color-mix(in srgb, var(--button) 91%, var(--button-ink)),
+    var(--button) 70%
+  );
+  color: var(--button-ink);
+  font-size: 14px;
+  font-weight: 620;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 1px 0 var(--mq-highlight),
+    inset 0 0 0 1px var(--mq-stroke),
+    0 2px 3px var(--shadow),
+    0 5px 12px -3px var(--shadow);
+  transition:
+    transform var(--base) var(--ease),
+    background-color var(--base),
+    box-shadow var(--base) var(--ease),
+    color var(--base);
+}
+.mq-login {
+  border-radius: 100px;
+  min-width: 0;
+  height: 38px;
+  padding-inline: 18px;
+}
+.mq-create {
+  min-height: 44px;
+}
+.mq-login,
+.mq button:not(:disabled) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mq [data-slot="composer-tools"] button[type="submit"] {
+  min-width: 96px;
+  margin-inline-start: auto;
+  opacity: 1;
+}
+.mq [data-slot="composer-tools"] button[type="submit"] .lucide-sparkles {
+  color: var(--play);
+  fill: currentColor;
+  stroke-width: 1.5;
+  transition:
+    transform var(--base) var(--ease),
+    color var(--base);
+}
+.mq [data-slot="composer-tools"] button[type="submit"]:disabled {
+  opacity: 1;
+  cursor: default;
+  color: color-mix(in srgb, var(--faint) 73%, transparent);
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mq-stroke) 48%, transparent);
+}
+.mq [data-slot="composer-tools"] button[type="submit"]:disabled .lucide-sparkles {
+  color: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mq-login:hover,
+  .mq-create:hover,
+  .mq [data-slot="composer-tools"] button[type="submit"]:enabled:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 var(--mq-highlight),
+      0 3px 5px var(--shadow),
+      0 7px 16px -3px var(--shadow);
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"]:enabled:hover .lucide-sparkles {
+    transform: rotate(-10deg) scale(1.1);
+  }
+}
+.mq :is(button, a):focus-visible,
+.mq-login:focus-visible,
+.mq-theme:focus-visible,
+[data-shell="home"]:has(.mq) [data-slot="site-header"] button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.mq {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 100svh;
+  isolation: isolate;
+  padding: max(116px, calc(env(safe-area-inset-top) + 102px)) var(--side)
+    max(96px, calc(env(safe-area-inset-bottom) + 72px));
+  color: var(--ink);
+  font-family: "Geist Variable", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  container-type: inline-size;
+}
+.mq-main {
+  width: min(100%, 780px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  max-width: 100%;
+  transform: translateY(-3svh);
+}
+.mq-hero {
+  width: min(100%, var(--logo));
+  aspect-ratio: 500/156;
+  position: relative;
+  margin: 0;
+}
+.mq-hero canvas {
+  width: 100%;
+  height: 156.41026%;
+  position: absolute;
+  inset: -56.41026% 0 0;
+}
+.mq-tabs {
+  padding: 4px;
+  background: color-mix(in srgb, var(--frost) 84%, transparent);
+  max-width: 100%;
+  width: min(100%, 408px);
+  isolation: isolate;
+}
+.mq-tabs [role="tab"] {
+  min-height: 38px;
+  gap: 6px;
+  color: var(--faint);
+  transition:
+    color var(--quick) var(--ease),
+    background-color var(--quick);
+  min-width: 0;
+  font-size: 14px;
+}
+.mq-tabs [role="tab"][aria-selected="true"] {
+  color: var(--ink);
+  font-weight: 650;
+}
+.mq-tabs [role="tab"][aria-selected="true"] > span:first-child {
+  background: var(--active);
+  box-shadow:
+    inset 0 1px 0 var(--mq-highlight),
+    0 2px 6px var(--shadow);
+}
+.mq-tabs [role="tab"]:hover {
+  color: var(--ink);
+}
+.mq-tabs [role="tab"]:not([aria-selected="true"]):hover {
+  background: var(--control);
+}
+.mq-workspace {
+  width: 100%;
+  min-height: 148px;
+}
+.mq-workspace > [data-slot$="-tab"] > div:first-child {
+  margin-top: 0;
+  height: auto;
+}
+.mq-workspace > [data-slot$="-tab"] > div:first-child:empty {
+  display: none;
+}
+.mq-workspace > [data-slot$="-tab"] :is(a, button).aspect-\[16\/10\] {
+  box-shadow: 0 4px 15px var(--shadow);
+}
+.mq-workspace > [data-slot$="-tab"] :is(.bg-card) {
+  background-color: var(--frost);
+  backdrop-filter: blur(22px);
+}
+.mq-projects,
+.mq [data-slot="composer"] {
+  padding: 21px 20px 16px;
+  border: 0;
+  border-radius: 27px;
+  background: color-mix(in srgb, var(--mq-panel) 88%, transparent);
+  box-shadow:
+    0 12px 36px -10px var(--shadow),
+    inset 0 0 0 1px var(--line);
+  backdrop-filter: blur(28px) saturate(126%);
+  transition:
+    box-shadow var(--base) var(--ease),
+    background var(--base);
+}
+.mq-projects {
+  min-height: 181px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.mq-create svg {
+  width: 18px;
+}
+.mq-projects a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--faint);
+}
+.mq-projects a:hover {
+  text-decoration: underline;
+}
+.mq-projects a svg {
+  width: 14px;
+}
+.mq [data-slot="composer"] {
+  container-type: inline-size;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 15px 14px;
+  padding: 18px 17px 15px;
+  border-radius: 23px;
+  background: linear-gradient(158deg, var(--mq-highlight), transparent 60%), var(--mq-panel);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 2px 2px var(--mq-highlight),
+    0 2px 6px -3px var(--shadow),
+    0 19px 42px -10px var(--shadow);
+  transition: box-shadow var(--base) var(--ease);
+}
+.mq [data-slot="composer"]:focus-within,
+.mq [data-slot="composer"][data-drag="true"] {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 0 0 3px var(--frost),
+    0 0 0 4px color-mix(in srgb, var(--focus) 34%, transparent),
+    0 18px 50px -7px var(--shadow);
+}
+.mq [data-miiqo-prompt] {
+  color: var(--ink);
+  min-height: 60px;
+  padding-block: 1px;
+  font-size: 15px;
+  line-height: 1.6;
+  caret-color: var(--focus);
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-hover) transparent;
+}
+.mq [data-miiqo-prompt]::placeholder {
+  color: var(--faint);
+  opacity: 0.82;
+  transition: opacity var(--base);
+}
+.mq [data-miiqo-prompt]:focus::placeholder {
+  opacity: 0.6;
+}
+.mq [data-miiqo-prompt]::selection {
+  background: color-mix(in srgb, var(--focus) 22%, transparent);
+}
+.mq [data-slot="composer-tools"] {
+  min-width: 0;
+  gap: 6px;
+}
+.mq [data-slot="composer-tools"] button[type="submit"] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-inline: 15px 13px;
+  height: 38px;
+  min-width: 100px;
+  border-radius: 12px;
+  gap: 6px;
+}
+.mq [data-slot="composer-tools"] button[type="submit"]:disabled {
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+  background: color-mix(in srgb, var(--button) 9%, transparent);
+}
+.mq [data-slot="composer-tools"] button[type="submit"] .mq-cost {
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  padding-inline-start: 9px;
+  margin-inline-start: 3px;
+  gap: 3px;
+  line-height: 16px;
+  font-size: 13px;
+  font-weight: 620;
+  font-variant-numeric: tabular-nums;
+}
+.mq [data-slot="composer-tools"] button[type="submit"] .mq-cost .lucide-carrot {
+  width: 17px;
+  height: 17px;
+}
+.mq [data-slot="composer-tools"] button[type="submit"] .lucide-sparkles {
+  width: 15px;
+  height: 15px;
+}
+@keyframes mq-illuminate {
+  from {
+    transform: translateX(-115%) skew(-18deg);
+  }
+  to {
+    transform: translateX(140%) skew(-18deg);
+  }
+}
+@keyframes mq-pop {
+  0% {
+    opacity: 0.25;
+    transform: translateY(3px) scale(0.92);
+  }
+  62% {
+    transform: translateY(-1px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq [data-slot="composer-tools"] button[type="submit"]:enabled::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--mq-highlight), transparent);
+    opacity: 0.44;
+    animation: mq-illuminate 240ms var(--ease) both;
+    pointer-events: none;
+  }
+  .mq .mq-cost > span,
+  .mq .mq-asset {
+    animation: mq-pop 220ms var(--ease);
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"]:enabled .lucide-carrot {
+    transition: transform var(--base) var(--ease);
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"]:enabled:hover .lucide-carrot {
+    transform: rotate(12deg) translateY(-1px);
+  }
+}
+.mq [data-slot="composer-tools"] > button:not([type="submit"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 11px;
+  padding: 0 11px;
+  height: 36px;
+  color: var(--faint);
+  font-size: 13.5px;
+  font-weight: 540;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background var(--base),
+    color var(--quick),
+    box-shadow var(--base),
+    transform var(--quick);
+}
+.mq [data-slot="composer-tools"] > button:first-child {
+  color: var(--ink);
+  background: var(--control);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mq-stroke) 60%, transparent);
+  font-weight: 600;
+}
+.mq
+  [data-slot="composer-tools"]
+  > button:not([type="submit"]):is(:enabled:hover, [aria-expanded="true"], [data-popup-open]) {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+.mq [data-slot="composer-tools"] > button:not([type="submit"]):enabled:active,
+.mq-login:active,
+.mq-theme:active,
+.mq-create:active {
+  transform: scale(0.97);
+}
+.mq [data-slot="composer-tools"] > button:not([type="submit"]) .truncate {
+  display: block;
+}
+.mq [data-slot="composer-tools"] > button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.mq [data-slot="composer-tools"] > button .lucide-chevron-down {
+  width: 13px;
+  height: 13px;
+  opacity: 0.7;
+  transition: transform var(--base) var(--ease);
+}
+.mq-shape {
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.mq-param[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.mq [data-slot="composer-refs"] {
+  color: var(--ink);
+  align-self: start;
+}
+.mq [data-slot="composer-refs"] > button[data-tile="true"] {
+  background: var(--control);
+  border-color: color-mix(in srgb, var(--ink) 26%, transparent);
+  color: var(--faint);
+}
+.mq [data-slot="composer-refs"] > button[data-tile="true"]:enabled:hover {
+  background: var(--control-hover);
+  color: var(--ink);
+}
+.mq-refs :is(.mq-tile, .mq-upload, .mq-remove) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  transition: background var(--base);
+}
+.mq .mq-refs .mq-remove {
+  border-radius: 50%;
+}
+.mq-showcase {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 18px;
+}
+.mq-showcase svg {
+  width: 16px;
+  height: 16px;
+}
+.mq-showcase:hover {
+  background: var(--active);
+}
+.mq-upload:enabled:hover {
+  color: var(--ink);
+  background: var(--control-hover);
+  border-color: color-mix(in srgb, var(--focus) 48%, transparent);
+}
+.mq-upload:enabled:active,
+.mq-tile:active {
+  transform: scale(0.97);
+}
+.mq-refs {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.mq-upload,
+.mq-tile {
+  height: 60px;
+  width: 54px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 540;
+  background-color: var(--control);
+}
+.mq .mq-refs :is(.mq-tile, .mq-upload) {
+  border-radius: 12px;
+}
+.mq-upload {
+  border: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent);
+  font-size: 11.5px;
+  gap: 3px;
+}
+.mq .mq-refs :is(.mq-upload, .mq-tile) {
+  transition:
+    transform var(--base) var(--ease),
+    color var(--quick),
+    background-color var(--base),
+    border-color var(--base);
+}
+.mq-upload svg {
+  width: 21px;
+  height: 21px;
+}
+.mq-upload .lucide-image-plus {
+  width: 21px;
+  height: 21px;
+  stroke-width: 1.7;
+  transform: rotate(-6deg);
+  transition: transform var(--base) var(--ease);
+}
+.mq-upload:enabled:is(:hover, :focus-visible) .lucide-image-plus {
+  transform: translateY(-2px) rotate(0);
+}
+.mq-upload:disabled {
+  opacity: 0.65;
+}
+.mq-asset {
+  position: relative;
+}
+.mq-asset + .mq-upload {
+  width: 44px;
+  height: 56px;
+}
+.mq-tile {
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--corner);
+  background: var(--control);
+}
+.mq-tile :is(img, video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mq-tile .lucide-crop {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  color: white;
+  filter: drop-shadow(0 0 2px black);
+}
+.mq-tile span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  background: #10182d88;
+  color: white;
+}
+.mq-remove {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  padding: 4px;
+  background: var(--button);
+  color: var(--button-ink);
+}
+.mq-remove svg {
+  width: 14px;
+  height: 14px;
+}
+.mq-remove::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+.mq-drop {
+  position: absolute;
+  inset: 6px;
+  border: 2px dashed var(--focus);
+  border-radius: 21px;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+@container (max-width: 670px) {
+  .mq [data-slot="composer-tools"] > button:not([type="submit"]) {
+    padding: 0 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .mq [data-slot="composer-tools"] > button:not([type="submit"]) .truncate {
+    max-width: 100px;
+  }
+}
+@container (max-width: 540px) {
+  .mq [data-slot="composer"] {
+    border-radius: 22px;
+    gap: 12px;
+  }
+  .mq .mq-upload {
+    width: 50px;
+    height: 58px;
+  }
+  .mq .mq-tabs [role="tab"] {
+    font-size: 13px;
+    min-height: 40px;
+  }
+  .mq .mq-tabs [role="tab"] span {
+    gap: 4px;
+  }
+  .mq-hero {
+    width: min(100%, 360px);
+  }
+  .mq-main {
+    gap: 16px;
+  }
+  .mq [data-slot="composer-tools"] {
+    gap: 4px;
+  }
+  .mq [data-slot="composer-tools"] > button:not([type="submit"]) {
+    min-width: 40px;
+    height: 40px;
+    padding-inline: 8px;
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"] {
+    padding-inline: 13px;
+    min-width: 80px;
+    gap: 5px;
+  }
+  .mq [data-slot="composer-tools"][data-guest="false"] > button:nth-of-type(2) {
+    flex-shrink: 1;
+  }
+  .mq [data-slot="composer-tools"] > button[data-slot="popover-trigger"] .truncate {
+    display: none;
+  }
+}
+@container (max-width: 449px) {
+  .mq [data-slot="composer-tools"] > button .lucide-chevron-down {
+    display: none;
+  }
+  .mq [data-slot="composer-tools"] > button:not([type="submit"]) {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"] {
+    padding-inline: 10px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"] .mq-cost {
+    margin-inline-start: 0;
+    padding-inline-start: 6px;
+    gap: 2px;
+  }
+}
+@container (max-width: 385px) {
+  .mq
+    [data-slot="composer-tools"][data-guest="false"]
+    > button:nth-of-type(2)
+    > :first-child:not(.truncate) {
+    display: none;
+  }
+  .mq-tabs [role="tab"] svg {
+    display: none;
+  }
+}
+@container (max-width: 352px) {
+  .mq [data-slot="composer-tools"][data-mode="video"] > .mq-param > :first-child,
+  .mq [data-slot="composer-tools"][data-guest="false"] > button:first-child > svg {
+    display: none;
+  }
+}
+@container (max-width: 328px) {
+  .mq [data-slot="composer-tools"] {
+    gap: 2px;
+  }
+  .mq [data-slot="composer-tools"] > button:not([type="submit"]) {
+    padding-inline: 4px;
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"] {
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 288px) {
+  .mq [data-slot="composer-tools"] {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"] {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 767px) {
+  .mq {
+    --side: 16px;
+    padding-block: 106px 68px;
+  }
+  .mq-clouds {
+    width: 117%;
+    left: -8.5%;
+    height: 57%;
+    top: 49%;
+    mask-image: linear-gradient(transparent, black 21%);
+  }
+  [data-shell="home"]:has(.mq) [data-slot="site-header"] {
+    top: max(12px, env(safe-area-inset-top));
+    gap: 7px;
+  }
+  .mq-login {
+    font-size: 13px;
+    min-width: 0;
+    padding-inline: 14px;
+  }
+  .mq [data-slot="composer"] {
+    padding: 15px 14px;
+  }
+  .mq [data-miiqo-prompt] {
+    font-size: 16px;
+  }
+  .mq-projects {
+    min-height: 210px;
+  }
+}
+@media (max-height: 740px) {
+  .mq {
+    --logo: clamp(250px, 51svh, 388px);
+    padding-block: 99px 52px;
+  }
+  .mq-main {
+    gap: 14px;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq *,
+  .mq-sky *,
+  [data-shell="home"]:has(.mq) [data-slot="site-header"] button,
+  .mq *::before,
+  .mq *::after {
+    transition-duration: 0ms !important;
+    animation: none !important;
+  }
+  .mq
+    :is(
+      .mq-upload,
+      .mq-tile,
+      .mq-create,
+      .lucide-image-plus,
+      .lucide-sparkles,
+      button[type="submit"]
+    ),
+  .mq-theme,
+  .mq-login {
+    transform: none !important;
+  }
+}
+/* 菜单、弹框通过 portal 挂在 body 下，跟随创作台的配色。 */
+body:has(.mq) :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"]),
+.mq-dialog {
+  --accent: var(--chrome-hover);
+  --accent-foreground: var(--foreground);
+  --border: var(--chrome-border);
+  --popover: #f9fcff;
+  --popover-foreground: var(--foreground);
+  --foreground: #172752;
+  --background: #fff;
+  --muted: #e4ecfd;
+  --muted-foreground: #4b5d80;
+  --primary: #172752;
+  --primary-foreground: #fff;
+  --chrome-hover: #284a8610;
+  --chrome-border: #18396c19;
+  --ring: #436cce;
+  --input: #314d7a30;
+  --destructive: #b0183d;
+  --on-stage: var(--foreground);
+  --on-stage-muted: var(--muted-foreground);
+  background: color-mix(in srgb, var(--popover) 93%, transparent);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 0 0 1px #ffffff66,
+    0 16px 64px #0f244231;
+  backdrop-filter: blur(36px) saturate(1.25);
+  color-scheme: light;
+}
+body:has(.mq[data-scene="sunset"])
+  :is(.mq-dialog, [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
+  --popover: #fff8f3;
+  --foreground: #402444;
+  --primary: #402444;
+  --muted-foreground: #744952;
+  --chrome-hover: #85421c0e;
+}
+body:has(.mq[data-scene="night"])
+  :is(.mq-dialog, [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
+  --popover: #1a2853;
+  --foreground: #f9faff;
+  --primary: #e8efff;
+  --primary-foreground: #111f49;
+  --muted-foreground: #c7d3f5;
+  --background: #2d4276;
+  --muted: #2d4276;
+  --destructive: #ffadc1;
+  --input: #fff3;
+  --chrome-hover: #ffffff17;
+  --chrome-border: #ffffff24;
+  color-scheme: dark;
+}
+body:has(.mq) :is([data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
+  max-width: calc(100vw - 24px);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 0 1px var(--chrome-border),
+    0 10px 28px -5px #101c4730;
+}
+body:has(.mq) :is([role="menuitemradio"], [role="menuitem"]):not([data-disabled]) {
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    color 120ms;
+}
+.mq-scene-menu [role="menuitemradio"] {
+  gap: 11px;
+  min-height: 44px;
+  padding-left: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.mq-scene-menu [role="menuitemradio"][aria-checked="true"] {
+  background-color: var(--chrome-hover);
+}
+.mq-swatch,
+.mq-scene-menu .lucide-clock {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  box-shadow: inset 0 0 0 1px var(--chrome-border);
+  border-radius: 9px;
+}
+.mq-scene-menu .lucide-clock {
+  padding: 5px;
+  background: var(--muted);
+}
+.mq-swatch {
+  color: #142246;
+}
+.mq-swatch[data-sky="night"] {
+  color: #f9faff;
+}
+.mq-swatch > svg {
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-scene-menu [role="menuitemradio"]:is(:hover, :focus-visible) .mq-swatch > svg {
+    transform: rotate(-12deg);
+  }
+  [data-shell="home"] [data-slot="sidebar-menu-button"] > svg {
+    transition: transform var(--base) var(--ease);
+  }
+  [data-shell="home"] [data-slot="sidebar-menu-button"]:hover > svg {
+    transform: translateY(-1px);
+  }
+  [data-shell="home"] [data-slot="sidebar-menu-button"]:active > svg {
+    transform: scale(0.94);
+  }
+}
+.mq-dialog [role="tab"][aria-selected="true"] > span:first-child {
+  background: var(--background);
+}
+.mq-dialog [data-slot="dialog-close"] {
+  height: 40px;
+  width: 40px;
+}
+.mq-dialog [data-slot="dialog-close"]:hover {
+  color: var(--foreground);
+  background: var(--chrome-hover);
+}
+.mq-dialog input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+body:has(.mq) [data-sidebar="sidebar"][data-mobile="true"] {
+  --sidebar-foreground: #162851;
+  --foreground: #162851;
+  --muted-foreground: #354a72;
+  --chrome-hover: #16325e10;
+  --chrome-border: #2c528a25;
+  --beam: #ed5c32;
+  background: rgba(240, 249, 255, 0.94);
+  color: var(--foreground);
+  backdrop-filter: blur(30px);
+  border: 0;
+}
+body:has(.mq[data-scene="sunset"]) [data-sidebar="sidebar"][data-mobile="true"] {
+  background: rgba(255, 245, 248, 0.94);
+  --foreground: #402444;
+  --muted-foreground: #744952;
+}
+body:has(.mq[data-scene="night"]) [data-sidebar="sidebar"][data-mobile="true"] {
+  background: rgba(22, 34, 73, 0.94);
+  --foreground: #f9faff;
+  --muted-foreground: #c7d3f5;
+  --chrome-hover: #fff2;
+  --chrome-border: #fff3;
+}
+
+/** 二级页以界面主题决定文字与底色，天色只给环境加色。夜晚可用浅色工作区，白天也能使用深色。 */
+.home-theme[data-shell="home"]:not(:has(.mq)) {
+  --scene-tint: var(--status-running);
+  --scene-warm: var(--preset);
+  --ink: var(--foreground);
+  --faint: var(--muted-foreground);
+  --frost: var(--chrome);
+  --line: var(--chrome-border);
+  --active: var(--card);
+  --shadow: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --mq-panel: color-mix(in srgb, var(--card) 92%, transparent);
+  background:
+    radial-gradient(
+      ellipse 88% 40rem at 5% 0%,
+      color-mix(in oklab, var(--scene-tint) 12%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 70% 35rem at 90% 7%,
+      color-mix(in oklab, var(--scene-warm) 10%, transparent),
+      transparent
+    ),
+    var(--background);
+  color: var(--foreground);
+  &[data-scene="sunset"] {
+    --scene-tint: var(--status-warning);
+    --scene-warm: var(--destructive);
+  }
+  &[data-scene="night"] {
+    --scene-tint: var(--preset);
+    --scene-warm: var(--status-running);
+  }
+  [data-slot="sidebar-inset"] {
+    background: color-mix(in srgb, var(--background) 72%, transparent);
+    box-shadow: inset 0 0 0 1px var(--chrome-border);
+  }
+  [data-slot="site-header"] {
+    background: color-mix(in srgb, var(--background) 74%, transparent);
+    color: var(--foreground);
+  }
+  [data-slot="chrome-pill"] {
+    background: var(--chrome);
+    color: var(--foreground);
+    box-shadow:
+      inset 0 0 0 1px var(--chrome-border),
+      0 3px 10px var(--shadow);
+  }
+  [data-slot="sidebar-inner"] {
+    background: transparent;
+  }
+}

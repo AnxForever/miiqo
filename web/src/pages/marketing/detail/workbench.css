@@ -1,0 +1,100 @@
+.mq-output-frame {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: 18px;
+}
+.mq-output-view:fullscreen .mq-output-frame {
+  border-radius: 0;
+}
+@media (max-width: 1023px) {
+  .mq-output-frame {
+    border-radius: 13px;
+  }
+}
+
+[data-slot="marketing-stage"] {
+  background:
+    radial-gradient(
+      ellipse at 4% 2%,
+      color-mix(in srgb, var(--beam) 9%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 97% 100%,
+      color-mix(in srgb, var(--preset) 9%, transparent),
+      transparent 51%
+    ),
+    var(--chrome);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-output-frame > div {
+    animation: mq-take-in 0.24s ease-out;
+  }
+  @keyframes mq-take-in {
+    from {
+      opacity: 0.45;
+      transform: translateY(3px);
+    }
+  }
+}
+.mq-compact-preview {
+  height: clamp(182px, 37dvh, 420px);
+  flex: none;
+}
+.mq-compact-preview > section {
+  height: 100%;
+}
+.mq-compact [data-slot="marketing-inspector"] > [role="tablist"] {
+  display: none;
+}
+.mq-compact aside {
+  border-radius: 18px;
+}
+.mq-compact [data-slot="marketing-inspector"] > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--chrome-border);
+}
+.mq-compact [data-slot="marketing-inspector"] > div:first-child > div:nth-child(2) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 14px;
+  margin: 0;
+}
+.mq-compact [data-slot="marketing-inspector"] > div.border-t {
+  padding: 6px 10px;
+}
+.mq-compact [data-slot="marketing-inspector"] > div.border-t > span.w-full {
+  width: auto;
+  max-width: 41%;
+}
+.mq-compact [data-slot="marketing-asset-list"] button > span:first-child {
+  height: 45px;
+}
+@media (max-height: 570px) and (max-width: 1023px) {
+  .mq-compact:not([data-collapsed="true"]) {
+    display: grid;
+    grid-template-columns: 45% minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .mq-compact-preview {
+    height: auto;
+    grid-row: span 2;
+  }
+}
+@media (max-height: 570px) and (max-width: 588px) {
+  .mq-compact:not([data-collapsed="true"]) {
+    display: flex;
+    overflow-y: auto;
+  }
+  .mq-compact-preview {
+    height: 185px;
+  }
+  .mq-compact [role="tabpanel"] {
+    min-height: 265px;
+  }
+}

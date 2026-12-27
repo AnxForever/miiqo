@@ -1,0 +1,92 @@
+{
+  "brand": {
+    "name": "Miiqo",
+    "agent": "Miiqo Agent",
+    "slogan": "Turn ideas into shots.",
+    "agentTitle": "Miiqo Agent",
+    "openAgent": "Open Miiqo Agent",
+    "closeAgent": "Close Miiqo Agent",
+    "showAgent": "Show Miiqo Agent",
+    "unavailable": "An admin needs to set up an agent model first.",
+    "running": "Running",
+    "coSuggestions": "Suggestions from Miiqo Agent",
+    "coReadError": "Couldn’t load suggestions from Miiqo Agent. Refresh to try again.",
+    "coLabel": "Miiqo suggests",
+    "agentIntro": "You approve each generation and deletion.",
+    "startScenes": "Storyboard a script",
+    "startScenesDetail": "Break the selection into shots",
+    "startScenesPrompt": "Turn the selected script into a storyboard.",
+    "startPeople": "Character assets",
+    "startPeopleDetail": "List characters and their assets",
+    "startPeoplePrompt": "List the characters and the assets each one needs.",
+    "startLayout": "Organize by scene",
+    "startLayoutDetail": "Group related nodes and arrange them",
+    "startLayoutPrompt": "Group and arrange the canvas by scene."
+  },
+  "language": {
+    "label": "Language"
+  },
+  "actions": {
+    "more": "More"
+  },
+  "account": {
+    "creatorNames": {
+      "cloud": "Cloud Bunny",
+      "citrus": "Citrus Bunny",
+      "moon": "Moon Bunny",
+      "mint": "Mint Bunny",
+      "star": "Star Bunny",
+      "dawn": "Dawn Bunny"
+    },
+    "menu": "Account",
+    "fallbackName": "My account",
+    "fallbackInitial": "Me",
+    "adminRole": "Admin",
+    "profile": "Profile",
+    "adminConsole": "Admin console",
+    "cli": "$t(brand.name) CLI",
+    "logout": "Sign out",
+    "avatarAlt": "{{name}}'s avatar",
+    "canvasSettings": "Canvas settings",
+    "shortcuts": "Keyboard shortcuts"
+  },
+  "theme": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
+  },
+  "credits": {
+    "rate": "¥1 = {{count}} carrots",
+    "label": "Carrots",
+    "mine": "My carrots",
+    "openStore": "{{label}}, open the carrots store",
+    "withConnection": "{{text}}, {{connection}}",
+    "available": "Available carrots",
+    "balance": "Total balance",
+    "frozen": "Held for generation",
+    "pendingOrder": "You have a top-up order waiting for payment"
+  },
+  "ws": {
+    "idle": "Live progress not connected",
+    "connecting": "Connecting live progress",
+    "connected": "Live progress connected",
+    "reconnecting": "Live progress disconnected, reconnecting",
+    "closed": "Live progress disconnected"
+  },
+  "pageTitle": {
+    "admin": "Admin console",
+    "untitledCanvas": "Untitled canvas",
+    "sections": {
+      "canvases": "Projects",
+      "assets": "Assets",
+      "profile": "Profile",
+      "conversations": "Conversations",
+      "drama": "Drama Studio",
+      "marketing": "Marketing Studio"
+    }
+  },
+  "request": {
+    "failed": "Request failed",
+    "timeout": "Request timed out",
+    "network": "Network error. Check that the backend service is running."
+  }
+}

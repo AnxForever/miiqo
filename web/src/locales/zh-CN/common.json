@@ -1,0 +1,92 @@
+{
+  "brand": {
+    "name": "米可",
+    "agent": "米可兔",
+    "slogan": "让想法变成镜头。",
+    "agentTitle": "米可兔助手",
+    "openAgent": "打开米可兔",
+    "closeAgent": "收起米可兔",
+    "showAgent": "显示米可兔",
+    "unavailable": "管理员尚未配置 Agent 模型",
+    "running": "运行中",
+    "coSuggestions": "米可兔协作建议",
+    "coReadError": "无法读取米可兔的建议，请刷新后重试。",
+    "coLabel": "米可兔建议",
+    "agentIntro": "从当前画布开始创作。生成和删除操作会先请你确认。",
+    "startScenes": "剧本拆分镜",
+    "startScenesDetail": "将选中的剧本拆成镜头",
+    "startScenesPrompt": "把选中的剧本拆成分镜",
+    "startPeople": "人物资产清单",
+    "startPeopleDetail": "汇总角色和所需素材",
+    "startPeoplePrompt": "整理人物，做一份资产清单",
+    "startLayout": "按场景整理画布",
+    "startLayoutDetail": "为相关节点分组和排布",
+    "startLayoutPrompt": "把画布按场景整理整齐"
+  },
+  "language": {
+    "label": "语言"
+  },
+  "actions": {
+    "more": "更多"
+  },
+  "account": {
+    "creatorNames": {
+      "cloud": "云朵兔",
+      "citrus": "橘子兔",
+      "moon": "月光兔",
+      "mint": "薄荷兔",
+      "star": "星光兔",
+      "dawn": "晨曦兔"
+    },
+    "menu": "账户",
+    "fallbackName": "我的账户",
+    "fallbackInitial": "我",
+    "adminRole": "管理员",
+    "profile": "个人中心",
+    "adminConsole": "管理后台",
+    "cli": "$t(brand.name) CLI",
+    "logout": "退出登录",
+    "avatarAlt": "{{name}}的头像",
+    "canvasSettings": "画布设置",
+    "shortcuts": "快捷键"
+  },
+  "theme": {
+    "toLight": "切换到浅色",
+    "toDark": "切换到深色"
+  },
+  "credits": {
+    "rate": "1 元 = {{count}} 根胡萝卜",
+    "label": "胡萝卜",
+    "mine": "我的胡萝卜",
+    "openStore": "{{label}}，点击进入胡萝卜商城",
+    "withConnection": "{{text}}，{{connection}}",
+    "available": "可用胡萝卜",
+    "balance": "总余额",
+    "frozen": "生成中冻结",
+    "pendingOrder": "有一笔待支付的充值订单"
+  },
+  "ws": {
+    "idle": "实时进度未连接",
+    "connecting": "正在连接实时进度",
+    "connected": "实时进度已连接",
+    "reconnecting": "实时进度已断开，正在重连",
+    "closed": "实时进度已断开"
+  },
+  "pageTitle": {
+    "admin": "后台管理",
+    "untitledCanvas": "未命名画布",
+    "sections": {
+      "canvases": "作品",
+      "assets": "资产",
+      "profile": "个人资料",
+      "conversations": "对话",
+      "drama": "短剧工作室",
+      "marketing": "营销工作室"
+    }
+  },
+  "request": {
+    "failed": "请求失败",
+    "timeout": "请求超时",
+    "network": "网络异常，请检查后端服务"
+  }
+}
