@@ -23,7 +23,7 @@
 
 <p align="center">
   <a href="docs/assets/miiqo/tour-zh.mp4?raw=1">
-    <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@52560f230dbc32fe39c6b8d8b98346c25bd60258/docs/assets/miiqo/canvas-zh.jpg" width="100%" alt="米可画布和分镜建议 · 下载 30 秒演示（MP4）">
+    <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@d7dfeb6ff9d54398c9ece7ef2b8824a85af44e23/docs/assets/miiqo/canvas-zh.jpg" width="100%" alt="米可浅色画布、底部镜头带与米可兔的分镜建议 · 下载 30 秒演示（MP4）">
   </a>
   <br>
   <sub>《雨停前的留言》 · 咖啡馆门口的 12 秒，三个镜头 · <a href="docs/assets/miiqo/canvas-zh.jpg">查看画布原图</a></sub>
@@ -44,6 +44,12 @@
 > 拆成三个镜头，每镜 4 秒。门铃响了再让林禾回头。最后一秒才出现第二盏灯。去掉旁白，怎么让观众知道她在等谁？
 
 米可兔给出的一个拍法是先拍空椅子，等第二盏灯亮起，让椅背上的围巾只出现在倒影里。你可以把这个想法写进分镜表，逐镜调整景别、运镜、对白和时长。
+
+在浅色画布底部的「镜头带」点一张缩略图，视口会移到对应节点，保留当前选区。打开**画面对比**，左右分别选路灯参考图和林禾回头的主画面，拖动分隔线看两张图里光源的位置。点「适应画布」回到全图。
+
+![在画面对比中拖动分隔线，对照路灯光线参考和林禾回头的主画面](https://cdn.jsdelivr.net/gh/AnxForever/miiqo@d7dfeb6ff9d54398c9ece7ef2b8824a85af44e23/docs/assets/miiqo/compare-zh.jpg)
+
+窄屏点「镜头带」展开。画布默认浅色，想切换深色或跟随系统，打开「更多 → 画布设置 → 通用设置 → 画布主题」。画布和首页分别记住你的选择。
 
 | 创作环节 | 在米可里可以做什么 |
 | --- | --- |
@@ -72,8 +78,8 @@
 <p align="center">
   <a href="https://miiqo.cn/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/studio-night-zh.jpg">
-      <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/studio-sky-zh.jpg" width="100%" alt="米可创作台中放入一张雨夜街景，设置 16:9 画幅与 5 秒时长">
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@d7dfeb6ff9d54398c9ece7ef2b8824a85af44e23/docs/assets/miiqo/studio-night-zh.jpg">
+      <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@d7dfeb6ff9d54398c9ece7ef2b8824a85af44e23/docs/assets/miiqo/studio-sky-zh.jpg" width="100%" alt="米可创作台中放入一张雨夜街景，设置 16:9 画幅与 5 秒时长">
     </picture>
   </a>
 </p>

@@ -23,7 +23,7 @@
 
 <p align="center">
   <a href="docs/assets/miiqo/tour-en.mp4?raw=1">
-    <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@52560f230dbc32fe39c6b8d8b98346c25bd60258/docs/assets/miiqo/canvas-en.jpg" width="100%" alt="Miiqo canvas and shot plan · Download the 30-second tour (MP4)">
+    <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@d7dfeb6ff9d54398c9ece7ef2b8824a85af44e23/docs/assets/miiqo/canvas-en.jpg" width="100%" alt="Miiqo’s light canvas, filmstrip and shot plan · Download the 30-second tour (MP4)">
   </a>
   <br>
   <sub>A Message Before the Rain Stops · Three shots in twelve seconds · <a href="docs/assets/miiqo/canvas-en.jpg">Full-size canvas</a></sub>
@@ -44,6 +44,12 @@ Select a script node on the canvas. Click the rabbit in the lower-right corner a
 > Give me three shots, four seconds each. Wait for the chime before Lin He turns. Save the second light for the final second. How can we hint at who she’s waiting for without a voice-over?
 
 One suggestion from the demo is to frame the empty chair first. When the light comes on, reveal a scarf on the back of the chair **only in the reflection**. Add the idea to your storyboard and refine the framing, camera movement, dialogue and duration of each shot.
+
+**Check the light across two shots.** Click a thumbnail in the **Filmstrip** to move to its node while keeping your selection. Open **Compare images**, choose the streetlamp reference and Lin He’s keyframe, then drag the divider to check the direction of the light. Use **Fit canvas** to see the whole scene again.
+
+![Compare the streetlamp reference and Lin He’s keyframe using the draggable divider](https://cdn.jsdelivr.net/gh/AnxForever/miiqo@d7dfeb6ff9d54398c9ece7ef2b8824a85af44e23/docs/assets/miiqo/compare-en.jpg)
+
+On narrow screens, tap **Filmstrip** to expand it. The canvas starts in light mode and remembers its theme independently of the home page.
 
 | Workspace | What you can do |
 | --- | --- |
@@ -72,8 +78,8 @@ Drop a reference into the studio, choose **Video**, then set the aspect ratio an
 <p align="center">
   <a href="https://miiqo.cn/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/studio-night-en.jpg">
-      <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@6129b29b3b3ae4e4f90d8d35af9cabd55b84a4cf/docs/assets/miiqo/studio-sky-en.jpg" width="100%" alt="A rainy street reference in the studio, ready for a five-second widescreen shot">
+      <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@d7dfeb6ff9d54398c9ece7ef2b8824a85af44e23/docs/assets/miiqo/studio-night-en.jpg">
+      <img src="https://cdn.jsdelivr.net/gh/AnxForever/miiqo@d7dfeb6ff9d54398c9ece7ef2b8824a85af44e23/docs/assets/miiqo/studio-sky-en.jpg" width="100%" alt="A rainy street reference in the studio, ready for a five-second widescreen shot">
     </picture>
   </a>
 </p>
