@@ -1,40 +1,68 @@
+import i18n from "i18next";
 import type { FilingBatchInput, FilingBatchItem } from "@/api/virtual-human/filing-batch";
 
 export type FilingBatchFilter = "all" | "running" | "attention" | "finished";
 type StatusItem = Pick<FilingBatchItem, "state" | "can_retry" | "can_refresh">;
 
-const labels: Record<string, string> = {
-  ready: "可提交",
-  queued: "排队中",
-  submitting: "排队中",
-  sending: "正在提交",
-  retrying: "等待自动重试",
-  processing: "方舟处理中",
-  confirmation_pending: "结果待确认",
-  active: "可用",
-  failed: "需处理",
-  submission_failed: "提交失败",
-  processing_failed: "处理失败",
-  paused: "已暂停",
-  skipped: "已跳过",
-  removed: "已移除",
-};
+const states = [
+  "ready",
+  "queued",
+  "submitting",
+  "sending",
+  "retrying",
+  "processing",
+  "confirmation_pending",
+  "active",
+  "failed",
+  "submission_failed",
+  "processing_failed",
+  "paused",
+  "skipped",
+  "removed",
+] as const;
+const reasons = [
+  "duplicate_selected",
+  "already_enrolled",
+  "already_pending",
+  "asset_missing",
+  "image_only",
+  "invalid_name",
+  "image_limit",
+  "human_limit",
+  "invalid_image",
+  "excluded",
+] as const;
 
-const reasons: Record<string, string> = {
-  duplicate_selected: "本批次已选过这张图片",
-  already_enrolled: "这张图片已在真人库",
-  already_pending: "这张图片正在备案",
-  asset_missing: "素材不存在或无法访问",
-  image_only: "请选择图片",
-  invalid_name: "请输入 1–30 个字的真人名称",
-  image_limit: "当前真人没有剩余图片名额",
-  human_limit: "真人数量已达上限",
-  invalid_image: "图片不符合备案要求",
-  excluded: "本次未选中提交",
-};
+/** 未识别的服务端阶段和原因保留原值，便于核对旧记录。 */
+export function filingItemLabel(state: string) {
+  const key = states.find((value) => value === state);
+  return key ? i18n.t(`editor:filing.${key}`) : state;
+}
+export function filingItemReason(reason: string) {
+  const key = reasons.find((value) => value === reason);
+  return key ? i18n.t(`editor:filing.${key}`) : reason;
+}
 
-export const filingItemLabel = (state: string) => labels[state] ?? state;
-export const filingItemReason = (reason: string) => reasons[reason] ?? reason;
+/** 按图片聚合不同渠道，换图保留同一条原始图片历史。 */
+export function filingImages(items: FilingBatchItem[]) {
+  const groups = new Map<string, FilingBatchItem[]>();
+  for (const item of items) {
+    const group = groups.get(item.asset_id);
+    if (group) group.push(item);
+    else groups.set(item.asset_id, [item]);
+  }
+  return groups;
+}
+
+export function filingNeedsAttention(item: StatusItem) {
+  return Boolean(
+    item.can_refresh || ["failed", "skipped", "confirmation_pending"].includes(item.state),
+  );
+}
+
+export function filingInProgress(item: StatusItem) {
+  return !filingNeedsAttention(item) && !["active", "removed"].includes(item.state);
+}
 
 export function filingSubmissionItems(
   items: FilingBatchInput["items"],
@@ -51,10 +79,13 @@ export function filingSubmissionItems(
 }
 
 export function formatFilingDuration(milliseconds: number) {
-  if (milliseconds < 1000) return `${milliseconds} 毫秒`;
+  if (milliseconds < 1000) return i18n.t("editor:filing.ms", { count: milliseconds });
   const seconds = Math.round(milliseconds / 1000);
-  if (seconds < 60) return `${seconds} 秒`;
-  return `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
+  if (seconds < 60) return i18n.t("editor:filing.seconds", { count: seconds });
+  return i18n.t("editor:filing.minutes", {
+    minutes: Math.floor(seconds / 60),
+    seconds: seconds % 60,
+  });
 }
 
 export function filingBatchSummary(items: StatusItem[]) {

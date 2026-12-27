@@ -267,3 +267,47 @@ test("目录加载失败时不误报空库，原地重试恢复文件夹", async
     dom.restore();
   }
 });
+
+test("有可用渠道也有失败渠道的人物同时出现在可用和需处理筛选", async () => {
+  const { installStaticMotionDom } = await import("@/tests/helpers/dom");
+  const { spyOn } = await import("bun:test");
+  const { default: service } = await import("@/utils/requests/service");
+  const dom = await installStaticMotionDom();
+  const get = spyOn(service, "get").mockResolvedValue({
+    filing_ready: true,
+    filing_channels: [{ key: "a", site: "cn-beijing" }],
+    items: [
+      {
+        id: "p",
+        name: "Iris",
+        status: "active",
+        images: [
+          {
+            id: "i",
+            status: "active",
+            filings: [
+              { status: "active", channel: "a" },
+              { status: "failed", channel: "b" },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const page = await dom.mount(
+    <MemoryRouter initialEntries={["/assets?tab=humans"]}>
+      <AssetsPage />
+    </MemoryRouter>,
+  );
+  try {
+    const tabs = page.container.querySelectorAll('[role="tablist"]')[1]!.querySelectorAll("button");
+    expect(tabs[1]?.getAttribute("aria-label")).toContain("1");
+    expect(tabs[3]?.getAttribute("aria-label")).toContain("1");
+    await dom.click(tabs[3]);
+    expect(page.container.textContent).toContain("Iris");
+  } finally {
+    await page.unmount();
+    get.mockRestore();
+    dom.restore();
+  }
+});

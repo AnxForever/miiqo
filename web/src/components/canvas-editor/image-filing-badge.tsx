@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useLayoutEffect, useRef } from "react";
 import { useStore, useStoreApi, type ReactFlowState } from "@xyflow/react";
 import { Check, Circle, Clock3, HelpCircle, TriangleAlert } from "lucide-react";
@@ -24,8 +25,8 @@ const BADGES = {
     tone: "text-destructive",
   },
   pending: { icon: Clock3, text: IMAGE_FILING_SUMMARY_LABELS.pending, tone: "text-status-warning" },
-  missing: { icon: Circle, text: "未备案", tone: "text-muted-foreground" },
-  unavailable: { icon: HelpCircle, text: "状态未知", tone: "text-muted-foreground" },
+  missing: { icon: Circle, text: "filing.unfiled", tone: "text-muted-foreground" },
+  unavailable: { icon: HelpCircle, text: "filing.unknown", tone: "text-muted-foreground" },
 } as const;
 
 type BadgeStatus = ImageFilingSummary | "missing" | "unavailable";
@@ -74,6 +75,7 @@ export function ImageFilingBadge({
 }
 
 function FilingBadge({ status, shortSide }: { status: BadgeStatus; shortSide: number }) {
+  const { t } = useTranslation("editor");
   const compact = useLowDetail();
   const tooSmall = useStore((state) => state.transform[2] * shortSide < 24);
   const weak = isWeak(status);
@@ -117,7 +119,7 @@ function FilingBadge({ status, shortSide }: { status: BadgeStatus; shortSide: nu
         className={cn("inline-flex items-center gap-1", compact && "size-full justify-center")}
       >
         <Icon aria-hidden="true" className={cn(tone, compact ? "size-3/4" : "size-3")} />
-        <span className={compact ? "sr-only" : undefined}>{text}</span>
+        <span className={compact ? "sr-only" : undefined}>{t(text)}</span>
       </motion.span>
     </span>
   );

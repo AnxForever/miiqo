@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 import type { VirtualHumanDto } from "@/api/virtual-human/type";
@@ -17,6 +17,7 @@ import { useVirtualHumans } from "@/hooks/use-virtual-humans";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { TAP_CARD } from "@/lib/motion";
 import {
+  filingPreviews,
   filterHumans,
   humanCounts,
   readyImages,
@@ -43,10 +44,13 @@ export function HumansView() {
   const [seed, setSeed] = useState<FilingBatch | null>(null);
 
   const list = humans ?? [];
+  const previews = useMemo(() => filingPreviews(humans ?? []), [humans]);
   const attention = list.filter((human) =>
-    human.images.some(
-      (image) =>
-        image.status === "failed" || image.phase === "confirmation_pending" || image.canRefresh,
+    human.images.some((image) =>
+      [image, ...(image.filings ?? [])].some(
+        (entry) =>
+          entry.status === "failed" || entry.phase === "confirmation_pending" || entry.canRefresh,
+      ),
     ),
   );
   const counts = { ...humanCounts(list), attention: attention.length };
@@ -145,6 +149,7 @@ export function HumansView() {
       />
       <FilingRecords
         open={records}
+        previewAssets={previews}
         seed={seed}
         onClose={() => {
           setRecords(false);

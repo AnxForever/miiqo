@@ -153,7 +153,7 @@ export function NodeOverlays({
   const summaries = filing?.imageSummaries;
   const summary =
     filingImage && summaries !== "unavailable" ? summaries?.get(filingImage) : undefined;
-  const filingStatus = summary ? IMAGE_FILING_SUMMARY_LABELS[summary] : "";
+  const filingStatus = summary ? t(IMAGE_FILING_SUMMARY_LABELS[summary]) : "";
 
   const config = NODE_TOOLBAR[data.kind];
   const gate = toolbarGate(
@@ -329,9 +329,13 @@ export function NodeOverlays({
               extra={
                 filing && filingImage ? (
                   <>
-                    <ChromeTooltip label={filingStatus ? "查看人像备案" : "备案虚拟人像"}>
+                    <ChromeTooltip label={t(filingStatus ? "filing.viewFiling" : "filing.fileOne")}>
                       <ChromeButton
-                        aria-label={filingStatus ? `查看人像备案，${filingStatus}` : "备案虚拟人像"}
+                        aria-label={
+                          filingStatus
+                            ? t("filing.viewStatus", { status: filingStatus })
+                            : t("filing.fileOne")
+                        }
                         aria-haspopup="dialog"
                         onClick={() =>
                           filingStatus

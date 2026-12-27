@@ -32,9 +32,12 @@ export type HumanNameResult = { ok: true; name: string } | { ok: false; message:
  */
 export function validateHumanName(raw: string): HumanNameResult {
   const name = raw.trim();
-  if (!name) return { ok: false, message: "请输入名称" };
+  if (!name) return { ok: false, message: i18n.t("editor:filing.missingName") };
   if (Array.from(name).length > VIRTUAL_HUMAN_NAME_MAX) {
-    return { ok: false, message: `名称最多 ${VIRTUAL_HUMAN_NAME_MAX} 个字` };
+    return {
+      ok: false,
+      message: i18n.t("editor:assetsUi.nameLimit", { limit: VIRTUAL_HUMAN_NAME_MAX }),
+    };
   }
   return { ok: true, name };
 }
@@ -120,6 +123,14 @@ export function humanOfAsset(humans: VirtualHumanDto[]): Map<string, VirtualHuma
   return map;
 }
 
+/** 备案记录复用已加载的缩略图，换图后按当前素材编号查找。 */
+export function filingPreviews(humans: VirtualHumanDto[]) {
+  const previews = new Map<string, AssetDto>();
+  for (const human of humans)
+    for (const { asset } of human.images) if (asset) previews.set(asset.id, asset);
+  return previews;
+}
+
 /**
  * 真人里备案可用的图片（按顺序，第一张是封面）：引入到角色卡时只带这些
  * @param human 真人
@@ -156,8 +167,12 @@ export type HumanPickGroup = {
 /** 不可用图片在卡片上标的原因 */
 const PICK_REASON: Record<FilingStatus, string | null> = {
   active: null,
-  pending: "备案中",
-  failed: "备案失败",
+  get pending() {
+    return FILING_LABEL.pending;
+  },
+  get failed() {
+    return i18n.t("editor:filing.pickFailed");
+  },
 };
 
 /**

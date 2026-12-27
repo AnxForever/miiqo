@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ScanFace, X } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
+import { useTranslation } from "react-i18next";
 
 import type { FilingBatch } from "@/api/virtual-human/filing-batch";
 import { ChromeButton, ChromeTooltip } from "@/components/canvas/chrome/chrome";
@@ -53,13 +54,14 @@ export function useCanvasFiling() {
 }
 
 export function CanvasFilingEntry() {
+  const { t } = useTranslation("editor");
   const filing = useCanvasFiling();
   if (!filing) return null;
   return (
-    <ChromeTooltip label="人像备案" side="right">
+    <ChromeTooltip label={t("filing.canvas")} side="right">
       <ChromeButton
         size="lg"
-        aria-label="人像备案"
+        aria-label={t("filing.canvas")}
         aria-haspopup="dialog"
         onClick={() => filing.show()}
       >
@@ -78,6 +80,7 @@ export function CanvasFilingProvider({
   nodes: FlowNode[];
   locate: (nodeId: string) => boolean;
 }) {
+  const { t } = useTranslation("editor");
   const [request, setRequest] = useState<CanvasFilingRequest | null>(null);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<FilingView>("images");
@@ -102,7 +105,8 @@ export function CanvasFilingProvider({
     () => (remoteVideo.status === "ready" ? filingVideoModels(remoteVideo.models) : null),
     [remoteVideo.status, remoteVideo.models],
   );
-  const assetIds = useMemo(() => new Set(rows.map((row) => row.asset.id)), [rows]);
+  const previews = useMemo(() => new Map(rows.map((row) => [row.asset.id, row.asset])), [rows]);
+  const assetIds = useMemo(() => new Set(previews.keys()), [previews]);
   const closeRequest = useCallback(() => setRequest(null), []);
   const { reload } = humans;
   const show = useCallback(
@@ -167,7 +171,7 @@ export function CanvasFilingProvider({
           showOverlay={false}
           className={cn(
             GLASS_POPUP,
-            "border-chrome-border w-[min(26rem,calc(100vw-1rem))] gap-0 sm:max-w-[26rem]",
+            "border-chrome-border gap-0 data-[side=left]:w-[min(26rem,calc(100vw-1rem))] data-[side=left]:sm:max-w-[26rem] motion-reduce:transition-none",
           )}
         >
           {view === "batches" ? (
@@ -175,24 +179,25 @@ export function CanvasFilingProvider({
               <Button
                 size="icon-sm"
                 variant="ghost"
-                aria-label="返回图片列表"
+                aria-label={t("filing.backImages")}
                 onClick={() => setView("images")}
               >
                 <ChevronLeft />
               </Button>
-              <SheetTitle className="flex-1">批次记录</SheetTitle>
+              <SheetTitle className="flex-1">{t("filing.batches")}</SheetTitle>
             </SheetHeader>
           ) : (
             <SheetHeader className="pr-12">
-              <SheetTitle>人像备案</SheetTitle>
+              <SheetTitle>{t("filing.canvas")}</SheetTitle>
             </SheetHeader>
           )}
-          <SheetDescription className="sr-only">当前画布的人像备案状态</SheetDescription>
+          <SheetDescription className="sr-only">{t("filing.canvasHint")}</SheetDescription>
           {view === "batches" ? (
             <FilingRecordsBody
               key={batchSeed?.id ?? batchAsset ?? "history"}
               open={open}
               seed={batchSeed}
+              previewAssets={previews}
               onHuman={openHuman}
               assetIds={historyAsset ? new Set([historyAsset]) : assetIds}
               embedded
@@ -214,13 +219,15 @@ export function CanvasFilingProvider({
                   {focus && (
                     <span className="bg-chrome-hover ring-chrome-border inline-flex h-7 max-w-full items-center gap-1 rounded-full pr-1 pl-3 text-xs ring-1">
                       <span className="truncate">
-                        仅看：{scopedRows[0]?.human.name ?? "所选图片"}
+                        {t("filing.scope", {
+                          name: scopedRows[0]?.human.name ?? t("filing.picked"),
+                        })}
                       </span>
                       <Button
                         size="icon-xs"
                         variant="ghost"
                         className="size-5 rounded-full"
-                        aria-label="查看整个画布"
+                        aria-label={t("filing.entire")}
                         onClick={() => setFocus(undefined)}
                       >
                         <X />
@@ -234,7 +241,7 @@ export function CanvasFilingProvider({
                       className="bg-chrome-hover ring-chrome-border h-7 rounded-full px-3 ring-1"
                       onClick={() => showBatch(recentBatch)}
                     >
-                      本次提交
+                      {t("filing.recent")}
                       <ChevronRight />
                     </Button>
                   )}
@@ -243,12 +250,12 @@ export function CanvasFilingProvider({
               <div className="border-chrome-border min-h-0 flex-1 overflow-auto border-t px-4">
                 {humans.loading && (
                   <p role="status" className="text-muted-foreground py-4 text-sm">
-                    正在读取备案状态…
+                    {t("filing.loadingCanvas")}
                   </p>
                 )}
                 {humans.error && (
                   <Button className="my-4" size="sm" variant="outline" onClick={reload}>
-                    加载失败，重试
+                    {t("filing.loadRetry")}
                   </Button>
                 )}
                 {humans.humans && (
@@ -274,7 +281,7 @@ export function CanvasFilingProvider({
                   onClick={() => showBatch()}
                   className="hover:bg-chrome-hover focus-visible:ring-ring flex h-12 w-full items-center justify-between px-4 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
                 >
-                  批次记录
+                  {t("filing.batches")}
                   <ChevronRight className="text-muted-foreground size-4" />
                 </button>
               </div>
@@ -316,10 +323,12 @@ function FilingFilterBar({
   counts: Record<FilingFilter, number>;
   onChange: (value: FilingFilter) => void;
 }) {
+  const { t } = useTranslation("editor");
+  const reduce = useReducedMotion();
   return (
     <div
       role="group"
-      aria-label="备案状态"
+      aria-label={t("filing.status")}
       className="bg-chrome-hover ring-chrome-border mx-4 mb-3 grid grid-cols-4 rounded-full p-0.5 ring-1"
     >
       {FILTER_ITEMS.map(([key, label]) => {
@@ -331,18 +340,18 @@ function FilingFilterBar({
             aria-pressed={active}
             onClick={() => onChange(key)}
             className={cn(
-              "focus-visible:ring-ring relative flex h-7 items-center justify-center gap-1 rounded-full text-xs whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none",
+              "focus-visible:ring-ring relative flex min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1 text-xs whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:outline-none",
               active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {active && (
               <motion.span
                 layoutId="canvas-filing-filter"
-                transition={SPRING}
+                transition={reduce ? { duration: 0 } : SPRING}
                 className="bg-chrome-hover ring-chrome-border absolute inset-0 rounded-full ring-1"
               />
             )}
-            <span className="relative">{label}</span>
+            <span className="relative">{t(label)}</span>
             <span
               className={cn(
                 "relative tabular-nums",
@@ -359,10 +368,10 @@ function FilingFilterBar({
 }
 
 const FILTER_ITEMS = [
-  ["all", "全部"],
-  ["attention", "需处理"],
-  ["inProgress", "进行中"],
-  ["active", "已备案"],
+  ["all", "filing.all"],
+  ["attention", "filing.shortAttention"],
+  ["inProgress", "filing.running"],
+  ["active", "filing.loaded"],
 ] as const;
 
 function CanvasFilingList({
@@ -378,18 +387,19 @@ function CanvasFilingList({
   onHandle: (assetId: string) => void;
   onLocate: (id: string) => void;
 }) {
+  const { t } = useTranslation("editor");
   if (!rows.length)
     return (
       <div className="text-muted-foreground flex flex-col items-center gap-2 py-16 text-sm">
         <ScanFace className="size-7 opacity-70" />
         <p>
           {filter === "active"
-            ? "当前没有已备案图片"
+            ? t("filing.emptyActive")
             : filter === "attention"
-              ? "当前没有需要处理的图片"
+              ? t("filing.emptyReview")
               : filter === "inProgress"
-                ? "当前没有进行中的备案"
-                : "暂无备案记录"}
+                ? t("filing.emptyProgress")
+                : t("filing.emptyBatches")}
         </p>
       </div>
     );
@@ -403,7 +413,7 @@ function CanvasFilingList({
         >
           <button
             type="button"
-            aria-label={`定位 ${human.name} 的图片`}
+            aria-label={t("filing.locate", { name: human.name })}
             onClick={() => onLocate(nodeId)}
             className="bg-muted focus-visible:ring-ring relative size-14 shrink-0 overflow-hidden rounded-xl focus-visible:ring-2"
           >
@@ -431,7 +441,7 @@ function CanvasFilingList({
                   </div>
                   {filing.status === "failed" && (
                     <p className="text-muted-foreground mt-0.5 line-clamp-2 text-xs break-words">
-                      {filing.diagnostic?.message || filing.error || "打开详情查看可用操作"}
+                      {filing.diagnostic?.message || filing.error || t("filing.openActions")}
                     </p>
                   )}
                 </div>
@@ -440,11 +450,11 @@ function CanvasFilingList({
             <div className="mt-2.5 flex gap-2">
               {filter !== "active" && filings.some(isFilingAttention) && (
                 <Button size="xs" variant="secondary" onClick={() => onHandle(asset.id)}>
-                  处理
+                  {t("filing.handle")}
                 </Button>
               )}
               <Button size="xs" variant="ghost" onClick={() => onHuman(human.id)}>
-                详情
+                {t("filing.details")}
               </Button>
             </div>
           </div>

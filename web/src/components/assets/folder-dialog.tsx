@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { useDialogAction } from "@/hooks/use-dialog-action";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
@@ -15,32 +16,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-type Action = "create" | "save";
-
+export const useFolderAction = useDialogAction<"create" | "save">;
 export type FolderAction = ReturnType<typeof useFolderAction>;
-
-/** 文件夹弹窗共用一个同步锁，防止同一帧内重复提交、切换目标或按 Esc 关闭。 */
-export function useFolderAction(onClose: () => void) {
-  const locked = useRef(false);
-  const [pending, setPending] = useState<Action | null>(null);
-  const close = () => {
-    if (!locked.current) onClose();
-  };
-  const run = async (action: Action, submit: () => Promise<void>) => {
-    if (locked.current) return;
-    locked.current = true;
-    setPending(action);
-    try {
-      await submit();
-    } finally {
-      locked.current = false;
-      setPending(null);
-    }
-  };
-
-  return { pending, run, close };
-}
-
 /** 统一处理弹窗的退出、关闭按钮和忙碌反馈。 */
 export function FolderDialog({
   open,
