@@ -522,3 +522,35 @@ test("侧栏我的作品进入混排视图，最近画布分组仍直达个人�
   expect(router.state.location.search).toBe("?scope=drama");
   expect(button("个人短剧")?.getAttribute("aria-selected")).toBe("true");
 });
+
+test("访客切换语言后菜单自动收起，当前提示词、模型和报价保留", async () => {
+  const { i18n, switchLocale } = await import("@/i18n");
+  const initial = i18n.language;
+  await open("/");
+  try {
+    await dom.type(field("[data-miiqo-prompt]"), "清晨驶入海岸的列车");
+    const model = () => field('[data-control="model"]')?.textContent;
+    const quote = () => field(".mq-cost")?.textContent;
+    const selected = model();
+    const price = quote();
+    const trigger = field('[aria-label="语言"]');
+    await dom.click(trigger);
+    const english = [...document.querySelectorAll('[role="menuitemradio"]')].find(
+      (el) => el.textContent === "English",
+    );
+    expect(english).toBeDefined();
+    await dom.click(english);
+    expect(i18n.language).toBe("en-US");
+    expect(trigger?.getAttribute("aria-expanded")).not.toBe("true");
+    expect(model()).toBe(selected);
+    expect(quote()).toBe(price);
+    expect((field("[data-miiqo-prompt]") as HTMLTextAreaElement).value).toBe("清晨驶入海岸的列车");
+  } finally {
+    await dom.act(async () => {
+      await switchLocale(initial === "en-US" ? "en-US" : "zh-CN", {
+        loggedIn: () => false,
+        saveToAccount: async () => {},
+      });
+    });
+  }
+});

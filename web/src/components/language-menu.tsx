@@ -27,7 +27,7 @@ function LocaleOptions() {
       }}
     >
       {LOCALES.map((item) => (
-        <DropdownMenuRadioItem key={item} value={item} lang={item}>
+        <DropdownMenuRadioItem key={item} value={item} lang={item} closeOnClick>
           {LOCALE_NAMES[item]}
         </DropdownMenuRadioItem>
       ))}
