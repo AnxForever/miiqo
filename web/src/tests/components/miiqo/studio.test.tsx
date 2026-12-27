@@ -2,12 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
 import { poseAt } from "@/components/miiqo/art";
-import {
-  getParamChoices,
-  parseRatio,
-  rememberChoice,
-  takeChoices,
-} from "@/components/miiqo/options";
+import { getParamChoices, parseRatio, imageSizes } from "@/components/miiqo/options";
+import { modelFamilies } from "@/components/miiqo/model-families";
 import { defaultCapabilities } from "@/utils/admin/model-template";
 import type { ModelInfo } from "@/api/model/type";
 import Home from "@/pages/home";
@@ -64,38 +60,48 @@ describe("米可创作入口", () => {
   });
 });
 
-test("游客设置登录后只接收模型允许的值，第二次进入不覆盖个人偏好", () => {
-  const model: ModelInfo = {
-    key: "sample",
-    label: "Demo",
-    kind: "video",
-    capabilities: defaultCapabilities("video"),
-    pricing: { billing: "per_call", unit: 1 },
-  };
-  model.capabilities.params = {
-    aspect_ratio: { type: "enum", open: true, options: ["9:16", "16:9"], label: "画幅" },
-    duration: { type: "enum", open: true, options: ["5", "10"], label: "时长" },
-  };
-  rememberChoice("video", { ratio: "9:16", duration: 5 });
-  expect(takeChoices("video", model)).toEqual({ aspect_ratio: "9:16", duration: "5" });
-  expect(takeChoices("video", model)).toEqual({});
-  rememberChoice("video", { ratio: "1:1", duration: 8 });
-  expect(takeChoices("video", model)).toEqual({});
+test("尺寸保留原始枚举，画幅和清晰度由同一组合法像素得出", () => {
+  const sizes = imageSizes([
+    "1024x1024",
+    "1536x1024",
+    "1024x1536",
+    "2048x2048",
+    "4096x4096",
+    "3840x2160",
+    "2160x3840",
+  ]);
+  expect(sizes.map((s) => [s.ratio, s.resolution])).toEqual([
+    ["1:1", "1K"],
+    ["3:2", "1K"],
+    ["2:3", "1K"],
+    ["1:1", "2K"],
+    ["1:1", "4K"],
+    ["16:9", "4K"],
+    ["9:16", "4K"],
+  ]);
+  expect(sizes[5].value).toBe("3840x2160");
+  expect(imageSizes(["1024x1024", "auto"])).toEqual([]);
+  expect(imageSizes(["1234x730"])[0].resolution).toBe("1234×730");
 });
-
-test("图片模型只提供 size 时按等比例匹配，不能擅自改变画幅", () => {
-  const model: ModelInfo = {
-    key: "still",
-    label: "Still",
+test("模型按系列归组，保留后台顺序，新型号与未知厂商都可以选", () => {
+  const model = (key: string, label: string): ModelInfo => ({
+    key,
+    label,
     kind: "image",
     pricing: { billing: "per_call", unit: 1 },
     capabilities: defaultCapabilities("image"),
-  };
-  model.capabilities.params = {
-    size: { type: "enum", open: true, options: ["auto", "1024x1024", "1536x1024"], label: "尺寸" },
-  };
-  rememberChoice("image", { ratio: "1:1" });
-  expect(takeChoices("image", model)).toEqual({ size: "1024x1024" });
-  rememberChoice("image", { ratio: "16:9" });
-  expect(takeChoices("image", model)).toEqual({});
+  });
+  const items = [
+    model("gpt-image-2", "GPT Image 2"),
+    model("muse-image", "Muse Image 2"),
+    model("gpt-image-2.6", "GPT Image 2.6"),
+    model("future", "Future"),
+    model("unknown", "Future"),
+  ];
+  const groups = modelFamilies(items);
+  expect(groups.map((g) => g.label)).toEqual(["GPT Image", "Muse Image", "Future", "Future"]);
+  expect(groups[0].models.map((m) => m.key)).toEqual(["gpt-image-2", "gpt-image-2.6"]);
+  expect(groups[0].vendor).toBe("openai");
+  expect(groups[1].vendor).toBe("muse");
+  expect(groups[2].id).not.toBe(groups[3].id);
 });

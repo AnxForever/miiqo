@@ -269,6 +269,7 @@ func (s *ConversationService) Submit(ctx context.Context, userID uint64, target 
 	// 4. 创建生成任务：每一格一个节点 id（rec:{记录id}:{序号}），幂等键原样交给任务服务
 	resp, err := s.tasks.Create(ctx, userID, idempotencyKey, &model.CreateGenerationTaskReq{
 		Kind: req.Kind, ModelID: req.ModelID, NodeIDs: recordNodeIDs(rec.ID, req.Count), Input: req.Input,
+		FromConversation: true,
 	})
 	if err != nil {
 		s.discard(ctx, userID, conv, created, rec)

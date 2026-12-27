@@ -172,18 +172,21 @@ export function ComposerRefs({
               onPointerLeave={(event) => event.pointerType === "mouse" && setPeekId(null)}
             >
               <RefMedia item={ref} />
-              {onEdit && ref.kind === "image" && ref.status === "done" && ref.url && (
-                <button
-                  type="button"
-                  className="absolute inset-0 cursor-pointer rounded-[inherit]"
-                  aria-label={t("miiqo.slot")}
-                  onClick={() => {
-                    setHovered(false);
-                    setPeekId(null);
-                    onEdit(ref);
-                  }}
-                />
-              )}
+              {onEdit &&
+                ref.kind === "image" &&
+                (ref.status === "done" || ref.status === "local") &&
+                ref.url && (
+                  <button
+                    type="button"
+                    className="absolute inset-0 cursor-pointer rounded-[inherit]"
+                    aria-label={t("miiqo.slot")}
+                    onClick={() => {
+                      setHovered(false);
+                      setPeekId(null);
+                      onEdit(ref);
+                    }}
+                  />
+                )}
               {ref.status === "uploading" && (
                 <span className="absolute inset-0 grid place-items-center rounded-[10px] bg-black/40 text-white">
                   <Loader2 className="size-4 animate-spin" />

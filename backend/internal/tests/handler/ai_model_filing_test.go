@@ -13,8 +13,10 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"video-canvas/internal/middleware"
+	"video-canvas/internal/pkg/errcode"
 	"video-canvas/internal/provider"
 	"video-canvas/internal/provider/modelcfg"
+	"video-canvas/internal/router"
 )
 
 type listOnlyRegistry struct {
@@ -102,5 +104,99 @@ func TestPreviewPrices(t *testing.T) {
 	var env struct{ Data map[string]modelcfg.Pricing }
 	if err := json.Unmarshal(w.Body.Bytes(), &env); err != nil || w.Code != 200 || len(env.Data) != 2 || env.Data["image"].Unit != 2 || env.Data["video"].PerSecond != 4 || env.Data["video"].Cost != nil || strings.Contains(w.Body.String(), "private-key") {
 		t.Fatal(w.Body.String())
+	}
+}
+
+type previewRegistry struct {
+	provider.Registry
+	list []provider.ModelInfo
+	err  error
+}
+
+func (r previewRegistry) ListModels(_ context.Context, _ string) ([]provider.ModelInfo, error) {
+	return r.list, r.err
+}
+
+func TestPreviewModels(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	fee := &modelcfg.Cost{On: true, Unit: 1}
+	reg := previewRegistry{list: []provider.ModelInfo{
+		{Key: "secret-agent", Kind: "agent"},
+		{Key: "media", Kind: "image", Label: "Image One", Vendor: "openai",
+			Capabilities: modelcfg.Capabilities{System: "private instruction", Ops: []string{"t2i"}},
+			Pricing:      modelcfg.Pricing{Billing: "per_call", Unit: 3, Cost: fee, Tiers: []modelcfg.Tier{{On: true, Unit: 5, Cost: fee}}}},
+		{Key: "clip", Kind: "video"},
+	}}
+	filing := &fakeModelFilingSupport{}
+	for _, tc := range []struct {
+		query   string
+		status  int
+		code    int
+		failure bool
+	}{
+		{"image", 200, 0, false}, {"audio", 200, 0, false}, {"video", 200, 0, false},
+		{"", 400, 10001, false}, {"text", 400, 10001, false}, {"agent", 400, 10001, false},
+		{"image", 403, 10004, true},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			r := gin.New()
+			fake := reg
+			if tc.failure {
+				fake.err = errcode.ErrForbidden
+			}
+			r.GET("/preview-models", NewAIModelHandler(fake).WithFilingSupport(filing).PreviewModels)
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/preview-models?kind="+tc.query, nil))
+			var env struct {
+				Code int
+				Data []provider.ModelInfo
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &env); err != nil || w.Code != tc.status || env.Code != tc.code {
+				t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+			}
+			if tc.status != 200 {
+				return
+			}
+			if w.Header().Get("Cache-Control") != "no-store" || len(filing.asked) != 0 {
+				t.Fatal("公开清单不应访问用户备案")
+			}
+			if tc.query == "audio" {
+				if env.Data == nil || len(env.Data) != 0 {
+					t.Fatal("音频空列表必须为 []")
+				}
+			} else if len(env.Data) != 1 || env.Data[0].Kind != tc.query {
+				t.Fatal(w.Body.String())
+			}
+			if tc.query == "image" && (env.Data[0].Vendor != "openai" || env.Data[0].Pricing.Unit != 3 || len(env.Data[0].Capabilities.Ops) != 1) {
+				t.Fatal(w.Body.String())
+			}
+			for _, bad := range []string{"secret-agent", "private instruction", "\"cost\"", "supports_filing"} {
+				if strings.Contains(w.Body.String(), bad) {
+					t.Fatal(w.Body.String())
+				}
+			}
+		})
+	}
+}
+
+func TestGuestComposerRoutes(t *testing.T) {
+	media := listOnlyRegistry{models: []provider.ModelInfo{{Kind: "image", Key: "m1", Label: "Demo"}}}
+	engine := router.New("test", "", router.Handlers{AIModel: NewAIModelHandler(media)})
+	for _, tc := range []struct {
+		method, path string
+		status       int
+	}{
+		{"GET", "/api/v1/preview-models?kind=image", 200},
+		{"GET", "/api/v1/models?kind=image", 401},
+		{"GET", "/api/v1/credits", 401},
+		{"POST", "/api/v1/assets", 401},
+		{"POST", "/api/v1/generation-tasks", 401},
+		{"POST", "/api/v1/conversations/new/records", 401},
+	} {
+		w := httptest.NewRecorder()
+		engine.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))
+		if w.Code != tc.status {
+			t.Errorf("%s %s: %d, %s", tc.method, tc.path, w.Code, w.Body.String())
+		}
 	}
 }

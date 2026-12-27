@@ -8,7 +8,7 @@ import type { TaskOutput, TaskView } from "@/api/generation-task/type";
 import { addReferenceAsset, currentComposerModel } from "@/hooks/use-composer-refs";
 import { useComposerStore } from "@/store/composer";
 import { useConversationRecordsStore } from "@/store/conversation-records";
-import { useModelsStore } from "@/store/models";
+import { useComposerModelsStore } from "@/store/models";
 import { useTasksStore } from "@/store/tasks";
 import { restoreComposer } from "@/utils/conversation/restore";
 import { fanoutParam } from "@/utils/pricing/quote";
@@ -33,7 +33,7 @@ export function useRecordTasks(record: RecordDto): TaskView[] {
 
 /** 记录用的模型还在不在清单里；清单还没加载好时当作在，不误报「已下线」 */
 const modelOf = (record: RecordDto) => {
-  const entry = useModelsStore.getState().byKind[record.kind];
+  const entry = useComposerModelsStore.getState().byKind[record.kind];
   if (!entry || entry.status !== "ready") return { loaded: false, model: undefined } as const;
   return { loaded: true, model: entry.models.find((item) => item.key === record.modelId) } as const;
 };
@@ -60,7 +60,7 @@ export function useRecordActions(conversationId: string) {
   const reEdit = useCallback((record: RecordDto) => {
     const restored = restoreComposer(record);
     const { loaded, model } = modelOf(record);
-    const entry = useModelsStore.getState().byKind[record.kind];
+    const entry = useComposerModelsStore.getState().byKind[record.kind];
     const fallback = entry?.models[0];
     const offline = loaded && !model;
     if (offline)

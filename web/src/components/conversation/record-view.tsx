@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MODE_NAME } from "@/constants/creation";
 import { isModelOffline, useRecordActions, useRecordTasks } from "@/hooks/use-record-actions";
-import { useRemoteModels } from "@/hooks/use-models";
+import { useComposerModels } from "@/hooks/use-models";
 import { TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useConversationRecordsStore } from "@/store/conversation-records";
@@ -135,7 +135,7 @@ export function RecordView({
 }) {
   const { t } = useTranslation("generation");
   const tasks = useRecordTasks(record);
-  const { models, status } = useRemoteModels(record.kind);
+  const { models, status } = useComposerModels(record.kind);
   const actions = useRecordActions(conversationId);
   /** 图片、视频的灯箱目标；null 表示关着 */
   const [lightbox, setLightbox] = useState<LightboxTarget | null>(null);

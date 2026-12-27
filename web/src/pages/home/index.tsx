@@ -82,7 +82,7 @@ export default function Home({
       />
       <div className="mq-workspace">
         {!active ? (
-          <Composer target="new" onLogin={onLogin} covered={covered} />
+          <Composer target="new" guest={!!onLogin} covered={covered} />
         ) : onLogin ? (
           <div className="mq-projects">
             <button className="mq-create" type="button" onClick={onLogin}>

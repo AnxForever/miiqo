@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DialogSession } from "@/components/dialog-session";
 import { Button } from "@/components/ui/button";
-import { replaceImage, stageImage } from "@/hooks/use-composer-refs";
+import { replaceImage, stageReference } from "@/hooks/use-composer-refs";
 import type { useGeneration } from "@/hooks/use-generation";
 import { useComposerStore } from "@/store/composer";
 import type { ComposerRef } from "@/utils/conversation/submission";
@@ -50,10 +50,8 @@ type Generation = ReturnType<typeof useGeneration>;
 
 export function useReferences(generation: Generation, guest: boolean) {
   const { t } = useTranslation("home");
-  const { model, refs, refTools, sending } = generation;
-  const [reading, setReading] = useState(false);
+  const { model, refTools, sending } = generation;
   const [editor, setEditor] = useState<ComposerRef>();
-  const read = useRef<AbortController | null>(null);
   const undo = useRef<{
     id: string | number;
     item: ComposerRef;
@@ -64,11 +62,6 @@ export function useReferences(generation: Generation, guest: boolean) {
   useLayoutEffect(() => {
     /** 发送可能在同一轮渲染内失败，必须在开始发送时就让旧操作失效。 */
     const invalidate = () => {
-      if (read.current) {
-        read.current.abort();
-        read.current = null;
-        setReading(false);
-      }
       if (undo.current) toast.dismiss(undo.current.id);
       undo.current = null;
     };
@@ -80,29 +73,13 @@ export function useReferences(generation: Generation, guest: boolean) {
       invalidate();
     };
   }, [guest]);
-  const add = async (files: File[]) => {
+  const add = (files: File[]) => {
     if (!files.length || sending) return;
-    if (!guest) {
-      if (!model) return toast.error(t("refs.noModel"));
-      refTools.addFiles(files);
+    if (!model) {
+      toast.error(t("refs.noModel"));
       return;
     }
-    read.current?.abort();
-    const current = new AbortController();
-    read.current = current;
-    setReading(true);
-    try {
-      await readImage(files[0], current.signal);
-      if (!current.signal.aborted) stageImage(files[0], refs[0]);
-    } catch {
-      if (!current.signal.aborted) toast.error(t("miiqo.fileError"));
-    } finally {
-      current.abort();
-      if (read.current === current) {
-        read.current = null;
-        setReading(false);
-      }
-    }
+    refTools.addFiles(files);
   };
   function remove(item: ComposerRef) {
     const store = useComposerStore.getState();
@@ -124,7 +101,7 @@ export function useReferences(generation: Generation, guest: boolean) {
         onClick: () => {
           const removed = undo.current;
           if (!removed || removed.id !== id) return;
-          if (removed.file) return stageImage(removed.file);
+          if (removed.file) return stageReference(removed.file);
           const next = [...useComposerStore.getState().refs];
           next.splice(removed.index, 0, removed.item);
           useComposerStore.setState({ refs: next });
@@ -133,7 +110,7 @@ export function useReferences(generation: Generation, guest: boolean) {
     });
     undo.current = { id, item, file, index };
   }
-  return { reading, editor, setEditor, remove, add };
+  return { editor, setEditor, remove, add };
 }
 
 function Editor({
@@ -225,7 +202,7 @@ function Editor({
     try {
       const file = await cropImage(url, area);
       if (signal.aborted) return;
-      if (item.status === "local") stageImage(file, item);
+      if (item.status === "local") stageReference(file, item);
       else if (!generation.model || !(await replaceImage(generation.model, item, file, signal)))
         return;
       if (!signal.aborted) close();
@@ -314,18 +291,16 @@ export function References({
   children,
   generation,
   tools,
-  guest,
   ratio,
 }: {
   generation: Generation;
   tools: ReturnType<typeof useReferences>;
-  guest: boolean;
   ratio: number;
   children?: ReactNode;
 }) {
   const { t } = useTranslation("home");
   const { refs, refTools, sending, model } = generation;
-  const { reading, editor, add, setEditor, remove } = tools;
+  const { editor, add, setEditor, remove } = tools;
   const input = useRef<HTMLInputElement>(null);
   const [locked, setLocked] = useState(false);
   const caps = model?.capabilities;
@@ -333,7 +308,7 @@ export function References({
   const full = accepted.every(
     (kind) => refs.filter((item) => item.kind === kind).length >= refMax(caps, kind),
   );
-  const disabled = sending || reading;
+  const disabled = sending;
   const close = () => setEditor(undefined);
   return (
     <>
@@ -343,8 +318,8 @@ export function References({
             hidden
             type="file"
             ref={input}
-            multiple={!guest}
-            accept={guest ? imageTypes.join(",") : accepted.map((kind) => kind + "/*").join(",")}
+            multiple
+            accept={accepted.map((kind) => kind + "/*").join(",")}
             onChange={(event) => {
               void add(Array.from(event.currentTarget.files ?? []));
               event.currentTarget.value = "";
@@ -356,7 +331,7 @@ export function References({
               !!item.url &&
               (item.status === "done" || item.status === "local");
             const failed = item.status === "error";
-            const wait = item.status === "uploading" || reading;
+            const wait = item.status === "uploading";
             return (
               <div key={item.id} className="mq-asset">
                 <button
@@ -399,38 +374,27 @@ export function References({
               </div>
             );
           })}
-          {(!refs.length || (!guest && !full)) && (
+          {(!refs.length || !full) && (
             <button
               type="button"
               className="mq-upload"
               aria-label={t("miiqo.add")}
-              aria-busy={reading}
               title={
-                guest
-                  ? t("miiqo.addHint")
-                  : !model
-                    ? t("refs.noModel")
-                    : !accepted.length
-                      ? t("refs.unsupportedAll")
-                      : t("miiqo.add")
+                !model
+                  ? t("refs.noModel")
+                  : !accepted.length
+                    ? t("refs.unsupportedAll")
+                    : t("miiqo.add")
               }
-              disabled={disabled || (!guest && full)}
+              disabled={disabled || full}
               onClick={() => input.current?.click()}
             >
-              {reading ? (
-                <LoaderCircle className="animate-spin" />
-              ) : refs.length ? (
-                <Plus />
-              ) : (
-                <ImagePlus />
-              )}
+              {refs.length ? <Plus /> : <ImagePlus />}
               {refs.length === 0 && (
                 <span>
-                  {reading
-                    ? t("miiqo.read")
-                    : guest || (accepted.length === 1 && accepted[0] === "image")
-                      ? t("miiqo.reference")
-                      : t("miiqo.media")}
+                  {accepted.length === 1 && accepted[0] === "image"
+                    ? t("miiqo.reference")
+                    : t("miiqo.media")}
                 </span>
               )}
             </button>

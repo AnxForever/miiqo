@@ -110,6 +110,7 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		v1.GET("/cli/install.sh", h.CLIInstall.Unix)
 		v1.GET("/cli/install.ps1", h.CLIInstall.Windows)
 		v1.GET("/preview-prices", h.AIModel.PreviewPrices)
+		v1.GET("/preview-models", h.AIModel.PreviewModels)
 		v1.GET("/showcase", h.Showcase.Public) // 登录页背景轮播：未登录即可读取，只暴露播放所需字段
 		// 画风预览图：后台新上传的图落在平台存储里，<img> 需要直接引用。
 		// 与 /files 一样不鉴权（key 里是 uuid，猜不出来），但归属是预设而不是素材，所以按 preview_key 反查存储

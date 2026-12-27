@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, spyOn, test } from "bun:test";
 import { RouterProvider } from "react-router";
 import type { StoreApi } from "zustand";
 
+import type { ModelInfo } from "@/api/model/type";
 import type { router as appRouter } from "@/router";
 import { useScene } from "@/components/miiqo/scene";
 import { useComposerStore } from "@/store/composer";
@@ -9,7 +10,7 @@ import { useConversationsStore } from "@/store/conversations";
 import { useCreditsStore } from "@/store/credits";
 import { useDialogStore } from "@/store/dialog";
 import { useMeStore } from "@/store/me";
-import { useModelsStore } from "@/store/models";
+import { useComposerModelsStore } from "@/store/models";
 import { useTasksStore } from "@/store/tasks";
 import { installDom, type DomEnv } from "@/tests/helpers/dom";
 import { defaultCapabilities } from "@/utils/admin/model-template";
@@ -58,6 +59,46 @@ afterEach(async () => {
   }
 });
 
+function visibleModels(kind: string): ModelInfo[] {
+  if (kind === "video") {
+    return [
+      {
+        key: "muse-video",
+        label: "Muse Video 2",
+        kind,
+        pricing: { billing: "per_second", per_second: 4 },
+        capabilities: defaultCapabilities("video"),
+      },
+    ];
+  }
+  if (kind !== "image") return [];
+  const image = defaultCapabilities("image");
+  const { count } = image.params!;
+  const size = {
+    type: "enum",
+    open: true,
+    label: "分辨率",
+    options: ["1024x1024", "1536x1024", "2048x2048", "4096x4096", "3840x2160", "2160x3840"],
+    default: "1024x1024",
+  } as const;
+  return [
+    ...["2", "2.5", "2.6"].map((version): ModelInfo => ({
+      key: "gpt-image-" + version,
+      label: "GPT Image " + version,
+      kind,
+      capabilities: { ...image, params: { size: { ...size, options: [...size.options] }, count } },
+      pricing: { billing: "per_call", unit: version === "2.6" ? 2 : 1 },
+    })),
+    {
+      key: "muse-image",
+      label: "Muse Image 2",
+      kind,
+      capabilities: image,
+      pricing: { billing: "per_call", unit: 1 },
+    },
+  ];
+}
+
 /** 挂载真实路由与表单，接口只返回本地数据。 */
 async function open(path: string, { register = false, verify = false, showOnLogin = false } = {}) {
   isolateStore(useScene);
@@ -66,17 +107,13 @@ async function open(path: string, { register = false, verify = false, showOnLogi
   isolateStore(useComposerStore);
   isolateStore(useMeStore);
   isolateStore(useConversationsStore);
-  isolateStore(useModelsStore);
+  isolateStore(useComposerModelsStore);
   isolateStore(useCreditsStore);
-  get = spyOn(service, "get").mockImplementation(async (url) => {
+  get = spyOn(service, "get").mockImplementation(async (url, params) => {
+    if (url === "/preview-models") return visibleModels(String(params?.kind));
     if (url === "/models" || url === "/conversations") return [];
     if (url === "/me")
       return { id: 1, username: "miiqo", role: "user", created_at: "2026-12-26T09:00:00Z" };
-    if (url === "/preview-prices")
-      return {
-        image: { billing: "per_call", unit: 1 },
-        video: { billing: "per_second", per_second: 4 },
-      };
     if (url === "/credits") return { balance: 12, frozen: 6, available: 6 };
     if (url === "/auth/config")
       return { register_enabled: register, email_verify_required: verify };
@@ -116,8 +153,16 @@ test("首页保留草稿，登录失败可重试，登录后直接进入创作�
   await dom.type(field("[data-miiqo-prompt]"), "   ");
   expect(generate.disabled).toBe(true);
   await dom.type(field("[data-miiqo-prompt]"), "雨后海边");
-  expect(generate.disabled).toBe(false);
+  expect(generate.disabled).toBe(true);
   await dom.click(generate);
+  await dom.act(() => {
+    generate.form?.requestSubmit();
+  });
+  expect(post).not.toHaveBeenCalled();
+  expect(field('[role="dialog"]')).toBeNull();
+  expect(field('[data-slot="guest-balance"]')?.textContent).toBe("0");
+  expect(field('[data-slot="composer"] [role="status"]')?.textContent).toContain("可用 0");
+  await dom.click(field(".mq-login"));
   expect(field('[data-slot="auth-draft"]')?.textContent).toContain("雨后海边");
   expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("登录并继续创作");
   await fillLogin();
@@ -136,29 +181,75 @@ test("首页保留草稿，登录失败可重试，登录后直接进入创作�
   );
 });
 
-test("旧版服务未提供报价接口时使用发布价，接口空列表或临时故障时不误报免费", async () => {
+test("游客和登录后共用系列、具体型号、有效尺寸和按张预估，登录后再确认生成", async () => {
   await open("/");
-  const amount = () =>
-    field('[data-slot="composer"] button[type="submit"] [data-slot="credit-mark"]')?.parentElement
-      ?.textContent;
-  const refresh = () =>
-    dom.act(async () => {
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-  get.mockImplementation(async (path) => {
-    if (path === "/preview-prices") throw new ApiError("Not found", "HTTP_404", 404);
-    return [];
+  const trigger = () => field('[data-slot="composer"] [data-control="model"]');
+  const estimate = () => field('[data-slot="composer"] .mq-cost')?.textContent;
+  const generate = () =>
+    document.querySelector<HTMLButtonElement>('[data-slot="composer"] button[type="submit"]')!;
+  expect(trigger()?.textContent).toContain("GPT Image 2");
+  expect(trigger()?.querySelector('[aria-label="OpenAI"]')).not.toBeNull();
+  await dom.click(trigger());
+  expect(button("GPT Image")).toBeDefined();
+  expect(button("Muse Image")).toBeDefined();
+  await dom.click(field('[data-model="gpt-image-2.6"]'));
+  expect(trigger()?.textContent).toContain("GPT Image 2.6");
+  expect(estimate()).toBe("2");
+  await dom.click(field('[data-control="format"]'));
+  await dom.click(button("16:9"));
+  expect(field('[data-control="format"]')?.textContent).toContain("4K");
+  expect(useComposerStore.getState().paramsByModel["gpt-image-2.6"].size).toBe("3840x2160");
+  await dom.click(button("1:1"));
+  await dom.click(button("2K"));
+  expect(useComposerStore.getState().paramsByModel["gpt-image-2.6"].size).toBe("2048x2048");
+  await dom.click(field('[data-control="format"]'));
+  await dom.click(field('[data-control="count"]'));
+  const secondChoice = [...document.querySelectorAll('[role="menuitemradio"]')].find(
+    (item) => item.textContent?.trim() === "2 张",
+  );
+  expect(secondChoice).toBeDefined();
+  await dom.click(secondChoice);
+  expect(estimate()).toBe("4");
+  await dom.type(field("[data-miiqo-prompt]"), "海岸线");
+  expect(generate().disabled).toBe(true);
+  expect(get.mock.calls.some(([path]) => ["/models", "/credits", "/me"].includes(path))).toBe(
+    false,
+  );
+  await dom.click(field(".mq-login"));
+  await fillLogin();
+  await submit();
+  expect(trigger()?.textContent).toContain("GPT Image 2.6");
+  expect(field('[data-control="format"]')?.textContent).toContain("2K");
+  expect(field('[data-control="count"]')?.textContent).toContain("2 张");
+  expect(estimate()).toBe("4");
+  expect(generate().disabled).toBe(false);
+  expect(post).toHaveBeenCalledTimes(1);
+  post.mockRejectedValueOnce(new ApiError("Model offline", 10001, 400));
+  await dom.click(generate());
+  expect(post.mock.calls[1][0]).toBe("/conversations/new/records");
+  expect(post.mock.calls[1][1]).toMatchObject({
+    model_id: "gpt-image-2.6",
+    kind: "image",
+    count: 2,
+    input: { size: "2048x2048", count: 2, prompt: "海岸线" },
   });
-  await refresh();
-  expect(amount()).toBe("1");
-  await dom.act(() => useComposerStore.getState().setMode("video"));
-  expect(amount()).toBe("5");
-  get.mockResolvedValue({});
-  await refresh();
-  expect(amount()).toBeUndefined();
-  get.mockRejectedValue(new ApiError("Unavailable", "HTTP_503", 503));
-  await refresh();
-  expect(amount()).toBeUndefined();
+  expect(useComposerStore.getState().text).toBe("海岸线");
+  await dom.click(trigger());
+  await dom.click(button("Muse Image"));
+  expect(trigger()?.textContent).toContain("Muse Image 2");
+  expect(trigger()?.querySelector('[aria-label="Muse"]')).not.toBeNull();
+});
+
+test("公开模型加载失败可重试，空列表保留草稿并隐藏报价", async () => {
+  await open("/");
+  await dom.type(field("[data-miiqo-prompt]"), "云海");
+  get.mockRejectedValueOnce(new ApiError("Unavailable", "HTTP_503", 503));
+  await dom.act(() => useComposerStore.getState().setMode("audio"));
+  expect(button("重新加载模型")).toBeDefined();
+  await dom.click(button("重新加载模型"));
+  expect(button("暂无可用模型")).toBeDefined();
+  expect(field(".mq-cost")).toBeNull();
+  expect(useComposerStore.getState().text).toBe("云海");
 });
 
 test("游客生成按钮按时长更新胡萝卜报价，切换模式不会访问私有模型接口", async () => {
@@ -166,11 +257,14 @@ test("游客生成按钮按时长更新胡萝卜报价，切换模式不会访�
   const amount = () =>
     field('[data-slot="composer"] button[type="submit"] [data-slot="credit-mark"]')?.parentElement
       ?.textContent;
-  await dom.act(() => {
-    useComposerStore.getState().setMode("video");
-  });
+  await dom.click(field('[data-control="mode"]'));
+  const video = [...document.querySelectorAll('[role="menuitemradio"]')].find((item) =>
+    item.textContent?.startsWith("视频生成"),
+  );
+  expect(video).toBeDefined();
+  await dom.click(video);
   expect(amount()).toBe("20");
-  expect(get.mock.calls.some(([path]) => path === "/preview-prices")).toBe(true);
+  expect(get.mock.calls.some(([path]) => path === "/preview-models")).toBe(true);
   await dom.click(field('.mq-param[aria-label^="视频时长"]'));
   const eight = Array.from(document.querySelectorAll('[role="menuitemradio"]')).find(
     (item) => item.textContent?.trim() === "8 秒",
@@ -217,7 +311,7 @@ test("邮箱注册自动分配独立账号，注册成功进入自己的资料�
 test("从生成框注册后继续编辑原草稿，等待本人确认生成", async () => {
   await open("/", { register: true });
   await dom.type(field("[data-miiqo-prompt]"), "海岸上的晚霞");
-  await dom.click(field('[data-slot="composer"] button[type="submit"]'));
+  await dom.click(field(".mq-login"));
   await dom.click(button("注册"));
   expect(field('[data-slot="auth-draft"]')?.textContent).toContain("海岸上的晚霞");
   await dom.type(field("#reg-email"), "sky@example.com");
@@ -317,7 +411,7 @@ test("登录后余额和预估积分都使用胡萝卜，余额不足时仍禁�
   } as const;
   await dom.act(() => {
     useComposerStore.setState({ mode: "image", text: "云边的兔子" });
-    useModelsStore.setState({
+    useComposerModelsStore.setState({
       byKind: { image: { status: "ready", models: [model], loadedAt: Date.now() } },
     });
   });

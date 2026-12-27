@@ -1,4 +1,14 @@
-import type { IconType } from "@lobehub/icons/es/types";
+import type { ComponentType } from "react";
+import type { ModelInfo } from "@/api/model/type";
+import { MuseMark, OpenAIMark } from "@/components/model-marks";
+import AdobeFirefly from "@lobehub/icons/es/AdobeFirefly/components/Color";
+import Anthropic from "@lobehub/icons/es/Anthropic/components/Mono";
+import Bfl from "@lobehub/icons/es/Bfl/components/Mono";
+import Google from "@lobehub/icons/es/Google/components/Color";
+import Krea from "@lobehub/icons/es/Krea/components/Mono";
+import Lightricks from "@lobehub/icons/es/Lightricks/components/Mono";
+import XAI from "@lobehub/icons/es/XAI/components/Mono";
+import FishAudio from "@lobehub/icons/es/FishAudio/components/Mono";
 import Alibaba from "@lobehub/icons/es/Alibaba/components/Color";
 import Baidu from "@lobehub/icons/es/Baidu/components/Color";
 import ByteDance from "@lobehub/icons/es/ByteDance/components/Color";
@@ -23,7 +33,6 @@ import Minimax from "@lobehub/icons/es/Minimax/components/Color";
 import Mistral from "@lobehub/icons/es/Mistral/components/Color";
 import NanoBanana from "@lobehub/icons/es/NanoBanana/components/Color";
 import NewAPI from "@lobehub/icons/es/NewAPI/components/Color";
-import OpenAI from "@lobehub/icons/es/OpenAI/components/Mono";
 import OpenRouter from "@lobehub/icons/es/OpenRouter/components/Color";
 import Pika from "@lobehub/icons/es/Pika/components/Mono";
 import PixVerse from "@lobehub/icons/es/PixVerse/components/Color";
@@ -41,7 +50,7 @@ import Wenxin from "@lobehub/icons/es/Wenxin/components/Color";
 import Zhipu from "@lobehub/icons/es/Zhipu/components/Color";
 
 /** 一个厂商：slug 存进模型配置的 vendor 字段，Icon 是它的 logo 组件 */
-export type Vendor = { name: string; Icon: IconType };
+export type Vendor = { name: string; Icon: ComponentType<{ size?: string | number }> };
 
 /**
  * 内置厂商清单：slug -> 名称与 logo。
@@ -65,7 +74,16 @@ export const VENDORS: Record<string, Vendor> = {
   ideogram: { name: "Ideogram", Icon: Ideogram },
   recraft: { name: "Recraft", Icon: Recraft },
   nanobanana: { name: "Nano Banana", Icon: NanoBanana },
-  openai: { name: "OpenAI", Icon: OpenAI },
+  openai: { name: "OpenAI", Icon: OpenAIMark },
+  muse: { name: "Muse", Icon: MuseMark },
+  google: { name: "Google", Icon: Google },
+  firefly: { name: "Adobe Firefly", Icon: AdobeFirefly },
+  bfl: { name: "Black Forest Labs", Icon: Bfl },
+  anthropic: { name: "Anthropic", Icon: Anthropic },
+  xai: { name: "xAI", Icon: XAI },
+  krea: { name: "Krea", Icon: Krea },
+  lightricks: { name: "Lightricks", Icon: Lightricks },
+  "fish-audio": { name: "Fish Audio", Icon: FishAudio },
   claude: { name: "Claude", Icon: Claude },
   gemini: { name: "Gemini", Icon: Gemini },
   deepseek: { name: "DeepSeek", Icon: DeepSeek },
@@ -91,6 +109,83 @@ export const VENDORS: Record<string, Vendor> = {
   comfyui: { name: "ComfyUI", Icon: ComfyUI },
 };
 
-/** 按 slug 取厂商；slug 为空或不在清单里返回 undefined（调用方回退首字头像） */
-export const vendorOf = (slug: string | undefined): Vendor | undefined =>
-  slug && Object.hasOwn(VENDORS, slug) ? VENDORS[slug] : undefined;
+/** 部分上游把模型系列名用作厂商标识。 */
+const aliases: Record<string, string> = {
+  "gpt-image": "openai",
+  chatgpt: "openai",
+  "nano-banana": "nanobanana",
+  "muse-image": "muse",
+  "muse-video": "muse",
+  "muse-ai": "muse",
+  "google-deepmind": "google",
+  veo: "google",
+  imagen: "google",
+  "black-forest-labs": "bfl",
+  "adobe-firefly": "firefly",
+  "stable-diffusion": "stability",
+  "stability-ai": "stability",
+  "kling-ai": "kling",
+  seedance: "jimeng",
+  seedream: "jimeng",
+  wan: "qwen",
+  wanx: "qwen",
+  ltx: "lightricks",
+  glm: "zhipu",
+  "minimax-ai": "minimax",
+  "eleven-labs": "elevenlabs",
+  "x-ai": "xai",
+};
+
+function vendorSlug(value?: string) {
+  const slug = value
+    ?.trim()
+    .toLowerCase()
+    .replace(/[ _.]+/g, "-");
+  if (!slug) return;
+  if (Object.hasOwn(VENDORS, slug)) return slug;
+  if (Object.hasOwn(aliases, slug)) return aliases[slug];
+}
+
+/** 厂商设置优先，兼容旧模型缺失 vendor、渠道前缀和带版本号的型号。 */
+export function modelVendor(model: Pick<ModelInfo, "key" | "label" | "vendor">) {
+  const override = vendorSlug(model.vendor);
+  if (override) return override;
+  for (const source of [model.key, model.label]) {
+    const id = source
+      .toLowerCase()
+      .trim()
+      .replace(/[ _./:]+/g, "-");
+    const brand = knownBrands.find(([pattern]) => pattern.test(id));
+    if (brand) return brand[1];
+    const slug = vendorSlug(id.split("-")[0]);
+    if (slug) return slug;
+    const local = Object.entries(VENDORS).find(
+      ([, entry]) => /\p{Script=Han}/u.test(entry.name) && source.startsWith(entry.name),
+    );
+    if (local) return local[0];
+  }
+}
+
+/** 限定品牌词边界，避免把 Museum 识别为 Muse。 */
+const knownBrands: [RegExp, string][] = [
+  [/(?:^|-)(?:gpt-image|chatgpt-image|dall-e|gpt)(?:-|$)/, "openai"],
+  [/(?:^|-)muse(?:-image|-video)?(?:-|$)/, "muse"],
+  [/(?:^|-)(?:nano-?banana|gemini-[\d-]+(?:pro|flash)-image)(?:-|$)/, "nanobanana"],
+  [/(?:^|-)(?:veo|imagen)(?:-|\d|$)/, "google"],
+  [/(?:^|-)(?:seedance|seedream|seededit|jimeng)(?:-|\d|$)/, "jimeng"],
+  [/(?:^|-)(?:wanx?|qwen)(?:-|\d|$)/, "qwen"],
+  [/(?:^|-)(?:stable-diffusion|sdxl|sd3)(?:-|$)/, "stability"],
+  [/(?:^|-)firefly(?:-|$)/, "firefly"],
+  [/(?:^|-)kling(?:ai)?(?:-|\d|$)/, "kling"],
+  [/(?:^|-)flux(?:-|\d|$)/, "flux"],
+  [/(?:^|-)ltx(?:-|v|$)/, "lightricks"],
+  [/(?:^|-)fish-audio(?:-|$)/, "fish-audio"],
+  [/(?:^|-)claude(?:-|$)/, "claude"],
+  [/(?:^|-)grok(?:-|$)/, "grok"],
+];
+
+/** 按厂商标识取品牌图标，未知厂商由调用方处理。 */
+export function vendorOf(slug: string | undefined): Vendor | undefined {
+  const key = vendorSlug(slug);
+  return key ? VENDORS[key] : undefined;
+}

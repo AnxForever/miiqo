@@ -139,6 +139,7 @@ type GenerationTaskView struct {
 
 // CreateGenerationTaskReq 提交任务。Idempotency-Key 走请求头，不在 body 里。
 type CreateGenerationTaskReq struct {
+	FromConversation      bool                     `json:"-"` // 对话服务内部标记，使用与首页清单一致的图片拆单规则
 	RequiredFiledImageIDs []string                 `json:"required_filed_image_ids,omitempty" binding:"omitempty,max=20,dive,required,max=20"`
 	AgentInputFingerprint [32]byte                 `json:"-"`
 	EditorPrompt          *string                  `json:"-"` // 仅片段服务可设置。

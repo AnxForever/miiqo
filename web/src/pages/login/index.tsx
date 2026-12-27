@@ -12,7 +12,8 @@ import { HomeShell } from "@/pages/home/layout";
 import { LanguageSwitcher } from "@/components/language-menu";
 import { HomeSidebarTrigger } from "@/components/home/sidebar-nav";
 import { SceneMenu } from "@/components/miiqo/scene-menu";
-import { ChromePill } from "@/components/canvas/chrome/chrome";
+import { CreditAmount } from "@/components/credit-mark";
+import { ChromePill, ChromeSeparator } from "@/components/canvas/chrome/chrome";
 import { ShowcaseCaption } from "@/components/showcase/showcase-caption";
 import { ShowcaseLayers } from "@/components/showcase/showcase-layers";
 import { ShowcaseProgress } from "@/components/showcase/showcase-progress";
@@ -170,6 +171,16 @@ export default function Login() {
         <ChromePill>
           <LanguageSwitcher className="rounded-full max-sm:[&_span]:hidden" />
           <SceneMenu />
+          <ChromeSeparator />
+          <CreditAmount
+            data-slot="guest-balance"
+            role="img"
+            aria-label={t("common:credits.available") + " 0"}
+            title={t("common:credits.available") + " 0"}
+            className="px-2 text-sm font-medium"
+          >
+            0
+          </CreditAmount>
         </ChromePill>
         <button className="mq-login" type="button" onClick={openLogin}>
           {registerOpen ? t("home:miiqo.signIn") : t("header.login")}

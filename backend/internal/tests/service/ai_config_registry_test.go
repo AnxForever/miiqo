@@ -12,7 +12,9 @@ import (
 	. "video-canvas/internal/service"
 
 	"video-canvas/internal/model"
+	"video-canvas/internal/pkg/errcode"
 	"video-canvas/internal/provider"
+	"video-canvas/internal/provider/modelcfg"
 	"video-canvas/internal/service/aiconfigfake"
 )
 
@@ -325,5 +327,55 @@ func TestGuestPricesFollowRegistry(t *testing.T) {
 	preview, err = GuestPrices(ctx, svc)
 	if err != nil || len(preview) != 0 {
 		t.Fatal(preview, err)
+	}
+}
+
+type composerRegistry struct {
+	provider.Registry
+	items   []provider.ModelInfo
+	failure error
+}
+
+func (r composerRegistry) ListModels(context.Context, string) ([]provider.ModelInfo, error) {
+	return r.items, r.failure
+}
+
+func TestComposerModels(t *testing.T) {
+	ctx := t.Context()
+	reg := composerRegistry{items: []provider.ModelInfo{
+		{Key: "one", Kind: "image"},
+		{Key: "two", Kind: "image", Capabilities: modelcfg.Capabilities{Params: modelcfg.ParamSet{
+			{Name: "copies", ParamField: modelcfg.ParamField{Type: "enum", Open: true, Options: []any{1, 2}, Fanout: true}},
+		}}},
+		{Key: "voice", Kind: "audio", Capabilities: modelcfg.Capabilities{AudioOperation: "vocal_separation"}},
+		{Key: "movie", Kind: "video"},
+		{Key: "hidden", Kind: "agent"},
+	}}
+	list, err := ComposerModels(ctx, reg, "image")
+	if err != nil || len(list) != 2 || list[0].Key != "one" || list[1].Key != "two" {
+		t.Fatal(list, err)
+	}
+	field, ok := list[0].Capabilities.Params.Get("count")
+	if !ok || !field.Fanout || !field.Open || fmt.Sprint(field.Options) != "[1 2 4]" || fmt.Sprint(field.Default) != "1" {
+		t.Fatal(field)
+	}
+	if len(reg.items[0].Capabilities.Params) != 0 || len(list[1].Capabilities.Params) != 1 || modelcfg.FanoutParam(list[1].Capabilities) != "copies" {
+		t.Fatal("不能修改共享快照或覆盖已配置的数量")
+	}
+	for _, tc := range []struct {
+		kind    string
+		size    int
+		failure error
+		want    error
+	}{
+		{"audio", 0, nil, nil}, {"video", 1, nil, nil}, {"agent", 0, nil, errcode.ErrInvalidParams},
+		{"text", 0, nil, errcode.ErrInvalidParams}, {"", 0, nil, errcode.ErrInvalidParams},
+		{"image", 0, errcode.ErrForbidden, errcode.ErrForbidden},
+	} {
+		reg.failure = tc.failure
+		got, err := ComposerModels(ctx, reg, tc.kind)
+		if !errors.Is(err, tc.want) || len(got) != tc.size {
+			t.Fatal(tc.kind, got, err)
+		}
 	}
 }

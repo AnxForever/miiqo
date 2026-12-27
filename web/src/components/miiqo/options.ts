@@ -1,6 +1,5 @@
 import type { ModelInfo, ParamField, ParamOption } from "@/api/model/type";
-import type { GenerateKind } from "@/api/conversation/type";
-import { effectiveValue, matchOption } from "@/utils/tasks/capabilities";
+import { effectiveValue } from "@/utils/tasks/capabilities";
 
 /** 只把后端允许的值做成快捷选项。连续区间和复杂参数仍可从完整面板设置。 */
 export function getParamChoices(field?: ParamField): ParamOption[] {
@@ -39,35 +38,38 @@ export function paramValue(
   return field ? effectiveValue(field, params, key) : undefined;
 }
 
-export type DraftSettings = { ratio: string; duration: number };
-export const defaults: DraftSettings = { ratio: "16:9", duration: 5 };
+/** 只有完整的像素枚举才拆分展示；混有 auto 或自定义选项时保留原生字段。 */
+export function imageSizes(values: ParamOption[]) {
+  const sizes: { value: ParamOption; ratio: string; resolution: string; pixels: string }[] = [];
+  for (const value of values) {
+    const match = String(value).match(/^(\d+)\s*[x×]\s*(\d+)$/i);
+    if (!match) return [];
+    const width = Number(match[1]);
+    const height = Number(match[2]);
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || !width || !height)
+      return [];
+    let divisor = width;
+    let remainder = height;
+    while (remainder) {
+      const next = divisor % remainder;
+      divisor = remainder;
+      remainder = next;
+    }
+    const ratio = width / divisor + ":" + height / divisor;
+    const pixels = width + "×" + height;
+    const resolution = knownSizes[pixels] ?? pixels;
+    sizes.push({ ratio, resolution, pixels, value });
+  }
+  return sizes;
+}
 
-/** 游客只保留当前标签页里主动选过的参数。登录后按模型能力匹配，保留用户先前的模型偏好。 */
-const picked: Partial<Record<GenerateKind, Partial<DraftSettings>>> = {};
-export function rememberChoice(mode: GenerateKind, choice: Partial<DraftSettings>) {
-  picked[mode] = { ...picked[mode], ...choice };
-}
-export function draftSettings(mode: GenerateKind): DraftSettings {
-  return { ...defaults, ...picked[mode] };
-}
-export function takeChoices(mode: GenerateKind, model: ModelInfo) {
-  const choice = picked[mode];
-  delete picked[mode];
-  const out: Record<string, ParamOption> = {};
-  if (!choice) return out;
-  const fields = model.capabilities.params;
-  const ratio = fields?.aspect_ratio;
-  if (choice.ratio && ratio?.open) {
-    const value = matchOption(ratio, choice.ratio);
-    if (value !== undefined) out.aspect_ratio = value;
-  } else if (choice.ratio && ratioField(model) === "size") {
-    const desired = parseRatio(choice.ratio);
-    const value = getParamChoices(fields?.size).find((option) => parseRatio(option) === desired);
-    if (desired && value !== undefined) out.size = value;
-  }
-  if (choice.duration !== undefined && fields?.duration?.open) {
-    const value = getParamChoices(fields.duration).find((item) => Number(item) === choice.duration);
-    if (value !== undefined) out.duration = value;
-  }
-  return out;
-}
+/** 兼容项目已发布的尺寸命名。其它尺寸直接显示像素，避免猜测清晰度。 */
+const knownSizes: Record<string, string> = {
+  "1024×1024": "1K",
+  "1536×1024": "1K",
+  "1024×1536": "1K",
+  "2048×2048": "2K",
+  "4096×4096": "4K",
+  "3840×2160": "4K",
+  "2160×3840": "4K",
+};

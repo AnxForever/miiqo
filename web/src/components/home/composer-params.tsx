@@ -44,12 +44,16 @@ export function ParamsPopover({
   refs,
   onChange,
   side = "bottom",
+  compact = false,
+  disabled = false,
 }: {
   model: ModelInfo;
   params: Record<string, unknown>;
   refs: ComposerRef[];
   onChange: (name: string, value: unknown) => void;
   side?: "top" | "bottom";
+  compact?: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useTranslation("home");
   const caps = model.capabilities;
@@ -66,26 +70,32 @@ export function ParamsPopover({
     <Popover>
       <PopoverTrigger
         render={<motion.button type="button" whileTap={TAP} />}
+        disabled={disabled}
+        title={t("params.trigger")}
         aria-label={t("params.trigger")}
         className="text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-8 min-w-0 max-w-56 shrink items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] outline-none focus-visible:ring-3"
       >
         <SlidersHorizontal className="size-4 shrink-0" />
-        <span className="min-w-0 truncate">
-          {[showOps && op ? OP_LABEL[op] : "", paramSummary(caps, params)]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
+        {!compact && (
+          <span className="min-w-0 truncate">
+            {[showOps && op ? OP_LABEL[op] : "", paramSummary(caps, params)]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        )}
       </PopoverTrigger>
       {/* 高度不超过触发器下方的剩余空间，放不下时参数区在弹层内滚动，不把页面撑出滚动条 */}
       <PopoverContent
+        collisionAvoidance={{ side: "flip", align: "shift" }}
         side={side}
         align="start"
         sideOffset={6}
-        className="max-h-(--available-height) w-80"
+        className="mq-options max-h-(--available-height) w-80 overflow-y-auto"
       >
         {showOps && (
           <OpTabs
             id="composer"
+            disabled={disabled}
             value={op}
             options={ops.map((item) => ({
               value: item,
@@ -97,6 +107,7 @@ export function ParamsPopover({
         )}
         <VideoParamPanel
           section="params"
+          disabled={disabled}
           caps={caps}
           params={params}
           bindings={NO_BINDINGS}

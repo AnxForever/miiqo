@@ -88,3 +88,22 @@ func (h *AIModelHandler) PreviewPrices(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	response.OK(c, prices)
 }
+
+type previewModelsQuery struct {
+	Kind string `form:"kind" binding:"required,oneof=image video audio" label:"种类"`
+}
+
+// PreviewModels 只提供创作输入框的公开选项。备案信息仍由登录后的模型接口单独查询。
+func (h *AIModelHandler) PreviewModels(c *gin.Context) {
+	var q previewModelsQuery
+	if !BindQuery(c, &q) {
+		return
+	}
+	list, err := service.ComposerModels(c.Request.Context(), h.registry, q.Kind)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	response.OK(c, list)
+}

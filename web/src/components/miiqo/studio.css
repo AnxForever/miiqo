@@ -620,65 +620,156 @@ body:has(.mq-sky) {
     transform: rotate(12deg) translateY(-1px);
   }
 }
-.mq [data-slot="composer-tools"] > button:not([type="submit"]) {
+.mq-models,
+.mq-params {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
+}
+.mq-models {
+  flex: 0 1 auto;
+  max-width: 46%;
+}
+.mq-params {
+  flex: 0 1 auto;
+  padding-inline-start: 8px;
+  position: relative;
+}
+.mq-params:not(:empty)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 18px;
+  background: var(--mq-stroke);
+}
+.mq :is(.mq-models, .mq-params) > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  border-radius: 11px;
-  padding: 0 11px;
+  gap: 6px;
+  padding-inline: 10px;
+  min-width: 0;
   height: 36px;
+  border-radius: 11px;
   color: var(--faint);
   font-size: 13.5px;
   font-weight: 540;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   transition:
-    background var(--base),
+    background-color var(--base),
     color var(--quick),
-    box-shadow var(--base),
-    transform var(--quick);
+    transform var(--quick) var(--ease);
 }
-.mq [data-slot="composer-tools"] > button:first-child {
-  color: var(--ink);
+.mq .mq-models > button:first-child {
   background: var(--control);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mq-stroke) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mq-stroke);
+  color: var(--ink);
   font-weight: 600;
+  flex-shrink: 0;
+}
+.mq .mq-models [data-control="model"] {
+  color: var(--ink);
+  font-weight: 600;
+  max-width: 210px;
+}
+.mq .mq-params > button:not([data-control="format"]) {
+  flex: none;
+}
+.mq .mq-params [data-control="format"] {
+  min-width: 64px;
+  max-width: 160px;
 }
 .mq
-  [data-slot="composer-tools"]
-  > button:not([type="submit"]):is(:enabled:hover, [aria-expanded="true"], [data-popup-open]) {
-  background: var(--control-hover);
+  :is(.mq-models, .mq-params)
+  > button:is(:enabled:hover, [aria-expanded="true"], [data-popup-open]) {
+  background-color: var(--control-hover);
   color: var(--ink);
 }
-.mq [data-slot="composer-tools"] > button:not([type="submit"]):enabled:active,
+.mq :is(.mq-models, .mq-params) > button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.mq :is(.mq-models, .mq-params) > button:enabled:active,
 .mq-login:active,
 .mq-theme:active,
 .mq-create:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
-.mq [data-slot="composer-tools"] > button:not([type="submit"]) .truncate {
-  display: block;
-}
-.mq [data-slot="composer-tools"] > button svg {
-  flex: none;
+.mq :is(.mq-models, .mq-params) > button > svg {
   width: 16px;
   height: 16px;
+  flex: none;
 }
-.mq [data-slot="composer-tools"] > button .lucide-chevron-down {
+.mq :is(.mq-models, .mq-params) > button > .lucide-chevron-down {
   width: 13px;
   height: 13px;
   opacity: 0.7;
   transition: transform var(--base) var(--ease);
 }
-.mq-shape {
-  border: 1.5px solid currentColor;
-  border-radius: 3px;
-  display: inline-block;
-  flex-shrink: 0;
-}
-.mq-param[aria-expanded="true"] svg:last-child {
+.mq :is(.mq-models, .mq-params) > button[aria-expanded="true"] > .lucide-chevron-down {
   transform: rotate(180deg);
+}
+.mq .mq-guest-hint {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.mq-options {
+  font-variant-numeric: tabular-nums;
+}
+.mq-options .mq-option {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 550;
+  background: var(--accent);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    transform 120ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 120ms;
+}
+.mq-options .mq-option:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.mq-options .mq-option[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.mq-options .mq-option:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-options .mq-option:active {
+    transform: scale(0.96);
+  }
+  .mq-options[data-open] {
+    animation-duration: 180ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  .mq-options[data-closed] {
+    animation-duration: 126ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mq-options,
+  .mq-options * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .mq :is(.mq-models, .mq-params) button:active {
+    transform: none !important;
+  }
 }
 .mq [data-slot="composer-refs"] {
   color: var(--ink);
@@ -843,24 +934,57 @@ body:has(.mq-sky) {
   z-index: 3;
 }
 
-@container (max-width: 670px) {
-  .mq [data-slot="composer-tools"] > button:not([type="submit"]) {
-    padding: 0 9px;
+@container (max-width: 700px) {
+  .mq :is(.mq-models, .mq-params) > button {
+    padding-inline: 7px;
     font-size: 13px;
-    gap: 5px;
+    gap: 4px;
   }
-  .mq [data-slot="composer-tools"] > button:not([type="submit"]) .truncate {
-    max-width: 100px;
+  .mq-params {
+    gap: 2px;
+  }
+  .mq .mq-params > button > .lucide-chevron-down {
+    display: none;
+  }
+}
+@container (max-width: 610px) {
+  .mq [data-slot="composer-tools"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 4px;
+  }
+  .mq-models {
+    grid-column: 1 / -1;
+    max-width: 100%;
+    gap: 6px;
+  }
+  .mq .mq-models [data-control="model"] {
+    max-width: 100%;
+  }
+  .mq-params {
+    padding: 0;
+    grid-column: 1;
+    flex-wrap: wrap;
+  }
+  .mq-params:not(:empty)::before {
+    display: none;
+  }
+  .mq :is(.mq-models, .mq-params) > button {
+    min-height: 40px;
+  }
+  .mq [data-slot="composer-tools"] button[type="submit"] {
+    grid-column: 2;
+    align-self: end;
+    padding-inline: 12px;
+    min-width: 0;
+    gap: 5px;
+    height: 40px;
   }
 }
 @container (max-width: 540px) {
   .mq [data-slot="composer"] {
     border-radius: 22px;
     gap: 12px;
-  }
-  .mq .mq-upload {
-    width: 50px;
-    height: 58px;
   }
   .mq .mq-tabs [role="tab"] {
     font-size: 13px;
@@ -875,80 +999,45 @@ body:has(.mq-sky) {
   .mq-main {
     gap: 16px;
   }
-  .mq [data-slot="composer-tools"] {
-    gap: 4px;
-  }
-  .mq [data-slot="composer-tools"] > button:not([type="submit"]) {
-    min-width: 40px;
-    height: 40px;
-    padding-inline: 8px;
-  }
-  .mq [data-slot="composer-tools"] button[type="submit"] {
-    padding-inline: 13px;
-    min-width: 80px;
-    gap: 5px;
-  }
-  .mq [data-slot="composer-tools"][data-guest="false"] > button:nth-of-type(2) {
-    flex-shrink: 1;
-  }
-  .mq [data-slot="composer-tools"] > button[data-slot="popover-trigger"] .truncate {
-    display: none;
-  }
 }
-@container (max-width: 449px) {
-  .mq [data-slot="composer-tools"] > button .lucide-chevron-down {
+@container (max-width: 385px) {
+  .mq-tabs [role="tab"] svg {
     display: none;
   }
-  .mq [data-slot="composer-tools"] > button:not([type="submit"]) {
+  .mq :is(.mq-params, .mq-models) > button {
     padding-inline: 6px;
     gap: 4px;
   }
   .mq [data-slot="composer-tools"] button[type="submit"] {
     padding-inline: 10px;
-    gap: 4px;
     font-size: 13px;
+    gap: 4px;
   }
   .mq [data-slot="composer-tools"] button[type="submit"] .mq-cost {
     margin-inline-start: 0;
     padding-inline-start: 6px;
     gap: 2px;
   }
-}
-@container (max-width: 385px) {
-  .mq
-    [data-slot="composer-tools"][data-guest="false"]
-    > button:nth-of-type(2)
-    > :first-child:not(.truncate) {
-    display: none;
-  }
-  .mq-tabs [role="tab"] svg {
+  .mq .mq-params > [data-control="count"] > svg:first-child,
+  .mq .mq-params > [data-control="duration"] > svg:first-child {
     display: none;
   }
 }
-@container (max-width: 352px) {
-  .mq [data-slot="composer-tools"][data-mode="video"] > .mq-param > :first-child,
-  .mq [data-slot="composer-tools"][data-guest="false"] > button:first-child > svg {
+@container (max-width: 325px) {
+  .mq [data-slot="composer-tools"] button[type="submit"] .lucide-sparkles {
+    display: none;
+  }
+  .mq .mq-models > button:first-child > svg:first-child {
     display: none;
   }
 }
-@container (max-width: 328px) {
+@container (max-width: 265px) {
   .mq [data-slot="composer-tools"] {
-    gap: 2px;
-  }
-  .mq [data-slot="composer-tools"] > button:not([type="submit"]) {
-    padding-inline: 4px;
+    grid-template-columns: minmax(0, 1fr);
   }
   .mq [data-slot="composer-tools"] button[type="submit"] {
-    padding-inline: 8px;
-  }
-}
-@container (max-width: 288px) {
-  .mq [data-slot="composer-tools"] {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
-  .mq [data-slot="composer-tools"] button[type="submit"] {
-    flex-basis: 100%;
+    grid-column: 1;
+    width: 100%;
   }
 }
 @media (max-width: 767px) {
@@ -978,8 +1067,36 @@ body:has(.mq-sky) {
   .mq [data-miiqo-prompt] {
     font-size: 16px;
   }
+  .mq-refs:has(.mq-asset) {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 10px 8px;
+    margin: -8px;
+    scrollbar-width: thin;
+  }
+  .mq-refs:has(.mq-asset) + div {
+    grid-column: 1 / -1;
+  }
+  .mq-refs .mq-asset {
+    flex: none;
+  }
   .mq-projects {
     min-height: 210px;
+  }
+}
+@media (max-width: 380px) {
+  [data-shell="home"]:has(.mq) [data-slot="site-header"]:has([data-slot="guest-balance"]) {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  [data-slot="site-header"]:has([data-slot="guest-balance"]) .mq-login {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  [data-slot="guest-balance"] {
+    padding-inline: 4px;
   }
 }
 @media (max-height: 740px) {

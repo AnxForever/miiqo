@@ -398,6 +398,11 @@ func (s *GenerationTaskService) snapshotFor(ctx context.Context, req *model.Crea
 	if snap.Model.Kind != req.Kind {
 		return nil, errcode.ErrTaskInput.WithText("errors.task.kindMismatch", "生成参数不合法：模型的生成种类与请求不一致", nil)
 	}
+	if req.FromConversation {
+		composer := *snap
+		composer.Model.Capabilities = composerCapabilities(req.Kind, snap.Model.Capabilities)
+		return &composer, nil
+	}
 	return snap, nil
 }
 

@@ -6,7 +6,7 @@ import * as assets from "@/api/asset";
 import type { AssetDto } from "@/api/asset/type";
 import type { ModelInfo } from "@/api/model/type";
 import { References, useReferences } from "@/components/miiqo/references";
-import { replaceImage, stageImage, useComposerRefs } from "@/hooks/use-composer-refs";
+import { replaceImage, stageReference, useComposerRefs } from "@/hooks/use-composer-refs";
 import type { useGeneration } from "@/hooks/use-generation";
 import { useComposerStore } from "@/store/composer";
 import { installDom, type DomEnv } from "@/tests/helpers/dom";
@@ -44,15 +44,15 @@ afterAll(() => {
 });
 
 function Composer({ guest }: { guest: boolean }) {
-  const selected = guest ? undefined : model;
+  const selected = model;
   const refs = useComposerStore((state) => state.refs);
   const sending = useComposerStore((state) => state.sending);
-  const refTools = useComposerRefs(selected);
+  const refTools = useComposerRefs(selected, guest);
   const generation = { refs, sending, model: selected, refTools } as ReturnType<
     typeof useGeneration
   >;
   const tools = useReferences(generation, guest);
-  return <References generation={generation} tools={tools} guest={guest} ratio={1} />;
+  return <References generation={generation} tools={tools} ratio={1} />;
 }
 
 async function mount(guest = false) {
@@ -72,7 +72,7 @@ async function remove() {
 }
 
 test("游客撤销移除后保留原文件，登录重复挂载也只上传一次", async () => {
-  stageImage(file);
+  stageReference(file);
   await mount(true);
   const undo = await remove();
   await undo();
@@ -88,7 +88,7 @@ test("游客撤销移除后保留原文件，登录重复挂载也只上传一�
 });
 
 test("登录后点击游客阶段的撤销，不能把已删除的本地图片带回草稿", async () => {
-  stageImage(file);
+  stageReference(file);
   await mount(true);
   const undo = await remove();
   await mount();
@@ -98,7 +98,7 @@ test("登录后点击游客阶段的撤销，不能把已删除的本地图片�
 });
 
 test("发送失败后，即使草稿未清空也不能再撤销之前的移除", async () => {
-  stageImage(file);
+  stageReference(file);
   await mount();
   const undo = await remove();
   await dom.act(async () => {
@@ -111,7 +111,7 @@ test("发送失败后，即使草稿未清空也不能再撤销之前的移除",
 
 test("模型就绪后才进入草稿的本地图也只续传一次", async () => {
   await mount();
-  await dom.act(async () => stageImage(file));
+  await dom.act(async () => stageReference(file));
   expect(upload).toHaveBeenCalledTimes(1);
   expect(store().refs[0].status).toBe("done");
 });
@@ -121,11 +121,11 @@ test("过期的裁剪结果不能覆盖刚刚换好的本地图", () => {
   let sequence = 0;
   URL.createObjectURL = () => `blob:miiqo-${++sequence}`;
   try {
-    stageImage(file);
+    stageReference(file);
     const original = store().refs[0];
-    stageImage(new File(["new"], "second.png", { type: file.type }), original);
+    stageReference(new File(["new"], "second.png", { type: file.type }), original);
     const current = store().refs[0];
-    stageImage(file, original);
+    stageReference(file, original);
     expect(store().refs[0]).toBe(current);
     expect(revoke).toHaveBeenCalledTimes(1);
     expect(revoke).toHaveBeenCalledWith(original.url);
@@ -135,7 +135,7 @@ test("过期的裁剪结果不能覆盖刚刚换好的本地图", () => {
 });
 
 test("编辑器独占粘贴和拖放，每次只暂存一张图，关闭时丢弃", async () => {
-  stageImage(file);
+  stageReference(file);
   await mount();
   const original = store().refs[0];
   await dom.click(view!.container.querySelector(".mq-tile"));
@@ -180,7 +180,7 @@ test("编辑器独占粘贴和拖放，每次只暂存一张图，关闭时丢�
 });
 
 test("换图上传失败保留原图和素材 ID", async () => {
-  stageImage(file);
+  stageReference(file);
   await mount();
   const original = store().refs[0];
   upload.mockRejectedValueOnce(new Error("upload failed"));
@@ -192,7 +192,7 @@ test("换图上传失败保留原图和素材 ID", async () => {
 test("清空草稿释放预览并中止上传，迟到的响应不能写入新草稿", async () => {
   const pending = Promise.withResolvers<AssetDto>();
   upload.mockReturnValueOnce(pending.promise);
-  stageImage(file);
+  stageReference(file);
   const url = store().refs[0].url;
   await mount();
   await dom.act(async () => store().clearDraft());
@@ -202,4 +202,23 @@ test("清空草稿释放预览并中止上传，迟到的响应不能写入新�
   expect(revoke).toHaveBeenCalledTimes(1);
   expect(revoke).toHaveBeenCalledWith(url);
   expect(store().refs).toBe(next);
+});
+
+test("游客按当前模型添加多份参考素材，登录前全部在本地，登录后各续传一次", async () => {
+  await mount(true);
+  const input = view!.container.querySelector<HTMLInputElement>('input[type="file"]')!;
+  expect(input.multiple).toBe(true);
+  const media = [file, new File(["video"], "sunrise.mp4", { type: "video/mp4" })];
+  Object.defineProperty(input, "files", { value: media });
+  await dom.act(() => {
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(store().refs.map((ref) => [ref.kind, ref.status])).toEqual([
+    ["image", "local"],
+    ["video", "local"],
+  ]);
+  expect(upload).not.toHaveBeenCalled();
+  await mount();
+  expect(upload).toHaveBeenCalledTimes(2);
+  expect(store().refs.every((ref) => ref.status === "done")).toBe(true);
 });

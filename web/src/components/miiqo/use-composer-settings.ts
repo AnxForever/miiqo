@@ -1,17 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 
-import type { ParamOption } from "@/api/model/type";
-import type { useGeneration } from "@/hooks/use-generation";
 import type { useReferences } from "./references";
-import {
-  defaults,
-  paramValue,
-  parseRatio,
-  ratioField,
-  rememberChoice,
-  takeChoices,
-  draftSettings,
-} from "./options";
+
 /** 拖入页面或直接粘贴也走文件选择器的校验。弹窗打开时，交给当前弹窗处理。 */
 export function useFileInput(active: boolean, add: ReturnType<typeof useReferences>["add"]) {
   const [drag, setDrag] = useState(false);
@@ -55,33 +45,4 @@ export function useFileInput(active: boolean, add: ReturnType<typeof useReferenc
     };
   }, [active]);
   return active && drag;
-}
-
-export function useComposerSettings(g: ReturnType<typeof useGeneration>, guest: boolean) {
-  const { mode, model, params, setParam } = g;
-  const [picked, setPicked] = useState(() => draftSettings(mode));
-  const [lastMode, setLastMode] = useState(mode);
-  if (lastMode !== mode) {
-    setLastMode(mode);
-    setPicked(draftSettings(mode));
-  }
-  useEffect(() => {
-    if (!model) return;
-    for (const [name, value] of Object.entries(takeChoices(mode, model)))
-      setParam(model.key, name, value);
-  }, [mode, model, setParam]);
-  const duration = Number(paramValue(model, params, "duration"));
-  const ratio = paramValue(model, params, ratioField(model));
-  const settings = guest
-    ? picked
-    : {
-        ratio: parseRatio(ratio) ? String(ratio) : defaults.ratio,
-        duration: Number.isFinite(duration) && duration > 0 ? duration : defaults.duration,
-      };
-  function change(name: "aspect_ratio" | "duration", value: ParamOption) {
-    const choice = name === "duration" ? { duration: Number(value) } : { ratio: String(value) };
-    rememberChoice(mode, choice);
-    setPicked(draftSettings(mode));
-  }
-  return { settings, change };
 }

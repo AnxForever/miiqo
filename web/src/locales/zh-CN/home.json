@@ -42,6 +42,8 @@
     "new": "新建营销片"
   },
   "modelMenu": {
+    "family": "模型系列",
+    "version": "型号",
     "empty": "暂无可用模型",
     "loadFailed": "模型加载失败",
     "loading": "加载模型…",
@@ -605,6 +607,10 @@
     "canvasHint": "从当前短剧创建独立画布"
   },
   "miiqo": {
+    "formatSettings": "画面规格",
+    "imageCount_one": "{{count}} 张",
+    "imageCount_other": "{{count}} 张",
+    "guestShortfall": "胡萝卜不足，预计消耗 {{need}} 根，可用 0 根",
     "cost": "预计消耗 {{count}} 根胡萝卜",
     "scene": "场景主题",
     "auto": "跟随时间",

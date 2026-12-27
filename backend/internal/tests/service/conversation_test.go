@@ -603,3 +603,56 @@ func TestConversationService_SubmitRejectsLongIdempotencyKey(t *testing.T) {
 		t.Errorf("不应创建任务")
 	}
 }
+
+func TestComposerImageCount(t *testing.T) {
+	for _, tc := range []struct {
+		n          int
+		inputCount int
+		wantErr    bool
+	}{
+		{1, 0, false}, {2, 2, false}, {4, 4, false}, {3, 3, true}, {1, 4, true},
+	} {
+		t.Run(fmt.Sprintf("%d-%d", tc.n, tc.inputCount), func(t *testing.T) {
+			env := newTaskSvcEnv(&fakeLimits{initial: 100, defMax: 6})
+			env.repo.addCredit(1, 100, 0)
+			env.registry.snap.Model.Kind = model.KindImage
+			env.registry.snap.Model.Capabilities.Ops = []string{"t2i"}
+			repo := newConvRepo()
+			svc := service.NewConversationService(repo, env.svc)
+			req := submitReq(tc.n)
+			req.Input = map[string]any{"prompt": req.Prompt}
+			if tc.inputCount > 0 {
+				req.Input["count"] = float64(tc.inputCount)
+			}
+			target := service.ConversationTarget{New: true}
+			resp, err := svc.Submit(t.Context(), 1, target, "batch", req)
+			if tc.wantErr {
+				if err == nil || len(env.repo.tasks) > 0 || env.repo.credits[1].Frozen != 0 {
+					t.Fatal("无效数量创建了任务或冻结积分", err)
+				}
+				return
+			}
+			if err != nil || len(resp.Record.Tasks) != tc.n || resp.Record.QuoteCredits != tc.n*10 {
+				t.Fatal(resp, err)
+			}
+			_, err = svc.Submit(t.Context(), 1, target, "batch", req)
+			if err != nil || len(env.repo.tasks) != tc.n || env.repo.credits[1].Frozen != tc.n*10 {
+				t.Fatal("重复提交多扣费", err)
+			}
+			for _, task := range env.repo.tasks {
+				if strings.Contains(string(task.InputJSON), "\"count\"") {
+					t.Fatal("插件收到拆分字段")
+				}
+			}
+			if len(env.registry.snap.Model.Capabilities.Params) != 0 {
+				t.Fatal("不能修改模型快照")
+			}
+			if tc.n > 1 {
+				_, err = env.svc.Create(t.Context(), 1, "canvas", &model.CreateGenerationTaskReq{
+					Kind: model.KindImage, ModelID: "m1", CanvasID: 7, NodeIDs: []string{"n", "m"}, Input: req.Input,
+				})
+				wantConvErr(t, err, errcode.ErrInvalidParams)
+			}
+		})
+	}
+}

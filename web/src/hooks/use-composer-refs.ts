@@ -5,7 +5,7 @@ import { uploadAsset } from "@/api/asset";
 import type { ModelInfo, RefKind } from "@/api/model/type";
 import { useComposerStore } from "@/store/composer";
 import type { ComposerRef } from "@/utils/conversation/submission";
-import { useModelsStore } from "@/store/models";
+import { useComposerModelsStore } from "@/store/models";
 import {
   acceptableRefKinds,
   currentOp,
@@ -31,7 +31,7 @@ useComposerStore.subscribe((state, previous) => {
 /** 输入卡片此刻选中的模型：记住的那个，已下线或没记过取清单第一个（与输入卡片的取法一致） */
 export function currentComposerModel(): ModelInfo | undefined {
   const { mode, modelByMode } = useComposerStore.getState();
-  const models = useModelsStore.getState().byKind[mode]?.models ?? [];
+  const models = useComposerModelsStore.getState().byKind[mode]?.models ?? [];
   return models.find((item) => item.key === modelByMode[mode]) ?? models[0];
 }
 
@@ -52,16 +52,18 @@ function switchOpToAccept(model: ModelInfo, kind: RefKind) {
 const usedOf = (kind: RefKind) =>
   useComposerStore.getState().refs.filter((ref) => ref.kind === kind).length;
 
-/** 游客选图时仅在本标签页准备预览，登录后再用当前模型校验。 */
-export function stageImage(file: File, previous?: ComposerRef) {
+/** 游客素材保留在当前标签页，支持撤销和替换，登录后再上传。 */
+export function stageReference(file: File, previous?: ComposerRef) {
+  const kind = refKindOfFile(file);
+  if (!kind) return;
   const store = useComposerStore.getState();
   if (store.sending || (previous && !store.refs.includes(previous))) return;
   const id = previous?.id ?? crypto.randomUUID();
-  const url = URL.createObjectURL(file);
+  const url = kind === "audio" ? undefined : URL.createObjectURL(file);
   pendingFiles.set(id, file);
-  const image: ComposerRef = { id, kind: "image", status: "local", name: file.name, url };
-  if (previous) store.updateRef(id, image);
-  else store.addRef(image);
+  const item: ComposerRef = { id, kind, status: "local", name: file.name, url };
+  if (previous) store.updateRef(id, item);
+  else store.addRef(item);
 }
 
 /** 替换素材也要按当前模型校验，数量检查扣除被替换的那一份。 */
@@ -131,8 +133,9 @@ async function upload(id: string, file: File, editorSignal?: AbortSignal) {
  * 种类认不认、模型收不收、这种素材满没满、单个文件大不大；通过的立即显示缩略图并上传。
  * @param model 当前模型；没有可用模型时什么都不加
  * @param files 文件
+ * @param localOnly 游客只做本地校验和预览
  */
-export function addReferenceFiles(model: ModelInfo | undefined, files: File[]) {
+export function addReferenceFiles(model: ModelInfo | undefined, files: File[], localOnly = false) {
   if (!model || useComposerStore.getState().sending) return;
   for (const file of files) {
     const kind = refKindOfFile(file);
@@ -141,6 +144,11 @@ export function addReferenceFiles(model: ModelInfo | undefined, files: File[]) {
       continue;
     }
     if (!checkReference(model, kind, file)) continue;
+    if (localOnly) {
+      stageReference(file);
+      switchOpToAccept(model, kind);
+      continue;
+    }
     const id = crypto.randomUUID();
     const url = kind === "audio" ? undefined : URL.createObjectURL(file);
     pendingFiles.set(id, file);
@@ -186,29 +194,33 @@ export function addReferenceAsset(
 /**
  * 输入卡片的参考素材：选文件 / 粘贴 / 拖入后立即显示缩略图并上传，上传完成换成素材。
  * @param model 当前模型
+ * @param guest 游客可选择参考素材，上传等到登录后
  * @returns addFiles 添加文件；retry 重试上传失败的；remove 移除
  */
-export function useComposerRefs(model: ModelInfo | undefined) {
-  const addFiles = useCallback((files: File[]) => addReferenceFiles(model, files), [model]);
+export function useComposerRefs(model: ModelInfo | undefined, guest = false) {
+  const addFiles = useCallback(
+    (files: File[]) => addReferenceFiles(model, files, guest),
+    [model, guest],
+  );
 
   const hasLocal = useComposerStore(
     (state) => !state.sending && state.refs.some((ref) => ref.status === "local"),
   );
 
   useEffect(() => {
-    if (!model || !hasLocal) return;
+    if (guest || !model || !hasLocal) return;
     /** 登录和解码的先后顺序不固定。每次执行都取实时状态，重复挂载时跳过已开始的上传。 */
     for (const ref of useComposerStore.getState().refs) {
       if (ref.status === "local") resumeReference(model, ref);
     }
-  }, [model, hasLocal]);
+  }, [model, hasLocal, guest]);
 
   const retry = useCallback(
     (id: string) => {
       const ref = useComposerStore.getState().refs.find((item) => item.id === id);
-      if (model && ref?.status === "error") resumeReference(model, ref);
+      if (!guest && model && ref?.status === "error") resumeReference(model, ref);
     },
-    [model],
+    [model, guest],
   );
 
   const remove = useCallback((id: string) => {

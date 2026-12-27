@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 
 import type { Capabilities, ModelInfo } from "@/api/model/type";
-import { useModelsStore, type ModelsEntry } from "@/store/models";
+import { useComposerModelsStore, useModelsStore, type ModelsEntry } from "@/store/models";
 import type { ModelOption } from "@/types";
 import { lowestUnit, priceLabel } from "@/utils/pricing/quote";
 
@@ -28,8 +28,22 @@ export function useRemoteModels(
   enabled = true,
   operation?: Capabilities["audio_operation"],
 ) {
-  const entry = useModelsStore((state) => state.byKind[kind]) ?? EMPTY_ENTRY;
-  const load = useModelsStore((state) => state.load);
+  return useModelList(useModelsStore, kind, enabled, operation);
+}
+
+/** 首页与对话使用相同的模型和拆单参数，两种登录状态都不拉取用户备案。 */
+export function useComposerModels(kind: string) {
+  return useModelList(useComposerModelsStore, kind, true);
+}
+
+function useModelList(
+  useStore: typeof useModelsStore,
+  kind: string,
+  enabled: boolean,
+  operation?: Capabilities["audio_operation"],
+) {
+  const entry = useStore((state) => state.byKind[kind]) ?? EMPTY_ENTRY;
+  const load = useStore((state) => state.load);
 
   useEffect(() => {
     if (enabled) void load(kind);

@@ -42,6 +42,8 @@
     "new": "New promo video"
   },
   "modelMenu": {
+    "family": "Model family",
+    "version": "Model",
     "empty": "No models available",
     "loadFailed": "Couldn't load models",
     "loading": "Loading models…",
@@ -605,6 +607,10 @@
     "canvasHint": "Create a separate canvas from this drama"
   },
   "miiqo": {
+    "formatSettings": "Image format",
+    "imageCount_one": "{{count}} image",
+    "imageCount_other": "{{count}} images",
+    "guestShortfall": "Insufficient carrots. Estimated cost {{need}}, available 0.",
     "cost": "Estimated {{count}} carrots",
     "scene": "Scene",
     "auto": "Follow local time",
