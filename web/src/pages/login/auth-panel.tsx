@@ -8,9 +8,9 @@ import {
 } from "react";
 import { MotionConfig } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { Play, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
+import { Play, LoaderCircle, LockKeyhole, Mail, UserRound } from "lucide-react";
 
-import type { AuthConfig } from "@/api/auth";
+import type { AuthConfig, LoginResponse } from "@/api/auth";
 import { Notice } from "@/components/admin-ui/notice";
 import { Segmented } from "@/components/home/segmented";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { useComposerStore } from "@/store/composer";
 import { DURATION, EASE_OUT_CSS, ms } from "@/lib/motion";
 
 import { AuthField, AUTH_INPUT, AUTH_SUBMIT } from "./auth-field";
+import { EmailLoginForm } from "./email-login-form";
 import { ForgotForm } from "./forgot-form";
 import { PasswordField } from "./password-field";
 import { RegisterForm } from "./register-form";
@@ -91,16 +92,27 @@ export function AuthPanel({
   onModeChange: (mode: AuthMode) => void;
   onUsernameChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>;
+  onSubmit: (request?: () => Promise<LoginResponse>) => void | Promise<void>;
   onRegistered: (firstUser: boolean) => void;
 }) {
   const { t } = useTranslation("auth");
   const hasDraft = useComposerStore((state) => !!state.text.trim() || state.refs.length > 0);
   const showDraft = resumeDraft && hasDraft;
   const [registering, setRegistering] = useState(false);
+  const [useCode, setUseCode] = useState(false);
+  const emailLogin = useCode && config?.email_login_enabled;
+  const [deadlines] = useState(() => new Map<string, number>());
   const loginPending = useRef(false);
   const passwordInput = useRef<HTMLInputElement>(null);
   const focusPassword = useRef(false);
+
+  const switchLogin = () => {
+    onModeChange("login");
+    onPasswordChange("");
+    if (!emailLogin && !username.includes("@")) onUsernameChange("");
+    setUseCode(!useCode);
+    focusPassword.current = !!emailLogin && !!username;
+  };
 
   const signInWithEmail = (email: string) => {
     onUsernameChange(email);
@@ -114,14 +126,14 @@ export function AuthPanel({
       focusPassword.current = false;
       passwordInput.current?.focus();
     }
-  }, [mode]);
+  }, [mode, emailLogin]);
 
   const submitLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (loading || loginPending.current) return;
     loginPending.current = true;
     try {
-      await onSubmit(event);
+      await onSubmit();
     } finally {
       loginPending.current = false;
     }
@@ -140,7 +152,10 @@ export function AuthPanel({
             variant="chrome"
             label={t("login.modeLabel")}
             value={mode}
-            onChange={onModeChange}
+            onChange={(next) => {
+              if (next !== mode) setUseCode(false);
+              onModeChange(next);
+            }}
             className="mt-4 flex w-full *:flex-1"
             options={[
               { value: "login", label: t("login.modeLogin") },
@@ -156,86 +171,110 @@ export function AuthPanel({
                 {t("login.registerClosed")}
               </Notice>
             )}
-            <form
-              className="mt-4 space-y-3"
-              onSubmit={submitLogin}
-              aria-busy={loading}
-              aria-describedby={loginError ? "login-error" : undefined}
-            >
-              <AuthField id="username" label={t("stage.account")} icon={UserRound}>
-                <Input
-                  id="username"
-                  name="username"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  required
-                  minLength={3}
-                  maxLength={128}
-                  placeholder={t("login.username")}
-                  value={username}
-                  onChange={(event) => onUsernameChange(event.target.value)}
-                  onBlur={(event) => onUsernameChange(event.target.value.trim())}
-                  disabled={loading}
-                  className={AUTH_INPUT}
-                />
-              </AuthField>
-              <AuthField
-                id="password"
-                label={t("login.password")}
-                icon={LockKeyhole}
-                labelAction={
-                  <button
-                    type="button"
-                    onClick={() => onModeChange("forgot")}
-                    disabled={loading}
-                    className="mq-auth-link mq-auth-forgot"
-                  >
-                    {t("login.forgot")}
-                  </button>
-                }
+            {emailLogin ? (
+              <EmailLoginForm
+                email={username}
+                onEmailChange={onUsernameChange}
+                onSubmit={onSubmit}
+                onClearError={() => onModeChange("login")}
+                loading={loading}
+                error={loginError}
+                deadlines={deadlines}
+                resumeDraft={showDraft}
+              />
+            ) : (
+              <form
+                className="mt-4 space-y-3"
+                onSubmit={submitLogin}
+                aria-busy={loading}
+                aria-describedby={loginError ? "login-error" : undefined}
               >
-                <PasswordField
-                  ref={passwordInput}
+                <AuthField id="username" label={t("stage.account")} icon={UserRound}>
+                  <Input
+                    id="username"
+                    name="username"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    required
+                    minLength={3}
+                    maxLength={128}
+                    placeholder={t("login.username")}
+                    value={username}
+                    onChange={(event) => onUsernameChange(event.target.value)}
+                    onBlur={(event) => onUsernameChange(event.target.value.trim())}
+                    disabled={loading}
+                    className={AUTH_INPUT}
+                  />
+                </AuthField>
+                <AuthField
                   id="password"
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                  minLength={6}
-                  maxLength={128}
-                  placeholder={t("stage.enterPassword")}
-                  value={password}
-                  onChange={(event) => onPasswordChange(event.target.value)}
-                  disabled={loading}
-                  className={AUTH_INPUT}
-                />
-              </AuthField>
-
-              {loginError && (
-                <p
-                  id="login-error"
-                  role="alert"
-                  className="text-destructive text-center text-sm wrap-anywhere"
+                  label={t("login.password")}
+                  icon={LockKeyhole}
+                  labelAction={
+                    <button
+                      type="button"
+                      onClick={() => onModeChange("forgot")}
+                      disabled={loading}
+                      className="mq-auth-link mq-auth-forgot"
+                    >
+                      {t("login.forgot")}
+                    </button>
+                  }
                 >
-                  {loginError}
-                </p>
-              )}
+                  <PasswordField
+                    ref={passwordInput}
+                    id="password"
+                    name="password"
+                    autoComplete="current-password"
+                    required
+                    minLength={6}
+                    maxLength={128}
+                    placeholder={t("stage.enterPassword")}
+                    value={password}
+                    onChange={(event) => onPasswordChange(event.target.value)}
+                    disabled={loading}
+                    className={AUTH_INPUT}
+                  />
+                </AuthField>
 
-              <Button type="submit" size="lg" disabled={loading} className={AUTH_SUBMIT}>
-                {loading ? (
-                  <>
-                    <LoaderCircle className="size-4 motion-safe:animate-spin" />{" "}
-                    {t("login.submitting")}
-                  </>
-                ) : (
-                  <>
-                    {t(showDraft ? "stage.resume" : "login.submit")}{" "}
-                    <Play aria-hidden className="size-4 fill-current" />
-                  </>
+                {loginError && (
+                  <p
+                    id="login-error"
+                    role="alert"
+                    className="text-destructive text-center text-sm wrap-anywhere"
+                  >
+                    {loginError}
+                  </p>
                 )}
+
+                <Button type="submit" size="lg" disabled={loading} className={AUTH_SUBMIT}>
+                  {loading ? (
+                    <>
+                      <LoaderCircle className="size-4 motion-safe:animate-spin" />{" "}
+                      {t("login.submitting")}
+                    </>
+                  ) : (
+                    <>
+                      {t(showDraft ? "stage.resume" : "login.submit")}{" "}
+                      <Play aria-hidden className="size-4 fill-current" />
+                    </>
+                  )}
+                </Button>
+              </form>
+            )}
+            {config?.email_login_enabled && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={switchLogin}
+                className="mq-auth-method mt-3 h-11 w-full rounded-full"
+              >
+                {emailLogin ? <LockKeyhole aria-hidden /> : <Mail aria-hidden />}
+                {t(emailLogin ? "login.usePassword" : "login.useEmail")}
               </Button>
-            </form>
+            )}
           </>
         ) : mode === "forgot" ? (
           <ForgotForm

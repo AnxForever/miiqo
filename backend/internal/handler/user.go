@@ -89,6 +89,33 @@ func (h *UserHandler) ResetPasswordByEmail(c *gin.Context) {
 	response.OK(c, nil)
 }
 
+// SendLoginCode 仅接受邮箱，是否存在该账号不影响响应。
+func (h *UserHandler) SendLoginCode(c *gin.Context) {
+	var req model.SendRegisterCodeReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	if err := h.svc.SendLoginCode(c.Request.Context(), req.Email, clientMeta(c)); err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, nil)
+}
+
+// LoginByEmailCode 用一次性登录码换取普通网页会话。
+func (h *UserHandler) LoginByEmailCode(c *gin.Context) {
+	var req model.EmailLoginReq
+	if !BindJSON(c, &req) {
+		return
+	}
+	view, err := h.svc.LoginByEmailCode(c.Request.Context(), req.Email, req.Code, clientMeta(c))
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, view)
+}
+
 // Login 用户登录，返回 JWT token、过期时间与角色（POST /auth/login）。
 func (h *UserHandler) Login(c *gin.Context) {
 	var req model.LoginUserReq

@@ -283,6 +283,20 @@ func (s *SMTPService) SendVerifyCode(ctx context.Context, to, code string) error
 	})
 }
 
+// SendLoginCode 发送仅适用于登录的验证码邮件。
+func (s *SMTPService) SendLoginCode(ctx context.Context, to, code string) error {
+	cfg, err := s.mailConfig(ctx, true)
+	if err != nil {
+		return err
+	}
+	locale := i18n.FromContext(ctx)
+	return s.send(ctx, cfg, model.MailMessage{
+		To:      to,
+		Subject: i18n.T(locale, "mail.login.subject", "米可登录验证码", nil),
+		Body:    i18n.T(locale, "mail.login.body", "您的米可登录验证码是 {{code}}，10 分钟内有效。请勿向他人透露。如非本人操作，请忽略本邮件。", map[string]any{"code": code}),
+	})
+}
+
 // SendPasswordResetCode 实现 RegisterMail：发送找回密码验证码邮件。
 func (s *SMTPService) SendPasswordResetCode(ctx context.Context, to, code string) error {
 	cfg, err := s.mailConfig(ctx, true)

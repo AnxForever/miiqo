@@ -67,8 +67,15 @@ type ResetPasswordByEmailReq struct {
 	Password string `json:"password" binding:"required,min=8,max=128" label:"密码"` // 新密码；统一规则在 service 校验
 }
 
+// EmailLoginReq 是邮箱验证码登录的凭据。保留开头的零。
+type EmailLoginReq struct {
+	Email string `json:"email" binding:"required,email,max=128" label:"邮箱"`
+	Code  string `json:"code" binding:"required,len=6,numeric" label:"验证码"`
+}
+
 // AuthConfigView 是 GET /auth/config 的响应。
 type AuthConfigView struct {
+	EmailLoginEnabled   bool   `json:"email_login_enabled"`             // 已验证邮箱的账号可通过登录码进入
 	RegisterEnabled     bool   `json:"register_enabled"`                // 当前是否开放注册
 	EmailVerifyRequired bool   `json:"email_verify_required"`           // 注册是否需要邮箱验证码
 	RegisterEmailDomain string `json:"register_email_domain,omitempty"` // 注册邮箱限定域名，省略表示不限

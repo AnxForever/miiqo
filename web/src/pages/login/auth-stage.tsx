@@ -90,7 +90,6 @@ function Director({ panel, mode }: { panel: RefObject<HTMLDivElement | null>; mo
   return (
     <div data-slot="auth-director" data-pose={active} className="mq-director" aria-hidden="true">
       <img
-        key={active}
         src={poses[active]}
         width={640}
         height={704}

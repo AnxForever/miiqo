@@ -94,6 +94,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 	userSvc := service.NewUserService(service.UserDeps{
 		MiiqoHost: cfg.Server.MiiqoHost,
 		Repo:      userRepo, Cache: userCache, Codes: cache.NewRegisterCodeStore(rdb),
+		LoginCodes: cache.NewLoginCodeStore(rdb),
 		ResetCodes: cache.NewPasswordResetCodeStore(rdb), // 与注册码分开命名空间，避免互相覆盖
 		Policy:     settingsSvc, Mail: smtpSvc,
 		JWTSecret: cfg.JWT.Secret, JWTIssuer: cfg.JWT.Issuer, JWTExpireHours: cfg.JWT.ExpireHours,

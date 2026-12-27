@@ -69,6 +69,22 @@
   border-color: color-mix(in oklab, var(--group-orange) 42%, transparent);
 }
 
+.mq-auth .mq-auth-method {
+  background: color-mix(in oklab, var(--background) 56%, transparent);
+  color: var(--foreground);
+  border-color: var(--chrome-border);
+  box-shadow: none;
+}
+
+.mq-auth .mq-auth-method svg {
+  color: var(--auth-accent);
+}
+
+.mq-auth .mq-auth-method:enabled:hover {
+  background: var(--background);
+  border-color: var(--auth-accent);
+}
+
 .mq-auth .mq-auth-submit {
   box-shadow: 0 3px 9px color-mix(in oklab, var(--primary) 13%, transparent);
 }

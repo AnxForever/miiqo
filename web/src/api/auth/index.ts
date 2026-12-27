@@ -22,6 +22,8 @@ export interface LoginResponse {
 export interface AuthConfig {
   /** 是否开放注册；为 false 时登录页不显示注册入口 */
   register_enabled: boolean;
+  /** 仅已启用登录验证码的服务返回 true。 */
+  email_login_enabled?: boolean;
   /** 注册是否需要邮箱验证码；false 表示全新环境的首个账号，免验证 */
   email_verify_required: boolean;
   /** 当前站点注册允许的邮箱域名，省略时不限。 */
@@ -47,6 +49,22 @@ export type RegisterResponse = LoginResponse;
  * @returns 登录令牌及过期时间
  */
 export const login = (data: LoginRequest) => service.post<LoginResponse>("/auth/login", data);
+
+/**
+ * 请求一次性登录码。已验证的注册邮箱会收到邮件。
+ * @param email 登录邮箱
+ */
+export const sendLoginCode = (email: string) =>
+  service.post<null>("/auth/login/code", { email }, { silent: true });
+
+/**
+ * 通过登录码创建网页会话。
+ * @param email 登录邮箱
+ * @param code 六位登录码
+ * @returns 登录令牌、过期时间与角色
+ */
+export const loginWithEmail = (email: string, code: string) =>
+  service.post<LoginResponse>("/auth/login/email", { email, code }, { silent: true });
 
 /**
  * 注册页配置：决定是否显示注册入口、是否需要验证码

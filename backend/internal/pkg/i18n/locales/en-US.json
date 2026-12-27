@@ -326,6 +326,8 @@
   "errors.payment.product_sort": "The sort list must contain every product exactly once",
   "mail.test.subject": "Video Canvas email service test",
   "mail.test.body": "This is a test email. If you received it, your email service is configured correctly.",
+  "mail.login.subject": "Miiqo sign-in code",
+  "mail.login.body": "Your Miiqo sign-in code is {{code}}. It expires in 10 minutes. Do not share this code. If you did not request it, you can ignore this message.",
   "mail.register.subject": "Video Canvas registration verification code",
   "mail.reset.subject": "Video Canvas password reset code",
   "mail.register.body": "Your registration verification code is {{code}}. It is valid for 10 minutes. If you did not request this email, ignore it.",

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -205,12 +206,16 @@ func (r *uaSMTPRepo) SetPassword(_ context.Context, enc, nonce []byte, _ uint64)
 func (r *uaSMTPRepo) RecordCheck(context.Context, bool, string, time.Time) error { return nil }
 
 type uaMailer struct {
-	err  error
-	sent []model.MailMessage
+	loginMail chan model.MailMessage
+	err       error
+	sent      []model.MailMessage
 }
 
 func (m *uaMailer) Send(_ context.Context, _ model.MailConfig, msg model.MailMessage) error {
 	m.sent = append(m.sent, msg)
+	if m.loginMail != nil {
+		m.loginMail <- msg
+	}
 	return m.err
 }
 
@@ -268,8 +273,9 @@ func newUAEnv(t *testing.T) *uaEnv {
 	})
 	// SMTPService 的主机校验在 service 里把任何 checker 错误转成 53006；这里的错误文本不是 ErrBlockedAddress，会走“无法解析”分支，足够验证接口层行为
 	userSvc := service.NewUserService(service.UserDeps{
-		MiiqoHost: "app.example.com",
-		Repo:      users, Cache: cache.NewUserCache(nil), Codes: cache.NewMemoryRegisterCodeStore(time.Now), Policy: settings, Mail: smtpSvc,
+		MiiqoHost:  "app.example.com",
+		LoginCodes: cache.NewLoginCodeStore(nil),
+		Repo:       users, Cache: cache.NewUserCache(nil), Codes: cache.NewMemoryRegisterCodeStore(time.Now), Policy: settings, Mail: smtpSvc,
 		JWTSecret: uaJWTSecret, JWTIssuer: "test", JWTExpireHours: 1,
 	})
 	stateLookup := func(ctx context.Context, id uint64) (*middleware.UserState, error) {
@@ -363,6 +369,36 @@ func TestAuth_Config(t *testing.T) {
 	if !d.RegisterEnabled || !d.EmailVerifyRequired {
 		t.Fatalf("%+v", d)
 	}
+}
+
+func TestAuth_EmailLogin(t *testing.T) {
+	env := newUAEnv(t)
+	post := func(path string, body map[string]any) uaResp {
+		return env.do(http.MethodPost, "/api/v1/auth/login/"+path, body, 0)
+	}
+	send := map[string]any{"email": "sky@example.com"}
+	post("code", send).want(t, 409, errcode.ErrSMTPNotConfigured.Code)
+	post("code", map[string]any{"email": "bad"}).want(t, 400, errcode.ErrInvalidParams.Code)
+	env.smtp.row = &model.SMTPSetting{Host: "smtp.example.com", Port: 587, Enabled: true, Encryption: "starttls", FromAddress: "sender@example.com"}
+	env.mailer.loginMail = make(chan model.MailMessage, 1)
+	now := time.Now()
+	user := env.users.users[uaNormal]
+	user.Email, user.EmailVerifiedAt = "sky@example.com", &now
+	post("code", send).want(t, 200, 0)
+	var code string
+	select {
+	case msg := <-env.mailer.loginMail:
+		code = regexp.MustCompile("[0-9]{6}").FindString(msg.Body)
+		if !strings.Contains(msg.Subject, "登录") || code == "" {
+			t.Fatal("需单独的登录邮件")
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("未收到邮件")
+	}
+	post("email", map[string]any{"email": user.Email, "code": "abcdef"}).want(t, 400, errcode.ErrInvalidParams.Code)
+	body := map[string]any{"email": user.Email, "code": code}
+	post("email", body).want(t, 200, 0)
+	post("email", body).want(t, 400, errcode.ErrCodeInvalid.Code)
 }
 
 func TestAuth_MiiqoRegistration(t *testing.T) {

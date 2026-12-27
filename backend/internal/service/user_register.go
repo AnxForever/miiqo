@@ -88,7 +88,8 @@ func (s *UserService) AuthConfig(ctx context.Context) (*model.AuthConfigView, er
 		return nil, err
 	}
 	return &model.AuthConfigView{
-		RegisterEnabled: st.open, EmailVerifyRequired: st.verifyRequired, RegisterEmailDomain: st.emailDomain,
+		EmailLoginEnabled: st.smtpOn && s.LoginCodes != nil,
+		RegisterEnabled:   st.open, EmailVerifyRequired: st.verifyRequired, RegisterEmailDomain: st.emailDomain,
 	}, nil
 }
 

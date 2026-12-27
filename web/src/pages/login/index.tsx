@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { Clapperboard } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { getAuthConfig, login, type AuthConfig } from "@/api/auth";
+import { getAuthConfig, login, type AuthConfig, type LoginResponse } from "@/api/auth";
 import type { ShowcaseDto } from "@/api/showcase/type";
 import jump from "@/assets/auth/jump.webp";
 import { DialogSession } from "@/components/dialog-session";
@@ -80,6 +80,7 @@ export default function Login() {
   const tab = params.get("tab");
   const initialMode = tab === "register" || tab === "forgot" ? tab : "login";
   const [config, setConfig] = useState<AuthConfig | null>(null);
+  const signingIn = useRef(false);
   const popup = useRef<HTMLDivElement>(null);
   const [cardOpen, setCardOpen] = useState(
     location.pathname !== "/" || initialMode !== "login" || params.has("next"),
@@ -129,13 +130,15 @@ export default function Login() {
     });
   }
   const enter = () => navigate(destination, { replace: true });
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (loading) return;
+  const handleSubmit = async (request?: () => Promise<LoginResponse>) => {
+    if (signingIn.current) return;
+    signingIn.current = true;
     setLoading(true);
     setLoginError("");
     try {
-      const result = await login({ username: username.trim(), password });
+      const result = request
+        ? await request()
+        : await login({ username: username.trim(), password });
       try {
         setToken(result.token, result.expire_at, result.role);
       } catch (error) {
@@ -147,6 +150,7 @@ export default function Login() {
       const message =
         error instanceof ApiError ? mapAuthError(error.code)?.message || error.message : "";
       setLoginError(message || t("common:request.failed"));
+      signingIn.current = false;
       setLoading(false);
       return;
     }

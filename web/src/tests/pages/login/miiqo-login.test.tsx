@@ -100,7 +100,10 @@ function visibleModels(kind: string): ModelInfo[] {
 }
 
 /** 挂载真实路由与表单，接口只返回本地数据。 */
-async function open(path: string, { register = false, verify = false, showOnLogin = false } = {}) {
+async function open(
+  path: string,
+  { register = false, verify = false, emailLogin = false, showOnLogin = false } = {},
+) {
   isolateStore(useScene);
   isolateStore(useDialogStore);
   isolateStore(useTasksStore);
@@ -116,7 +119,11 @@ async function open(path: string, { register = false, verify = false, showOnLogi
       return { id: 1, username: "miiqo", role: "user", created_at: "2026-12-26T09:00:00Z" };
     if (url === "/credits") return { balance: 12, frozen: 6, available: 6 };
     if (url === "/auth/config")
-      return { register_enabled: register, email_verify_required: verify };
+      return {
+        register_enabled: register,
+        email_verify_required: verify,
+        email_login_enabled: emailLogin,
+      };
     if (url === "/showcase")
       return {
         settings: { show_on_login: showOnLogin, clip_seconds: 5 },
@@ -564,4 +571,73 @@ test("访客切换语言后菜单自动收起，当前提示词、模型和报�
       });
     });
   }
+});
+
+test("验证码登录沿用已有邮箱，倒计时随地址切换，输错后可重试并继续创作", async () => {
+  await open("/", { emailLogin: true });
+  await dom.type(field("[data-miiqo-prompt]"), "雨中电车");
+  await dom.click(field(".mq-login"));
+  await dom.type(field("#username"), "Sky@example.com");
+  await dom.click(button("邮箱验证码登录"));
+  expect(field("#login-email")).toHaveProperty("value", "Sky@example.com");
+  const director = field('[data-slot="auth-director"] img');
+  await dom.click(button("发送验证码"));
+  expect(field("#login-code")?.getAttribute("autocomplete")).toBe("one-time-code");
+  expect(post.mock.calls[0].slice(0, 2)).toEqual([
+    "/auth/login/code",
+    { email: "sky@example.com" },
+  ]);
+  expect(field(".mq-auth-send")).toHaveProperty("disabled", true);
+  expect(document.activeElement?.id).toBe("login-code");
+  expect(field('[data-slot="auth-director"] img') === director).toBe(true);
+  await dom.click(button("使用密码登录"));
+  await dom.click(button("邮箱验证码登录"));
+  expect(field(".mq-auth-send")).toHaveProperty("disabled", true);
+  expect(post).toHaveBeenCalledTimes(1);
+  await dom.type(field("#login-code"), "88888");
+  await dom.type(field("#login-email"), "another@example.com");
+  expect(field("#login-code")).toBeNull();
+  expect(button("发送验证码")).toHaveProperty("disabled", false);
+  await dom.type(field("#login-email"), "sky@example.com");
+  expect(field(".mq-auth-send")).toHaveProperty("disabled", true);
+  await dom.type(field("#login-code"), "12-34 56");
+  post.mockRejectedValueOnce(new ApiError("expired", 53003, 400));
+  await submit();
+  expect(field('[role="alert"]')?.textContent).toContain("验证码错误或已过期");
+  expect(getToken()).toBeNull();
+  await dom.type(field("#login-code"), "001278");
+  await submit();
+  expect(post.mock.calls.map(([path]) => path)).toEqual([
+    "/auth/login/code",
+    "/auth/login/email",
+    "/auth/login/email",
+  ]);
+  expect(post.mock.calls[2][1]).toEqual({ email: "sky@example.com", code: "001278" });
+  expect(getRole()).toBe("user");
+  expect(document.querySelector<HTMLTextAreaElement>("[data-miiqo-prompt]")?.value).toBe(
+    "雨中电车",
+  );
+});
+
+test("验证码登录按配置提供，发送失败后可以返回密码登录", async () => {
+  await open("/login", { emailLogin: true });
+  await dom.click(button("邮箱验证码登录"));
+  expect(button("发送验证码")).toHaveProperty("disabled", true);
+  await dom.type(field("#login-email"), "sky@example.com");
+  post.mockRejectedValueOnce(new ApiError("请稍后再试", 10003, 429));
+  await dom.click(button("发送验证码"));
+  expect(field('[role="alert"]')?.textContent).toContain("请稍后再试");
+  expect(button("发送验证码")).toHaveProperty("disabled", false);
+  await dom.click(button("使用密码登录"));
+  expect(field("#username")).toHaveProperty("value", "sky@example.com");
+  expect(field('[role="alert"]')).toBeNull();
+  expect(field("#login-code")).toBeNull();
+});
+
+test("旧服务只开放注册验证码时保留密码登录", async () => {
+  await open("/login", { register: true, verify: true });
+  expect(button("邮箱验证码登录")).toBeUndefined();
+  await fillLogin();
+  await submit();
+  expect(post.mock.calls.map(([path]) => path)).toEqual(["/auth/login"]);
 });

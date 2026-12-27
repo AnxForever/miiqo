@@ -67,6 +67,8 @@ type RegisterMail interface {
 	Enabled(ctx context.Context) (bool, error)
 	// SendVerifyCode 向 to 发送注册验证码；失败返回 errcode.ErrSMTPSendFailed 等业务错误。
 	SendVerifyCode(ctx context.Context, to, code string) error
+	// SendLoginCode 向已验证邮箱发送一次性登录码。
+	SendLoginCode(ctx context.Context, to, code string) error
 	// SendPasswordResetCode 向 to 发送找回密码验证码。
 	SendPasswordResetCode(ctx context.Context, to, code string) error
 }
@@ -82,6 +84,7 @@ type UserDeps struct {
 	Repo       UserRepo
 	Cache      *cache.UserCache // 用户状态缓存，Redis 未启用时是空操作
 	Codes      RegisterCodeStore
+	LoginCodes RegisterCodeStore // 独立存储一次性登录码
 	ResetCodes RegisterCodeStore // 找回密码验证码，与注册码分开存储
 	Policy     RegisterPolicy
 	Mail       RegisterMail
@@ -134,19 +137,24 @@ func (s *UserService) Login(ctx context.Context, username, password string, meta
 		return nil, errcode.ErrInvalidCredential
 	}
 
-	// 3. 账号已停用：记 blocked，返回 403（前端据此提示联系管理员）
+	return s.completeLogin(ctx, user, meta)
+}
+
+// completeLogin 统一处理密码和快捷登录的账号状态、会话版本和登录记录。
+func (s *UserService) completeLogin(ctx context.Context, user *model.User, meta ClientMeta) (*model.LoginView, error) {
+	// 1. 账号已停用：记 blocked，返回 403（前端据此提示联系管理员）
 	if user.Status == model.UserStatusDisabled {
 		s.logLogin(ctx, user.ID, model.LoginKindLogin, model.LoginResultBlocked, meta)
 		return nil, errcode.ErrAccountDisabled
 	}
 
-	// 4. 签发 JWT：载荷带用户 ID、用户名和当前 token_version（重置密码后旧 token 靠它失效）
+	// 2. 签发 JWT：载荷带用户 ID、用户名和当前 token_version（重置密码后旧 token 靠它失效）
 	view, err := s.issueToken(user)
 	if err != nil {
 		return nil, err
 	}
 
-	// 5. 更新最近登录时间并写成功记录。这两步只是运营辅助信息，失败只记日志，不能因此让用户登不进去
+	// 3. 更新最近登录时间并写成功记录。这两步只是运营辅助信息，失败只记日志，不能因此让用户登不进去
 	if err := s.Repo.Update(ctx, user.ID, map[string]any{"last_login_at": time.Now()}); err != nil {
 		logger.Warn("更新最近登录时间失败", zap.Error(err), zap.Uint64("user_id", user.ID))
 	}
@@ -154,50 +162,50 @@ func (s *UserService) Login(ctx context.Context, username, password string, meta
 	return view, nil
 }
 
-// 找回密码的验证码与限频参数：验证码 10 分钟、最多错 5 次；同邮箱 60 秒冷却、同 IP 每小时 20 次。
+// 登录与找回密码共用限额规则，各自独立计数：验证码 10 分钟、最多错 5 次；同邮箱 60 秒冷却、同 IP 每小时 20 次。
 const (
-	forgotCodeTTL       = 10 * time.Minute
-	forgotCodeAttempts  = 5
-	forgotEmailCooldown = 60 * time.Second
-	forgotIPLimit       = 20
-	forgotIPWindow      = time.Hour
+	accountCodeTTL       = 10 * time.Minute
+	accountCodeAttempts  = 5
+	accountEmailCooldown = 60 * time.Second
+	accountIPLimit       = 20
+	accountIPWindow      = time.Hour
 
 	// 同邮箱累计猜错验证码的上限与窗口：验证码本身错 5 次作废，但换新码会清零，
 	// 光靠它挡不住「不停换码继续猜」。这个计数不随换码清零，窗口内达到上限就锁定。
-	forgotFailLimit  = 10
-	forgotFailWindow = time.Hour
+	accountFailLimit  = 10
+	accountFailWindow = time.Hour
 )
 
-// errForgotLocked 是邮箱累计猜错过多被锁定时的错误；文案不带精确时长，窗口从第一次猜错起算。
-var errForgotLocked = errcode.ErrTooManyReqs.WithText("errors.auth.codeLocked", "验证码错误次数过多，请稍后再试", nil)
+// errCodeLocked 是邮箱累计猜错过多被锁定时的错误；文案不带精确时长，窗口从第一次猜错起算。
+var errCodeLocked = errcode.ErrTooManyReqs.WithText("errors.auth.codeLocked", "验证码错误次数过多，请稍后再试", nil)
 
-func forgotFailKey(email string) string { return "fail:" + email }
+func accountFailKey(email string) string { return "fail:" + email }
 
-// forgotLocked 邮箱当前窗口内累计猜错是否已达上限。按邮箱计数、不看账号是否存在，
+// codeLocked 邮箱当前窗口内累计猜错是否已达上限。按邮箱计数、不看账号是否存在，
 // 所以锁定状态不能用来判断邮箱是否注册。
-func (s *UserService) forgotLocked(ctx context.Context, email string) error {
-	n, err := s.ResetCodes.Count(ctx, forgotFailKey(email))
+func codeLocked(ctx context.Context, store RegisterCodeStore, email string) error {
+	n, err := store.Count(ctx, accountFailKey(email))
 	if err != nil {
 		return err
 	}
-	if n >= forgotFailLimit {
-		return errForgotLocked
+	if n >= accountFailLimit {
+		return errCodeLocked
 	}
 	return nil
 }
 
-// recordForgotFail 记一次验证码猜错。计数失败只记日志：不能因此让「验证码错误」变成别的错误。
-func (s *UserService) recordForgotFail(ctx context.Context, email string) {
-	if _, err := s.ResetCodes.Allow(ctx, forgotFailKey(email), forgotFailLimit, forgotFailWindow); err != nil {
-		logger.Warn("找回密码：记录验证码错误次数失败", zap.Error(err))
+// recordCodeFailure 记一次验证码猜错。计数失败只记日志：不能因此让「验证码错误」变成别的错误。
+func recordCodeFailure(ctx context.Context, store RegisterCodeStore, email string) {
+	if _, err := store.Allow(ctx, accountFailKey(email), accountFailLimit, accountFailWindow); err != nil {
+		logger.Warn("记录验证码错误次数失败", zap.Error(err))
 	}
 }
 
-// SendForgotPasswordCode 给邮箱发找回密码验证码（POST /auth/forgot-password/code）。
-// 响应不能用来枚举账号：邮箱存不存在都同样快速返回成功，查账号和发信都放在后台做。
-// 同步发信的话，已注册邮箱要多等一次 SMTP 往返（且失败会把 SMTP 错误带给调用方），
-// 这个耗时与报错差异足以判断邮箱是否注册。
-func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, meta ClientMeta) error {
+// checkCodeDelivery 在查找账号之前按用途检查邮件开关、累计错误、IP 配额与邮箱冷却。
+func (s *UserService) checkCodeDelivery(ctx context.Context, store RegisterCodeStore, email string, meta ClientMeta) error {
+	if store == nil {
+		return errcode.ErrSMTPNotConfigured
+	}
 	enabled, err := s.Mail.Enabled(ctx)
 	if err != nil {
 		return err
@@ -205,33 +213,41 @@ func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, 
 	if !enabled {
 		return errcode.ErrSMTPNotConfigured
 	}
-	email = normalizeEmail(email)
 	if !strings.Contains(email, "@") {
 		return errcode.ErrInvalidParams.WithText("errors.auth.badEmail", "邮箱格式不正确", nil)
 	}
-	if err := s.forgotLocked(ctx, email); err != nil {
+	if err := codeLocked(ctx, store, email); err != nil {
 		return err
 	}
-	allowed, err := s.ResetCodes.Allow(ctx, "ip:"+meta.IP, forgotIPLimit, forgotIPWindow)
+	allowed, err := store.Allow(ctx, "ip:"+meta.IP, accountIPLimit, accountIPWindow)
 	if err != nil {
 		return err
 	}
 	if !allowed {
 		return errcode.ErrTooManyReqs
 	}
-	locked, err := s.ResetCodes.TryLock(ctx, "email:"+email, forgotEmailCooldown)
+	locked, err := store.TryLock(ctx, "email:"+email, accountEmailCooldown)
 	if err != nil {
 		return err
 	}
 	if !locked {
 		return errcode.ErrTooManyReqs.WithText("errors.auth.codeTooFrequent", "验证码发送过于频繁，请 60 秒后再试", nil)
 	}
+	return nil
+}
+
+// SendForgotPasswordCode 发找回密码验证码。异步查账号和发信，避免通过响应时间和 SMTP 错误枚举邮箱。
+func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, meta ClientMeta) error {
+	email = normalizeEmail(email)
+	if err := s.checkCodeDelivery(ctx, s.ResetCodes, email, meta); err != nil {
+		return err
+	}
 	code, err := newRegisterCode()
 	if err != nil {
 		return err
 	}
 	// 邮箱不存在也照常保存验证码，让这一步的耗时与存在时一致
-	if err := s.ResetCodes.Save(ctx, email, code, forgotCodeTTL); err != nil {
+	if err := s.ResetCodes.Save(ctx, email, code, accountCodeTTL); err != nil {
 		return err
 	}
 	// 请求返回后 ctx 会被取消，后台任务要脱离它，并自己限时
@@ -239,12 +255,12 @@ func (s *UserService) SendForgotPasswordCode(ctx context.Context, email string, 
 	return nil
 }
 
-// forgotMailTimeout 是后台发找回密码邮件（含查账号）的总时限。
-const forgotMailTimeout = 30 * time.Second
+// accountMailTimeout 是后台发验证码邮件（含查账号）的总时限。
+const accountMailTimeout = 30 * time.Second
 
 // sendResetCodeMail 在后台查账号并发验证码邮件：邮箱不存在就不发；任何失败只记日志，不回传给调用方。
 func (s *UserService) sendResetCodeMail(ctx context.Context, email, code string) {
-	ctx, cancel := context.WithTimeout(ctx, forgotMailTimeout)
+	ctx, cancel := context.WithTimeout(ctx, accountMailTimeout)
 	defer cancel()
 	// 日志不记邮箱明文和验证码
 	if _, err := s.Repo.GetByEmail(ctx, email); err != nil {
@@ -265,14 +281,14 @@ func (s *UserService) ResetPasswordByEmail(
 	ctx context.Context, email, code, newPassword string, meta ClientMeta,
 ) error {
 	email = normalizeEmail(email)
-	if err := s.forgotLocked(ctx, email); err != nil {
+	if err := codeLocked(ctx, s.ResetCodes, email); err != nil {
 		return err
 	}
 	u, err := s.Repo.GetByEmail(ctx, email)
 	if errors.Is(err, repository.ErrNotFound) {
 		// 账号不存在也照常比对并计一次错，让这条路径与「码错」的耗时、锁定行为一致
-		_, _ = s.ResetCodes.Check(ctx, email, code, forgotCodeAttempts)
-		s.recordForgotFail(ctx, email)
+		_, _ = s.ResetCodes.Check(ctx, email, code, accountCodeAttempts)
+		recordCodeFailure(ctx, s.ResetCodes, email)
 		return errcode.ErrCodeInvalid
 	}
 	if err != nil {
@@ -282,12 +298,12 @@ func (s *UserService) ResetPasswordByEmail(
 	if err := validateNewPassword(u.Username, newPassword); err != nil {
 		return err
 	}
-	ok, err := s.ResetCodes.Check(ctx, email, code, forgotCodeAttempts)
+	ok, err := s.ResetCodes.Check(ctx, email, code, accountCodeAttempts)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		s.recordForgotFail(ctx, email)
+		recordCodeFailure(ctx, s.ResetCodes, email)
 		return errcode.ErrCodeInvalid
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
