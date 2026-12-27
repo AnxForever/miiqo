@@ -3,6 +3,14 @@ import { describe, expect, test } from "bun:test";
 import { ADMIN_NAV, findNav } from "@/pages/admin/admin-nav";
 
 describe("后台导航", () => {
+  test("经营概览位于后台首组，并作为默认经营入口", () => {
+    expect(ADMIN_NAV[0]?.label).toBe("operations");
+    expect(ADMIN_NAV[0]?.items).toEqual([
+      expect.objectContaining({ to: "operations", label: "businessOverview" }),
+    ]);
+    expect(findNav("/admin/operations")?.item.label).toBe("businessOverview");
+  });
+
   test("“系统设置”分组下，存储配置之后依次是图片服务、注册设置、定价设置、邮件服务、公告、登录页展示、版本与升级", () => {
     const group = ADMIN_NAV.find((item) => item.label === "settings");
     expect(group?.items.map((item) => [item.to, item.label])).toEqual([

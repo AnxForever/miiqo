@@ -345,6 +345,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 		Conns:   hub,      // 封禁后断开该用户全部 WebSocket
 	}))
 	adminUsage := service.NewAdminUsageService(repository.NewAdminUsageRepository(db))
+	adminOperations := service.NewAdminOperationsService(repository.NewAdminOperationsRepository(db))
 	adminLogs := service.NewAuditLogService(auditRepo)
 	management := agentsvc.AdminManagementDeps{Users: adminUsers, Register: settingsSvc, SMTP: smtpSvc, Storages: storageSvc, Processors: processorSvc, Usage: adminUsage, Logs: adminLogs, Operations: adminAuditRepo}
 	adminAssistant := agentsvc.NewAdminAssistantService(agentsvc.AdminAssistantDeps{Management: &management, Models: aiConfigRepo, Writer: aiCfgSvc, Users: userRepo, Channels: aiChannelRepo, Settings: pricingSvc, Audit: adminAuditRepo, History: adminAuditRepo, Plugins: aiPluginRepo, PluginWriter: aiPluginSvc, ChannelWriter: aiChannelSvc, Checker: plugin.NewDraftChecker(runnerClient), Trials: aiCfgSvc, TrialAssets: assetRepo, TrialPreview: aiCfgSvc, Attempts: adminAuditRepo})
@@ -504,21 +505,22 @@ func NewApp(cfg *config.Config) (*App, error) {
 			}
 			return st.Role, nil
 		}, cfg.JWT.Secret, riverUIPrefix),
-		AdminStorage:   handler.NewAdminStorageHandler(storageSvc),
-		AdminImageProc: handler.NewAdminImageProcessorHandler(processorSvc),
-		AdminMe:        handler.NewAdminMeHandler(roleLookup),
-		AdminUser:      handler.NewAdminUserHandler(adminUsers),
-		AdminUsage:     handler.NewAdminUsageHandler(adminUsage),
-		AdminLogs:      handler.NewAdminLogHandler(adminLogs),
-		AdminSettings:  handler.NewAdminSettingsHandler(settingsSvc, smtpSvc),
-		AdminSystem:    newAdminSystemHandler(cfg, db, taskRepo, auditRepo),
-		Showcase:       handler.NewShowcaseHandler(showcaseSvc),
-		Announcement:   handler.NewAnnouncementHandler(announcementSvc),
-		DramaPreset:    handler.NewDramaPresetHandler(dramaPresetSvc),
-		Payment:        pay.user,
-		AdminPayment:   pay.admin,
-		AdminRole:      roleLookup,
-		UserState:      stateLookup,
+		AdminStorage:    handler.NewAdminStorageHandler(storageSvc),
+		AdminImageProc:  handler.NewAdminImageProcessorHandler(processorSvc),
+		AdminMe:         handler.NewAdminMeHandler(roleLookup),
+		AdminUser:       handler.NewAdminUserHandler(adminUsers),
+		AdminUsage:      handler.NewAdminUsageHandler(adminUsage),
+		AdminOperations: handler.NewAdminOperationsHandler(adminOperations),
+		AdminLogs:       handler.NewAdminLogHandler(adminLogs),
+		AdminSettings:   handler.NewAdminSettingsHandler(settingsSvc, smtpSvc),
+		AdminSystem:     newAdminSystemHandler(cfg, db, taskRepo, auditRepo),
+		Showcase:        handler.NewShowcaseHandler(showcaseSvc),
+		Announcement:    handler.NewAnnouncementHandler(announcementSvc),
+		DramaPreset:     handler.NewDramaPresetHandler(dramaPresetSvc),
+		Payment:         pay.user,
+		AdminPayment:    pay.admin,
+		AdminRole:       roleLookup,
+		UserState:       stateLookup,
 	})
 
 	return &App{

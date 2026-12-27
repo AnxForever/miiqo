@@ -183,7 +183,13 @@ export const router = createBrowserRouter(
               path: "admin",
               element: <AdminLayout />,
               children: [
-                { index: true, element: <Navigate to="ai/overview" replace /> },
+                { index: true, element: <Navigate to="operations" replace /> },
+                {
+                  path: "operations",
+                  lazy: async () => ({
+                    Component: (await import("@/pages/admin/operations")).default,
+                  }),
+                },
                 { path: "ai", element: <Navigate to="overview" replace /> },
                 {
                   path: "ai/overview",

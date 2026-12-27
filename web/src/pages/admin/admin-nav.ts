@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowUpCircle,
+  LineChart,
   Clapperboard,
   Film,
   HardDrive,
@@ -35,6 +36,10 @@ export type AdminNavEntry = {
 export type AdminNavSection = { label: string; items: AdminNavEntry[] };
 
 export const ADMIN_NAV: AdminNavSection[] = [
+  {
+    label: "operations",
+    items: [{ to: "operations", label: "businessOverview", icon: LineChart }],
+  },
   {
     label: "ai",
     items: [

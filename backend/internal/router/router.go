@@ -58,6 +58,7 @@ type Handlers struct {
 	AdminPlugin         *handler.AdminPluginHandler         // 协议插件管理
 	AdminChannel        *handler.AdminChannelHandler        // 渠道管理
 	AdminStats          *handler.AdminStatsHandler          // 总览页任务统计
+	AdminOperations     *handler.AdminOperationsHandler     // 经营概览：收入、用户、消耗与待处理事项
 	AdminStep           *handler.AdminStepHandler           // 后台「环节技能」页：环节协议、方法绑定、试跑
 	AdminFormatter      *handler.AdminFormatterHandler      // 后台「视频提示词格式化器」只读列表
 	Marketing           *handler.MarketingHandler           // 营销工作室
@@ -434,6 +435,10 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		adminAI.GET("/me", h.AdminMe.Me)
 		adminAI.GET("/stats", h.AdminStats.Stats)
 		adminAI.GET("/overview", h.AdminCatalog.Overview)
+
+		// 经营概览：读 = admin 或 super_admin，所有指标均为只读聚合。
+		operations := auth.Group("/admin/operations", middleware.RequireAdmin(h.AdminRole))
+		operations.GET("/overview", h.AdminOperations.Overview)
 
 		// 任务队列：读 = admin 或 super_admin；调并发、暂停 / 恢复、打开 River UI = 仅 super_admin
 		queueAdmin := auth.Group("/admin/queue", middleware.RequireAdmin(h.AdminRole))
