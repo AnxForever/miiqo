@@ -8,7 +8,7 @@ import {
 } from "react";
 import { MotionConfig } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { Clapperboard, Play, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
+import { Play, LoaderCircle, LockKeyhole, UserRound } from "lucide-react";
 
 import type { AuthConfig } from "@/api/auth";
 import { Notice } from "@/components/admin-ui/notice";
@@ -80,7 +80,7 @@ export function AuthPanel({
   registerOpen: boolean;
   /** 带着 ?tab=register 来但注册没开：登录表单上方提示 */
   registerClosedHint: boolean;
-  /** 目标为创作台时才显示当前草稿。 */
+  /** 目标为创作台时才提示继续创作。 */
   resumeDraft?: boolean;
   username: string;
   password: string;
@@ -95,9 +95,8 @@ export function AuthPanel({
   onRegistered: (firstUser: boolean) => void;
 }) {
   const { t } = useTranslation("auth");
-  const draft = useComposerStore((state) => state.text.trim());
-  const refCount = useComposerStore((state) => state.refs.length);
-  const showDraft = resumeDraft && mode !== "forgot" && (draft.length > 0 || refCount > 0);
+  const hasDraft = useComposerStore((state) => !!state.text.trim() || state.refs.length > 0);
+  const showDraft = resumeDraft && hasDraft;
   const [registering, setRegistering] = useState(false);
   const loginPending = useRef(false);
   const passwordInput = useRef<HTMLInputElement>(null);
@@ -150,17 +149,6 @@ export function AuthPanel({
           />
         )}
 
-        {showDraft && (
-          <div data-slot="auth-draft" className="mq-auth-draft">
-            <Clapperboard aria-hidden className="size-5 shrink-0" />
-            <div className="min-w-0">
-              <span>{t(mode === "register" ? "stage.draftRegister" : "stage.draftLogin")}</span>
-              <p dir="auto" className="truncate">
-                {draft || t("stage.refs", { count: refCount })}
-              </p>
-            </div>
-          </div>
-        )}
         {mode === "login" ? (
           <>
             {registerClosedHint && (
@@ -256,6 +244,7 @@ export function AuthPanel({
         ) : (
           <div className="mt-4">
             <RegisterForm
+              resumeDraft={showDraft}
               needCode={config?.email_verify_required ?? true}
               emailDomain={config?.register_email_domain}
               onSuccess={onRegistered}

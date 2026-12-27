@@ -70,6 +70,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             size="sm"
             className={className}
             aria-label={t("language.label")}
+            title={t("language.label")}
           />
         }
       >

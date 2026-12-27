@@ -163,7 +163,8 @@ test("首页保留草稿，登录失败可重试，登录后直接进入创作�
   expect(field('[data-slot="guest-balance"]')?.textContent).toBe("0");
   expect(field('[data-slot="composer"] [role="status"]')?.textContent).toContain("可用 0");
   await dom.click(field(".mq-login"));
-  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("雨后海边");
+  expect(field('[data-slot="auth-draft"]')).toBeNull();
+  expect(field('[role="dialog"]')?.textContent).not.toContain("雨后海边");
   expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("登录并继续创作");
   await fillLogin();
   post.mockRejectedValueOnce(new ApiError("用户名或密码错误", 20003, 401));
@@ -318,7 +319,8 @@ test("从生成框注册后继续编辑原草稿，等待本人确认生成", as
   await dom.type(field("[data-miiqo-prompt]"), "海岸上的晚霞");
   await dom.click(field(".mq-login"));
   await dom.click(button("注册"));
-  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("海岸上的晚霞");
+  expect(field('[role="dialog"]')?.textContent).not.toContain("海岸上的晚霞");
+  expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("注册并继续创作");
   await dom.type(field("#reg-email"), "sky@example.com");
   await dom.type(field("#reg-password"), "example1");
   await dom.type(field("#reg-confirm"), "example1");
@@ -476,7 +478,15 @@ test("登录片场切换天色保留表单，密码输入、注册和找回分�
   await dom.act(() => document.querySelector<HTMLInputElement>("#password")?.focus());
   expect(actor()).toBe("sleep");
   await dom.click(stage?.querySelector('button[aria-label="显示密码"]'));
-  await dom.click(stage?.querySelector('button[aria-label="晚霞"]'));
+  const controls = stage?.querySelector(".mq-entry-controls");
+  expect(controls?.querySelectorAll("button").length).toBe(2);
+  expect(controls?.querySelector('[aria-label="语言"]')).toBeTruthy();
+  const scenes = controls?.querySelector('[aria-label="场景主题"]');
+  await dom.click(scenes);
+  const choices = [...document.querySelectorAll('[role="menuitemradio"]')];
+  expect(choices.map((option) => option.textContent)).toEqual(["跟随时间", "晨光", "晚霞", "星空"]);
+  await dom.click(choices[2]);
+  expect(scenes?.getAttribute("aria-expanded")).not.toBe("true");
   expect(stage?.getAttribute("data-scene")).toBe("sunset");
   expect(document.querySelector<HTMLInputElement>("#password")?.type).toBe("text");
   expect(document.querySelector<HTMLInputElement>("#username")?.value).toBe("miiqo");
@@ -492,7 +502,7 @@ test("登录片场切换天色保留表单，密码输入、注册和找回分�
   expect(post).not.toHaveBeenCalled();
 });
 
-test("仅有参考素材时显示数量，登录框关闭后可继续编辑", async () => {
+test("仅有参考素材时也可继续创作，登录框关闭后可继续编辑", async () => {
   await open("/");
   await dom.act(() =>
     useComposerStore
@@ -500,7 +510,8 @@ test("仅有参考素材时显示数量，登录框关闭后可继续编辑", as
       .addRef({ kind: "image", id: "local", name: "rain.png", status: "local" }),
   );
   await dom.click(field(".mq-login"));
-  expect(field('[data-slot="auth-draft"]')?.textContent).toContain("1 份参考素材");
+  expect(field('[data-slot="auth-draft"]')).toBeNull();
+  expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("登录并继续创作");
   await dom.click(field('[data-slot="dialog-close"]'));
   expect(useComposerStore.getState().refs[0]?.id).toBe("local");
   expect(post).not.toHaveBeenCalled();

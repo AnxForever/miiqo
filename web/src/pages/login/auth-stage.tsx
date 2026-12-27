@@ -11,7 +11,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
 import { LanguageSwitcher } from "@/components/language-menu";
-import { SceneChoices } from "@/components/miiqo/scene-menu";
+import { SceneMenu } from "@/components/miiqo/scene-menu";
 import { useScene } from "@/components/miiqo/scene";
 import { drawHero, inks, poseAt, type Scene } from "@/components/miiqo/art";
 import { DialogClose, DialogTitle } from "@/components/ui/dialog";
@@ -149,8 +149,8 @@ export function AuthStage({
         <div className="mq-entry-top">
           <Wordmark scene={scene} />
           <div className="mq-entry-controls">
-            <LanguageSwitcher className="rounded-full max-md:[&_span]:hidden" />
-            <SceneChoices />
+            <LanguageSwitcher className="rounded-full [&_span]:hidden" />
+            <SceneMenu />
           </div>
         </div>
         <div className="mq-entry-body">
