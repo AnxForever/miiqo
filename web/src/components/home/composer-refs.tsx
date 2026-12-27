@@ -18,6 +18,44 @@ import {
 import { canPeek } from "@/utils/canvas/ref-peek";
 import { acceptableRefKinds, refMax } from "@/utils/tasks/capabilities";
 
+/** 首页工具栏和对话浮层共用素材种类、额度提示和越界标记。 */
+export function useReferenceLimits(
+  refs: ComposerRef[],
+  caps: Capabilities | undefined,
+  modelReady: boolean,
+) {
+  const { t } = useTranslation("home");
+  /** 模型收的参考素材种类，以及每种的上限（与画布参考卡同一套规则） */
+  const accepted = acceptableRefKinds(caps);
+  const usedOf = (kind: RefKind) => refs.filter((ref) => ref.kind === kind).length;
+  const allFull =
+    accepted.length > 0 && accepted.every((kind) => usedOf(kind) >= refMax(caps, kind));
+  const limitText = accepted
+    .map((kind) => t(`refs.limit.${kind}`, { count: refMax(caps, kind) }))
+    .join(t("refs.listSeparator"));
+  const disabledReason = !modelReady
+    ? t("refs.noModel")
+    : accepted.length === 0
+      ? t("refs.unsupportedAll")
+      : allFull
+        ? t("refs.full", { limits: limitText })
+        : null;
+
+  const warningAt = (index: number) => {
+    const { kind } = refs[index];
+    const max = refMax(caps, kind);
+    if (!max) return t(`refs.unsupported.${kind}`);
+    const rank = refs.slice(0, index).filter((ref) => ref.kind === kind).length;
+    return rank >= max ? t(`refs.overLimit.${kind}`, { count: max }) : undefined;
+  };
+  return {
+    accepted,
+    disabledReason,
+    warningAt,
+    uploadHint: disabledReason ?? t("refs.uploadHint", { limits: limitText }),
+  };
+}
+
 /** 桌面 / 手机上单张参考图的尺寸（px） */
 const SIZE_DESKTOP: RefSize = { w: 56, h: 72 };
 const SIZE_MOBILE: RefSize = { w: 44, h: 56 };
@@ -29,7 +67,7 @@ const LAYOUT_SPRING = { type: "spring", stiffness: 380, damping: 32, mass: 0.9 }
 const TILE_ACTIVE = { rotate: 0, scale: 1.06 } as const;
 
 /**
- * 输入卡片左侧的参考图区：
+ * 对话页底部输入卡片左侧的参考图区：
  * - 没有参考图：一个歪着的上传块，悬停摆正并轻微放大。
  * - 有参考图：上传块缩成压在右下角的小加号；多张参考图叠成一摞。
  * - 鼠标悬停（或键盘聚焦）：这一摞向右一字展开，小加号变回上传块排在最后；
@@ -38,7 +76,7 @@ const TILE_ACTIVE = { rotate: 0, scale: 1.06 } as const;
  * 上传中显示转圈，失败显示重试；超出当前模型上限的标黄；模型不支持参考图时上传块禁用并写明原因。
  * 点上传块选文件；粘贴和拖入由输入卡片处理。
  * @param refs 参考图
- * @param max 当前模型最多几张，0 表示不支持
+ * @param caps 当前模型可参考的素材种类和数量
  * @param modelReady 有没有可用模型：没有时上传块禁用
  * @param onFiles 选了文件
  * @param onRetry 重试某张上传失败的
@@ -51,7 +89,6 @@ export function ComposerRefs({
   onFiles,
   onRetry,
   onRemove,
-  onEdit,
 }: {
   refs: ComposerRef[];
   /** 当前模型能力：各种参考素材收不收、最多几个、单个多大 */
@@ -60,7 +97,6 @@ export function ComposerRefs({
   onFiles: (files: File[]) => void;
   onRetry: (id: string) => void;
   onRemove: (id: string) => void;
-  onEdit?: (item: ComposerRef) => void;
 }) {
   const { t } = useTranslation("home");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -79,24 +115,11 @@ export function ComposerRefs({
   const peekIndex = peekId ? refs.findIndex((ref) => ref.id === peekId) : -1;
   const peek = peekIndex >= 0 && expanded ? refs[peekIndex] : null;
 
-  /** 模型收的参考素材种类，以及每种的上限（与画布参考卡同一套规则） */
-  const accepted = acceptableRefKinds(caps);
-  const usedOf = (kind: RefKind) => refs.filter((ref) => ref.kind === kind).length;
-  const allFull =
-    accepted.length > 0 && accepted.every((kind) => usedOf(kind) >= refMax(caps, kind));
-  const limitText = accepted
-    .map((kind) => t(`refs.limit.${kind}`, { count: refMax(caps, kind) }))
-    .join(t("refs.listSeparator"));
-  const disabledReason = !modelReady
-    ? t("refs.noModel")
-    : accepted.length === 0
-      ? t("refs.unsupportedAll")
-      : allFull
-        ? t("refs.full", { limits: limitText })
-        : null;
-  /** 每份参考在自己种类里排第几：超出该种类上限的标黄（上限 0 即模型不收，全部标黄） */
-  const rankInKind = (index: number) =>
-    refs.slice(0, index).filter((ref) => ref.kind === refs[index].kind).length;
+  const { accepted, disabledReason, warningAt, uploadHint } = useReferenceLimits(
+    refs,
+    caps,
+    modelReady,
+  );
   const addActive =
     disabledReason === null ? (add.tile ? TILE_ACTIVE : { scale: 1.15 }) : undefined;
 
@@ -140,22 +163,16 @@ export function ComposerRefs({
       <AnimatePresence initial={false}>
         {refs.map((ref, index) => {
           const slot = refSlot(index, expanded, size);
-          const overLimit = rankInKind(index) >= refMax(caps, ref.kind);
+          const warning = warningAt(index);
           const showRemove = expanded && (isMobile || peekId === ref.id || focused);
           return (
             <motion.div
               key={ref.id}
               tabIndex={0}
-              title={
-                overLimit
-                  ? refMax(caps, ref.kind) > 0
-                    ? t(`refs.overLimit.${ref.kind}`, { count: refMax(caps, ref.kind) })
-                    : t(`refs.unsupported.${ref.kind}`)
-                  : ref.name
-              }
+              title={warning ?? ref.name}
               className={cn(
                 "bg-muted focus-visible:ring-ring absolute top-0 left-0 rounded-[10px] shadow-sm ring-1 ring-black/10 outline-none focus-visible:ring-2",
-                overLimit && "ring-2 ring-amber-500",
+                warning && "ring-2 ring-amber-500",
               )}
               style={{ width: size.w, height: size.h, zIndex: slot.z }}
               initial={{ opacity: 0, scale: 0.8, x: slot.x, y: slot.y, rotate: slot.rotate }}
@@ -172,21 +189,6 @@ export function ComposerRefs({
               onPointerLeave={(event) => event.pointerType === "mouse" && setPeekId(null)}
             >
               <RefMedia item={ref} />
-              {onEdit &&
-                ref.kind === "image" &&
-                (ref.status === "done" || ref.status === "local") &&
-                ref.url && (
-                  <button
-                    type="button"
-                    className="absolute inset-0 cursor-pointer rounded-[inherit]"
-                    aria-label={t("miiqo.slot")}
-                    onClick={() => {
-                      setHovered(false);
-                      setPeekId(null);
-                      onEdit(ref);
-                    }}
-                  />
-                )}
               {ref.status === "uploading" && (
                 <span className="absolute inset-0 grid place-items-center rounded-[10px] bg-black/40 text-white">
                   <Loader2 className="size-4 animate-spin" />
@@ -224,7 +226,7 @@ export function ComposerRefs({
         disabled={disabledReason !== null}
         data-tile={add.tile}
         aria-label={t("refs.upload")}
-        title={disabledReason ?? t("refs.uploadHint", { limits: limitText })}
+        title={uploadHint}
         onClick={() => inputRef.current?.click()}
         className={cn(
           "focus-visible:ring-ring/50 absolute top-0 left-0 grid place-items-center border-dashed outline-none transition-colors duration-200 focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-60",
@@ -293,7 +295,7 @@ export function ComposerRefs({
 }
 
 /** 一份参考素材的缩略内容：图片画图，视频取首帧并叠播放标，音频是音符加文件名 */
-function RefMedia({ item }: { item: ComposerRef }) {
+export function RefMedia({ item }: { item: ComposerRef }) {
   if (item.kind === "audio") {
     return (
       <span className="text-muted-foreground grid size-full place-items-center gap-0.5 rounded-[10px] px-1 text-center">

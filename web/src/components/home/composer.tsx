@@ -10,7 +10,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { motion } from "motion/react";
-import { ArrowUp, ChevronDown, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowUp, ChevronDown, Loader2, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { SubmitTarget } from "@/api/conversation/type";
@@ -20,7 +20,7 @@ import { ModelMenu } from "@/components/home/composer-model";
 import { ParamsPopover } from "@/components/home/composer-params";
 import { QuickParams } from "@/components/miiqo/quick-params";
 import { parseRatio, paramValue, ratioField } from "@/components/miiqo/options";
-import { References, useReferences } from "@/components/miiqo/references";
+import { ReferenceUpload, References, useReferences } from "@/components/miiqo/references";
 import { useFileInput } from "@/components/miiqo/use-composer-settings";
 import {
   DropdownMenu,
@@ -30,7 +30,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CREATION_MODES } from "@/constants/creation";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useGeneration } from "@/hooks/use-generation";
 import { TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -48,7 +47,7 @@ const BAR_BUTTON =
   "text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-8 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] outline-none focus-visible:ring-3 disabled:opacity-60";
 
 /**
- * 创作页和对话页共用的输入卡片：左侧参考图，中间输入框，底部依次是模式、模型、参数、积分和发送。
+ * 创作页在提示词上方展示已选素材，工具栏依次放添加、模式、模型、参数、积分和发送。
  * 模式、模型、参数、草稿和参考图都在 useComposerStore 里，两个页面各渲一份也不会丢。
  * 发送一次提交一条生成记录（见 hooks/use-conversation-submit.ts）：
  * 发送键旁显示预估积分，余额不足、参考图没传完、提示词不合法时禁用并写明原因。
@@ -69,7 +68,6 @@ export function Composer({
 }) {
   const { t } = useTranslation("home");
   const page = placement === "page";
-  const isMobile = useIsMobile();
   const generation = useGeneration(target, guest);
   const {
     mode,
@@ -95,12 +93,13 @@ export function Composer({
   const drag = useFileInput(page && !covered && !media.editor && !sending, media.add);
   const disabled = sending || guest || !state.canSend;
   const actionLabel = sending ? t("miiqo.generating") : t("miiqo.generate");
+  const suggestReference = !refs.length && media.limits.accepted.length > 0;
   const placeholder =
     mode === "audio"
       ? t("composer.placeholder")
       : mode === "video"
-        ? t("miiqo.videoPrompt")
-        : t("miiqo.imagePrompt");
+        ? t(suggestReference ? "miiqo.videoStarter" : "miiqo.videoPrompt")
+        : t(suggestReference ? "miiqo.imageStarter" : "miiqo.imagePrompt");
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [flash, setFlash] = useState(false);
@@ -223,22 +222,7 @@ export function Composer({
       )}
     >
       {page ? (
-        <References generation={generation} tools={media} ratio={ratio}>
-          {refs.length > 0 && !isMobile && (
-            <ComposerRefs
-              refs={refs}
-              caps={model?.capabilities}
-              modelReady={!!model}
-              onFiles={media.add}
-              onRetry={refTools.retry}
-              onRemove={(id) => {
-                const item = refs.find((entry) => entry.id === id);
-                if (item) media.remove(item);
-              }}
-              onEdit={media.setEditor}
-            />
-          )}
-        </References>
+        <References generation={generation} tools={media} ratio={ratio} />
       ) : (
         <ComposerRefs
           refs={refs}
@@ -249,7 +233,7 @@ export function Composer({
           onRemove={refTools.remove}
         />
       )}
-      <div className="relative min-w-0">
+      <div className={cn("relative min-w-0", page && "mq-prompt")}>
         <WritingLight />
         <textarea
           data-miiqo-prompt={page ? true : undefined}
@@ -284,6 +268,7 @@ export function Composer({
         data-mode={page ? mode : undefined}
       >
         <div className={page ? "mq-models" : "contents"}>
+          {page && <ReferenceUpload tools={media} disabled={sending} />}
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger
               render={<motion.button type="button" whileTap={TAP} />}
@@ -296,7 +281,7 @@ export function Composer({
                 "group/mode text-beam shrink-0 font-medium whitespace-nowrap",
               )}
             >
-              <current.icon className="size-4 shrink-0" />
+              {!page && <current.icon className="size-4 shrink-0" />}
               <span className={page ? "mq-mode-label" : "max-md:hidden"}>
                 {page ? t(`miiqo.modes.${mode}`) : current.label}
               </span>
@@ -319,7 +304,7 @@ export function Composer({
                     closeOnClick
                     className="items-start gap-2.5 rounded-[10px] py-2 pr-8 pl-2.5"
                   >
-                    <item.icon className="mt-0.5" />
+                    {!page && <item.icon className="mt-0.5" />}
                     <span className="grid gap-0.5">
                       <span className="text-[13.5px] font-medium">{item.label}</span>
                       <span className="text-muted-foreground text-xs leading-snug">
@@ -368,34 +353,28 @@ export function Composer({
             />
           ))}
 
-        {!page && (
-          <>
-            <div className="flex-1" />
-            {cost}
-          </>
-        )}
-        <motion.button
-          type="submit"
-          whileTap={TAP}
-          disabled={disabled}
-          aria-label={page ? actionLabel : t("composer.submit")}
-          aria-description={
-            page && total !== undefined ? t("miiqo.cost", { count: total }) : undefined
-          }
-          aria-busy={sending || undefined}
-          title={hint ?? t("composer.submitHint")}
-          className="bg-foreground text-background focus-visible:ring-ring/50 disabled:bg-muted disabled:text-muted-foreground grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors duration-120 hover:opacity-90 focus-visible:ring-3 disabled:opacity-100"
-        >
-          {sending ? (
-            <Loader2 className="size-4.5 motion-safe:animate-spin" />
-          ) : page ? (
-            <Sparkles className="size-4.5" />
-          ) : (
-            <ArrowUp className="size-4.5" />
-          )}
-          {page && <span className="truncate">{actionLabel}</span>}
-          {page && cost}
-        </motion.button>
+        {!page && <div className="flex-1" />}
+        <div className={page ? "mq-actions" : "contents"}>
+          {cost}
+          <motion.button
+            type="submit"
+            whileTap={TAP}
+            disabled={disabled}
+            aria-label={page ? actionLabel : t("composer.submit")}
+            aria-description={
+              page && total !== undefined ? t("miiqo.cost", { count: total }) : undefined
+            }
+            aria-busy={sending || undefined}
+            title={hint ?? t("composer.submitHint")}
+            className="bg-foreground text-background focus-visible:ring-ring/50 disabled:bg-muted disabled:text-muted-foreground grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors duration-120 hover:opacity-90 focus-visible:ring-3 disabled:opacity-100"
+          >
+            {sending ? (
+              <Loader2 className="size-4.5 motion-safe:animate-spin" />
+            ) : (
+              <ArrowUp className="size-4.5" />
+            )}
+          </motion.button>
+        </div>
       </div>
 
       {drag && <div className="mq-drop">{t("miiqo.drag")}</div>}

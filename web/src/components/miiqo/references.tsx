@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 import { useTranslation } from "react-i18next";
-import { Crop, ImagePlus, LoaderCircle, Music, Plus, RotateCw, X } from "lucide-react";
+import { Crop, LoaderCircle, Plus, RotateCw, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { RefPeek } from "@/components/canvas/use-ref-peek";
+import { RefMedia, useReferenceLimits } from "@/components/home/composer-refs";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { DialogSession } from "@/components/dialog-session";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,6 @@ import { replaceImage, stageReference } from "@/hooks/use-composer-refs";
 import type { useGeneration } from "@/hooks/use-generation";
 import { useComposerStore } from "@/store/composer";
 import type { ComposerRef } from "@/utils/conversation/submission";
-import { acceptableRefKinds, refMax } from "@/utils/tasks/capabilities";
 
 const imageTypes = ["image/png", "image/jpeg", "image/webp"];
 
@@ -50,7 +50,8 @@ type Generation = ReturnType<typeof useGeneration>;
 
 export function useReferences(generation: Generation, guest: boolean) {
   const { t } = useTranslation("home");
-  const { model, refTools, sending } = generation;
+  const { model, refTools, sending, refs } = generation;
+  const limits = useReferenceLimits(refs, model?.capabilities, !!model);
   const [editor, setEditor] = useState<ComposerRef>();
   const undo = useRef<{
     id: string | number;
@@ -110,7 +111,7 @@ export function useReferences(generation: Generation, guest: boolean) {
     });
     undo.current = { id, item, file, index };
   }
-  return { editor, setEditor, remove, add };
+  return { editor, setEditor, remove, add, limits };
 }
 
 function Editor({
@@ -287,118 +288,112 @@ function Editor({
   );
 }
 
+type ReferenceTools = ReturnType<typeof useReferences>;
+
+/** 加号常驻工具栏，选图和移除预览时保留同一个文件选择器。 */
+export function ReferenceUpload({ tools, disabled }: { tools: ReferenceTools; disabled: boolean }) {
+  const { t } = useTranslation("home");
+  const input = useRef<HTMLInputElement>(null);
+  const { accepted, disabledReason, uploadHint } = tools.limits;
+  return (
+    <>
+      <input
+        hidden
+        type="file"
+        ref={input}
+        multiple
+        accept={accepted.map((kind) => kind + "/*").join(",")}
+        onChange={(event) => {
+          tools.add(Array.from(event.currentTarget.files ?? []));
+          event.currentTarget.value = "";
+        }}
+      />
+      <button
+        type="button"
+        className="mq-upload"
+        aria-label={t("miiqo.add")}
+        title={uploadHint}
+        disabled={disabled || disabledReason !== null}
+        onClick={() => input.current?.click()}
+      >
+        <Plus aria-hidden />
+      </button>
+    </>
+  );
+}
+
+/** 参考素材按选择次序平铺在提示词上方。大图从 Portal 预览，不受横向滚动区裁剪。 */
 export function References({
-  children,
   generation,
   tools,
   ratio,
 }: {
   generation: Generation;
-  tools: ReturnType<typeof useReferences>;
+  tools: ReferenceTools;
   ratio: number;
-  children?: ReactNode;
 }) {
   const { t } = useTranslation("home");
-  const { refs, refTools, sending, model } = generation;
-  const { editor, add, setEditor, remove } = tools;
-  const input = useRef<HTMLInputElement>(null);
+  const { refs, refTools, sending } = generation;
+  const { editor, setEditor, remove, limits } = tools;
   const [locked, setLocked] = useState(false);
-  const caps = model?.capabilities;
-  const accepted = acceptableRefKinds(caps);
-  const full = accepted.every(
-    (kind) => refs.filter((item) => item.kind === kind).length >= refMax(caps, kind),
-  );
-  const disabled = sending;
   const close = () => setEditor(undefined);
   return (
     <>
-      {children || (
-        <div className="mq-refs">
-          <input
-            hidden
-            type="file"
-            ref={input}
-            multiple
-            accept={accepted.map((kind) => kind + "/*").join(",")}
-            onChange={(event) => {
-              void add(Array.from(event.currentTarget.files ?? []));
-              event.currentTarget.value = "";
-            }}
-          />
-          {refs.map((item) => {
+      {refs.length > 0 && (
+        <div className="mq-refs" role="group" aria-label={t("miiqo.media")}>
+          {refs.map((item, index) => {
             const editable =
               item.kind === "image" &&
               !!item.url &&
               (item.status === "done" || item.status === "local");
             const failed = item.status === "error";
-            const wait = item.status === "uploading";
+            const warning = limits.warningAt(index);
             return (
-              <div key={item.id} className="mq-asset">
-                <button
-                  type="button"
-                  className="mq-tile"
-                  aria-label={failed ? t("refs.retry") : editable ? t("miiqo.slot") : item.name}
-                  title={item.name}
-                  disabled={disabled || (!editable && !failed)}
-                  onClick={() => (failed ? refTools.retry(item.id) : setEditor(item))}
-                >
-                  {item.kind === "audio" ? (
-                    <Music />
-                  ) : item.kind === "video" ? (
-                    <video muted preload="metadata" src={item.url} playsInline />
-                  ) : (
-                    <img src={item.url} alt={item.name} />
-                  )}
-                  {wait ? (
-                    <span>
-                      <LoaderCircle className="animate-spin" />
-                    </span>
-                  ) : failed ? (
-                    <span>
-                      <RotateCw />
-                      {t("refs.retry")}
-                    </span>
-                  ) : editable ? (
-                    <Crop />
-                  ) : null}
-                </button>
-                <button
-                  type="button"
-                  className="mq-remove"
-                  disabled={disabled}
-                  aria-label={t("refs.remove", { name: item.name })}
-                  onClick={() => remove(item)}
-                >
-                  <X />
-                </button>
-              </div>
+              <RefPeek
+                key={item.id}
+                target={{ kind: item.kind, src: item.url, gone: !!editor }}
+                alt={t("refs.peekAlt", { name: item.name })}
+              >
+                {(bind) => (
+                  <div className="mq-asset" {...bind}>
+                    <button
+                      type="button"
+                      className="mq-tile"
+                      data-warning={warning ? true : undefined}
+                      aria-label={failed ? t("refs.retry") : editable ? t("miiqo.slot") : item.name}
+                      aria-description={warning}
+                      title={warning ?? item.name}
+                      disabled={sending || (!editable && !failed)}
+                      onClick={() => (failed ? refTools.retry(item.id) : setEditor(item))}
+                    >
+                      <RefMedia item={item} />
+                      {item.status === "uploading" ? (
+                        <span className="mq-tile-status">
+                          <LoaderCircle className="motion-safe:animate-spin" />
+                        </span>
+                      ) : failed ? (
+                        <span className="mq-tile-status">
+                          <RotateCw />
+                          {t("refs.retry")}
+                        </span>
+                      ) : editable ? (
+                        <Crop />
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      className="mq-remove"
+                      disabled={sending}
+                      aria-label={t("refs.remove", { name: item.name })}
+                      onClick={() => remove(item)}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                )}
+              </RefPeek>
             );
           })}
-          {(!refs.length || !full) && (
-            <button
-              type="button"
-              className="mq-upload"
-              aria-label={t("miiqo.add")}
-              title={
-                !model
-                  ? t("refs.noModel")
-                  : !accepted.length
-                    ? t("refs.unsupportedAll")
-                    : t("miiqo.add")
-              }
-              disabled={disabled || full}
-              onClick={() => input.current?.click()}
-            >
-              {refs.length ? <Plus /> : <ImagePlus />}
-              {refs.length === 0 && (
-                <span>
-                  {accepted.length === 1 && accepted[0] === "image"
-                    ? t("miiqo.reference")
-                    : t("miiqo.media")}
-                </span>
-              )}
-            </button>
-          )}
         </div>
       )}
       <Dialog

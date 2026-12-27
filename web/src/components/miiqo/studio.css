@@ -286,8 +286,7 @@ body:has(.mq-sky) {
   color: var(--ink);
 }
 .mq-login,
-.mq-create,
-.mq [data-slot="composer-tools"] button[type="submit"] {
+.mq-create {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -332,41 +331,14 @@ body:has(.mq-sky) {
   cursor: pointer;
   touch-action: manipulation;
 }
-.mq [data-slot="composer-tools"] button[type="submit"] {
-  min-width: 96px;
-  margin-inline-start: auto;
-  opacity: 1;
-}
-.mq [data-slot="composer-tools"] button[type="submit"] .lucide-sparkles {
-  color: var(--play);
-  fill: currentColor;
-  stroke-width: 1.5;
-  transition:
-    transform var(--base) var(--ease),
-    color var(--base);
-}
-.mq [data-slot="composer-tools"] button[type="submit"]:disabled {
-  opacity: 1;
-  cursor: default;
-  color: color-mix(in srgb, var(--faint) 73%, transparent);
-  background: var(--control);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mq-stroke) 48%, transparent);
-}
-.mq [data-slot="composer-tools"] button[type="submit"]:disabled .lucide-sparkles {
-  color: inherit;
-}
 @media (hover: hover) and (pointer: fine) {
   .mq-login:hover,
-  .mq-create:hover,
-  .mq [data-slot="composer-tools"] button[type="submit"]:enabled:hover {
+  .mq-create:hover {
     transform: translateY(-1px);
     box-shadow:
       inset 0 1px 0 var(--mq-highlight),
       0 3px 5px var(--shadow),
       0 7px 16px -3px var(--shadow);
-  }
-  .mq [data-slot="composer-tools"] button[type="submit"]:enabled:hover .lucide-sparkles {
-    transform: rotate(-10deg) scale(1.1);
   }
 }
 .mq :is(button, a):focus-visible,
@@ -501,10 +473,10 @@ body:has(.mq-sky) {
 }
 .mq [data-slot="composer"] {
   container-type: inline-size;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 15px 14px;
-  padding: 18px 17px 15px;
-  border-radius: 23px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 20px 16px 15px;
+  border-radius: 24px;
   background: linear-gradient(158deg, var(--mq-highlight), transparent 60%), var(--mq-panel);
   box-shadow:
     inset 0 0 0 1px var(--line),
@@ -521,11 +493,14 @@ body:has(.mq-sky) {
     0 0 0 4px color-mix(in srgb, var(--focus) 34%, transparent),
     0 18px 50px -7px var(--shadow);
 }
+.mq-prompt {
+  margin-inline: 6px;
+}
 .mq [data-miiqo-prompt] {
   color: var(--ink);
-  min-height: 60px;
-  padding-block: 1px;
-  font-size: 15px;
+  min-height: 66px;
+  padding: 0;
+  font-size: 16px;
   line-height: 1.6;
   caret-color: var(--focus);
   scrollbar-width: thin;
@@ -533,7 +508,7 @@ body:has(.mq-sky) {
 }
 .mq [data-miiqo-prompt]::placeholder {
   color: var(--faint);
-  opacity: 0.82;
+  opacity: 0.76;
   transition: opacity var(--base);
 }
 .mq [data-miiqo-prompt]:focus::placeholder {
@@ -542,49 +517,69 @@ body:has(.mq-sky) {
 .mq [data-miiqo-prompt]::selection {
   background: color-mix(in srgb, var(--focus) 22%, transparent);
 }
+/* 加号和发送键在工具栏两端，报价是独立的文字，随参数更新。 */
 .mq [data-slot="composer-tools"] {
+  --tool-size: 36px;
   min-width: 0;
   gap: 6px;
 }
-.mq [data-slot="composer-tools"] button[type="submit"] {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding-inline: 15px 13px;
-  height: 38px;
-  min-width: 100px;
-  border-radius: 12px;
-  gap: 6px;
+.mq-models,
+.mq-params,
+.mq-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 4px;
 }
-.mq [data-slot="composer-tools"] button[type="submit"]:disabled {
-  color: color-mix(in srgb, var(--ink) 65%, transparent);
-  background: color-mix(in srgb, var(--button) 9%, transparent);
+.mq-models {
+  flex: 0 1 auto;
 }
-.mq [data-slot="composer-tools"] button[type="submit"] .mq-cost {
-  border-inline-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
-  padding-inline-start: 9px;
-  margin-inline-start: 3px;
-  gap: 3px;
-  line-height: 16px;
+.mq-params {
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  max-width: 48%;
+  gap: 2px;
+}
+.mq-actions {
+  flex: none;
+  gap: 12px;
+  margin-inline-start: auto;
+}
+.mq .mq-cost {
+  gap: 4px;
+  font-weight: 550;
   font-size: 13px;
-  font-weight: 620;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.mq [data-slot="composer-tools"] button[type="submit"] .mq-cost .lucide-carrot {
-  width: 17px;
-  height: 17px;
+.mq .mq-cost:not(.text-destructive) {
+  color: var(--faint);
 }
-.mq [data-slot="composer-tools"] button[type="submit"] .lucide-sparkles {
-  width: 15px;
-  height: 15px;
+.mq .mq-cost [data-slot="credit-mark"] {
+  width: 16px;
+  height: 16px;
 }
-@keyframes mq-illuminate {
-  from {
-    transform: translateX(-115%) skew(-18deg);
-  }
-  to {
-    transform: translateX(140%) skew(-18deg);
-  }
+.mq .mq-actions button[type="submit"] {
+  width: 38px;
+  height: 38px;
+  color: var(--button-ink);
+  background: var(--button);
+  border-radius: 50%;
+  box-shadow: 0 3px 8px var(--shadow);
+  transition:
+    transform var(--quick) var(--ease),
+    background-color var(--base),
+    color var(--base);
+}
+.mq .mq-actions button[type="submit"]:disabled {
+  background: color-mix(in srgb, var(--button) 50%, transparent);
+  box-shadow: none;
+  opacity: 1;
+}
+.mq .mq-actions .lucide-arrow-up {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.3;
 }
 @keyframes mq-pop {
   0% {
@@ -600,62 +595,23 @@ body:has(.mq-sky) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mq [data-slot="composer-tools"] button[type="submit"]:enabled::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent, var(--mq-highlight), transparent);
-    opacity: 0.44;
-    animation: mq-illuminate 240ms var(--ease) both;
-    pointer-events: none;
-  }
   .mq .mq-cost > span,
   .mq .mq-asset {
     animation: mq-pop 220ms var(--ease);
   }
-  .mq [data-slot="composer-tools"] button[type="submit"]:enabled .lucide-carrot {
-    transition: transform var(--base) var(--ease);
-  }
-  .mq [data-slot="composer-tools"] button[type="submit"]:enabled:hover .lucide-carrot {
-    transform: rotate(12deg) translateY(-1px);
-  }
-}
-.mq-models,
-.mq-params {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 4px;
-}
-.mq-models {
-  flex: 0 1 auto;
-  max-width: 46%;
-}
-.mq-params {
-  flex: 0 1 auto;
-  padding-inline-start: 8px;
-  position: relative;
-}
-.mq-params:not(:empty)::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  width: 1px;
-  height: 18px;
-  background: var(--mq-stroke);
 }
 .mq :is(.mq-models, .mq-params) > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding-inline: 10px;
+  padding-inline: 9px;
   min-width: 0;
-  height: 36px;
-  border-radius: 11px;
+  height: var(--tool-size);
+  border-radius: 10px;
   color: var(--faint);
   font-size: 13.5px;
-  font-weight: 540;
+  font-weight: 500;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   transition:
@@ -663,24 +619,66 @@ body:has(.mq-sky) {
     color var(--quick),
     transform var(--quick) var(--ease);
 }
-.mq .mq-models > button:first-child {
-  background: var(--control);
-  box-shadow: inset 0 0 0 1px var(--mq-stroke);
+.mq .mq-models > .mq-upload {
+  flex: none;
+  width: var(--tool-size);
+  border-radius: 50%;
+  padding: 0;
+  margin-inline-end: 3px;
   color: var(--ink);
+  background: var(--control);
+}
+.mq-upload svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.9;
+}
+.mq-upload:disabled {
+  opacity: 0.55;
+}
+.mq .mq-models [data-control="mode"] {
+  flex: none;
   font-weight: 600;
-  flex-shrink: 0;
+  color: color-mix(in srgb, var(--focus) 80%, var(--ink));
 }
 .mq .mq-models [data-control="model"] {
   color: var(--ink);
-  font-weight: 600;
-  max-width: 210px;
+  font-weight: 550;
+  max-width: 224px;
 }
-.mq .mq-params > button:not([data-control="format"]) {
+.mq-models [data-slot="vendor-avatar"] {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  box-shadow: none;
+}
+.mq:not([data-scene="night"]) .mq-models [data-slot="vendor-avatar"] {
+  background: transparent;
+}
+.mq-models [data-slot="vendor-avatar"] > svg {
+  width: 90%;
+  height: 90%;
+}
+/* 官方 OpenAI 素材内含四周留白，按标志主体与其它厂商对齐。 */
+.mq-models [data-vendor="openai"] img {
+  transform: scale(1.65);
+}
+.mq[data-scene="night"] .mq-models [data-vendor="openai"] {
+  background: transparent;
+}
+.mq[data-scene="night"] .mq-models [data-vendor="openai"] img {
+  filter: invert(1);
+}
+.mq .mq-params > button {
   flex: none;
 }
 .mq .mq-params [data-control="format"] {
-  min-width: 64px;
-  max-width: 160px;
+  max-width: 100%;
+}
+.mq .mq-params > button > .lucide {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.85;
 }
 .mq
   :is(.mq-models, .mq-params)
@@ -698,18 +696,13 @@ body:has(.mq-sky) {
 .mq-create:active {
   transform: scale(0.96);
 }
-.mq :is(.mq-models, .mq-params) > button > svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-}
-.mq :is(.mq-models, .mq-params) > button > .lucide-chevron-down {
+.mq-models > button > .lucide-chevron-down {
   width: 13px;
   height: 13px;
   opacity: 0.7;
   transition: transform var(--base) var(--ease);
 }
-.mq :is(.mq-models, .mq-params) > button[aria-expanded="true"] > .lucide-chevron-down {
+.mq-models > button[aria-expanded="true"] > .lucide-chevron-down {
   transform: rotate(180deg);
 }
 .mq .mq-guest-hint {
@@ -771,29 +764,6 @@ body:has(.mq-sky) {
     transform: none !important;
   }
 }
-.mq [data-slot="composer-refs"] {
-  color: var(--ink);
-  align-self: start;
-}
-.mq [data-slot="composer-refs"] > button[data-tile="true"] {
-  background: var(--control);
-  border-color: color-mix(in srgb, var(--ink) 26%, transparent);
-  color: var(--faint);
-}
-.mq [data-slot="composer-refs"] > button[data-tile="true"]:enabled:hover {
-  background: var(--control-hover);
-  color: var(--ink);
-}
-.mq-refs :is(.mq-tile, .mq-upload, .mq-remove) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 15px;
-  transition: background var(--base);
-}
-.mq .mq-refs .mq-remove {
-  border-radius: 50%;
-}
 .mq-showcase {
   display: inline-flex;
   align-items: center;
@@ -808,119 +778,91 @@ body:has(.mq-sky) {
 .mq-showcase:hover {
   background: var(--active);
 }
-.mq-upload:enabled:hover {
-  color: var(--ink);
-  background: var(--control-hover);
-  border-color: color-mix(in srgb, var(--focus) 48%, transparent);
-}
-.mq-upload:enabled:active,
-.mq-tile:active {
-  transform: scale(0.97);
-}
 .mq-refs {
-  align-self: start;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  flex-shrink: 0;
-}
-.mq-upload,
-.mq-tile {
-  height: 60px;
-  width: 54px;
-  flex-shrink: 0;
-  white-space: nowrap;
-  flex-direction: column;
-  gap: 5px;
-  position: relative;
-  color: var(--faint);
-  font-size: 13px;
-  font-weight: 540;
-  background-color: var(--control);
-}
-.mq .mq-refs :is(.mq-tile, .mq-upload) {
-  border-radius: 12px;
-}
-.mq-upload {
-  border: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent);
-  font-size: 11.5px;
-  gap: 3px;
-}
-.mq .mq-refs :is(.mq-upload, .mq-tile) {
-  transition:
-    transform var(--base) var(--ease),
-    color var(--quick),
-    background-color var(--base),
-    border-color var(--base);
-}
-.mq-upload svg {
-  width: 21px;
-  height: 21px;
-}
-.mq-upload .lucide-image-plus {
-  width: 21px;
-  height: 21px;
-  stroke-width: 1.7;
-  transform: rotate(-6deg);
-  transition: transform var(--base) var(--ease);
-}
-.mq-upload:enabled:is(:hover, :focus-visible) .lucide-image-plus {
-  transform: translateY(-2px) rotate(0);
-}
-.mq-upload:disabled {
-  opacity: 0.65;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 9px 10px;
+  margin: -9px -4px;
+  gap: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-hover) transparent;
 }
 .mq-asset {
+  display: flex;
+  flex: none;
   position: relative;
 }
-.mq-asset + .mq-upload {
-  width: 44px;
-  height: 56px;
-}
 .mq-tile {
+  position: relative;
   overflow: hidden;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
   box-shadow: 0 0 0 1px var(--corner);
   background: var(--control);
+  transition: transform var(--quick) var(--ease);
 }
-.mq-tile :is(img, video) {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.mq-tile[data-warning] {
+  box-shadow: 0 0 0 2px var(--status-warning);
+}
+.mq-tile:enabled:active {
+  transform: scale(0.97);
 }
 .mq-tile .lucide-crop {
   position: absolute;
   bottom: 5px;
   right: 5px;
+  width: 14px;
+  height: 14px;
   color: white;
   filter: drop-shadow(0 0 2px black);
 }
-.mq-tile span {
+.mq-tile-status {
   position: absolute;
   inset: 0;
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 4px;
+  gap: 3px;
+  font-size: 11px;
   background: #10182d88;
   color: white;
 }
+.mq-tile-status svg {
+  width: 16px;
+  height: 16px;
+}
 .mq-remove {
   position: absolute;
-  right: -7px;
-  top: -7px;
+  right: -6px;
+  top: -6px;
   padding: 4px;
+  border-radius: 50%;
   background: var(--button);
   color: var(--button-ink);
+  box-shadow: 0 0 0 2px var(--card);
 }
 .mq-remove svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
 }
 .mq-remove::before {
   content: "";
   position: absolute;
-  inset: -9px;
+  inset: -5px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mq-remove,
+  .mq-tile .lucide-crop {
+    opacity: 0;
+    transition: opacity var(--quick);
+  }
+  .mq-asset:is(:hover, :focus-within) :is(.mq-remove, .lucide-crop) {
+    opacity: 1;
+  }
 }
 .mq-drop {
   position: absolute;
@@ -934,51 +876,38 @@ body:has(.mq-sky) {
   z-index: 3;
 }
 
+/* 用卡片可用宽度换行，打开侧栏也给型号与画幅各留一行。 */
 @container (max-width: 700px) {
-  .mq :is(.mq-models, .mq-params) > button {
-    padding-inline: 7px;
-    font-size: 13px;
-    gap: 4px;
-  }
-  .mq-params {
-    gap: 2px;
-  }
-  .mq .mq-params > button > .lucide-chevron-down {
-    display: none;
-  }
-}
-@container (max-width: 610px) {
   .mq [data-slot="composer-tools"] {
+    --tool-size: 40px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 4px;
+    gap: 4px 6px;
   }
   .mq-models {
     grid-column: 1 / -1;
-    max-width: 100%;
-    gap: 6px;
   }
   .mq .mq-models [data-control="model"] {
     max-width: 100%;
   }
   .mq-params {
-    padding: 0;
     grid-column: 1;
-    flex-wrap: wrap;
+    max-width: 100%;
+    row-gap: 0;
   }
-  .mq-params:not(:empty)::before {
-    display: none;
-  }
-  .mq :is(.mq-models, .mq-params) > button {
-    min-height: 40px;
-  }
-  .mq [data-slot="composer-tools"] button[type="submit"] {
+  .mq-actions {
     grid-column: 2;
     align-self: end;
-    padding-inline: 12px;
-    min-width: 0;
+    gap: 8px;
+  }
+  .mq .mq-actions button[type="submit"] {
+    width: var(--tool-size);
+    height: var(--tool-size);
+  }
+  .mq :is(.mq-models, .mq-params) > button {
+    padding-inline: 7px;
+    font-size: 13px;
     gap: 5px;
-    height: 40px;
   }
 }
 @container (max-width: 540px) {
@@ -1005,39 +934,28 @@ body:has(.mq-sky) {
     display: none;
   }
   .mq :is(.mq-params, .mq-models) > button {
-    padding-inline: 6px;
+    padding-inline: 5px;
     gap: 4px;
   }
-  .mq [data-slot="composer-tools"] button[type="submit"] {
-    padding-inline: 10px;
-    font-size: 13px;
-    gap: 4px;
-  }
-  .mq [data-slot="composer-tools"] button[type="submit"] .mq-cost {
-    margin-inline-start: 0;
-    padding-inline-start: 6px;
+  .mq-models {
     gap: 2px;
   }
-  .mq .mq-params > [data-control="count"] > svg:first-child,
-  .mq .mq-params > [data-control="duration"] > svg:first-child {
+  .mq .mq-models > .mq-upload {
+    margin-inline-end: 0;
+  }
+}
+@container (max-width: 290px) {
+  .mq [data-control="model"] > .lucide-chevron-down,
+  .mq .mq-params > [data-control="count"] > svg {
     display: none;
   }
 }
-@container (max-width: 325px) {
-  .mq [data-slot="composer-tools"] button[type="submit"] .lucide-sparkles {
-    display: none;
-  }
-  .mq .mq-models > button:first-child > svg:first-child {
-    display: none;
-  }
-}
-@container (max-width: 265px) {
+@container (max-width: 245px) {
   .mq [data-slot="composer-tools"] {
     grid-template-columns: minmax(0, 1fr);
   }
-  .mq [data-slot="composer-tools"] button[type="submit"] {
+  .mq-actions {
     grid-column: 1;
-    width: 100%;
   }
 }
 @media (max-width: 767px) {
@@ -1062,25 +980,14 @@ body:has(.mq-sky) {
     padding-inline: 14px;
   }
   .mq [data-slot="composer"] {
-    padding: 15px 14px;
+    padding: 17px 12px 12px;
   }
   .mq [data-miiqo-prompt] {
-    font-size: 16px;
+    min-height: 56px;
   }
-  .mq-refs:has(.mq-asset) {
-    grid-column: 1 / -1;
-    flex-wrap: nowrap;
-    min-width: 0;
-    overflow-x: auto;
-    padding: 10px 8px;
-    margin: -8px;
-    scrollbar-width: thin;
-  }
-  .mq-refs:has(.mq-asset) + div {
-    grid-column: 1 / -1;
-  }
-  .mq-refs .mq-asset {
-    flex: none;
+  .mq-tile {
+    width: 48px;
+    height: 48px;
   }
   .mq-projects {
     min-height: 210px;
@@ -1118,15 +1025,7 @@ body:has(.mq-sky) {
     transition-duration: 0ms !important;
     animation: none !important;
   }
-  .mq
-    :is(
-      .mq-upload,
-      .mq-tile,
-      .mq-create,
-      .lucide-image-plus,
-      .lucide-sparkles,
-      button[type="submit"]
-    ),
+  .mq :is(.mq-upload, .mq-tile, .mq-create, button[type="submit"]),
   .mq-theme,
   .mq-login {
     transform: none !important;

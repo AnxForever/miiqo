@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Clock3, Layers, Scan } from "lucide-react";
+import { Clock3, GalleryHorizontalEnd, Scan } from "lucide-react";
 import type { ModelInfo, ParamOption } from "@/api/model/type";
 import { ParamRow } from "@/components/canvas/video-param-panel";
 import { ParamsPopover } from "@/components/home/composer-params";
@@ -43,7 +43,7 @@ function Choice({
       ? t("miiqo.imageCount", { count: Number(v) })
       : paramDisplayValue(field, v);
   };
-  const Icon = duration ? Clock3 : Layers;
+  const Icon = duration ? Clock3 : GalleryHorizontalEnd;
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
@@ -56,7 +56,6 @@ function Choice({
       >
         <Icon />
         {display(value)}
-        <ChevronDown />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         collisionAvoidance={{ side: "flip", align: "shift" }}
@@ -202,7 +201,6 @@ function Format({
       >
         {ratio ? <RatioIcon ratio={ratio} /> : <Scan />}
         <span className="truncate">{summary}</span>
-        <ChevronDown />
       </PopoverTrigger>
       <PopoverContent
         aria-label={title}
@@ -258,11 +256,11 @@ export function QuickParams(props: QuickProps) {
   };
   return (
     <div className="mq-params empty:hidden">
-      {count && <Choice {...props} field={count} />}
-      {duration && <Choice {...props} field={duration} />}
       {formats.length > 0 && (
         <Format fields={formats} params={params} disabled={disabled} onChange={onChange} />
       )}
+      {duration && <Choice {...props} field={duration} />}
+      {count && <Choice {...props} field={count} />}
       <ParamsPopover
         compact
         model={more}
