@@ -264,6 +264,7 @@
     "mute": "静音（M）"
   },
   "mediaLightbox": {
+    "page": "本页",
     "imageFailed": "原图加载失败",
     "retry": "重试",
     "videoFailed": "视频无法播放",
@@ -601,7 +602,8 @@
     "locateRef": "引用：{{name}}，点击定位到节点",
     "unlink": "断开「{{name}}」的引用",
     "manualRef": "{{name}}（手动添加）",
-    "removeRef": "移除这份素材",
+    "removeRef": "移除「{{name}}」",
+    "openManualRef": "预览「{{name}}」",
     "referenceHint": "引用画布里的素材（会自动连线）",
     "selectPerson": "从真人库选择",
     "uploadRef": "上传参考素材"

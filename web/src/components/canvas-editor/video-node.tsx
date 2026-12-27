@@ -398,6 +398,7 @@ export function TaskPromptPanel({
       >
         <RefStrip
           items={vm.refItems}
+          imageOrder={vm.filingImages}
           manual={vm.manualRefItems}
           candidates={() =>
             vm.mention

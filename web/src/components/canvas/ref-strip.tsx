@@ -15,9 +15,10 @@ import {
   X,
 } from "lucide-react";
 
-import { uploadAsset } from "@/api/asset";
+import { mapAsset, uploadAsset } from "@/api/asset";
 import type { AssetDto } from "@/api/asset/type";
 import type { RefKind } from "@/api/model/type";
+import { AssetPreview } from "@/components/assets/asset-preview";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +37,7 @@ import { DURATION, EASE_OUT, SPRING, TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { ParamAsset } from "@/types";
 import type { RefKey } from "@/utils/tasks/capabilities";
+import type { CanvasFilingImage } from "@/utils/virtual-human/canvas-filing";
 
 import { OfficialVoiceMenuContent, useOfficialVoices } from "./official-voice-picker";
 import { RefThumb, usePromptRefs, type RefSource } from "./prompt-mention";
@@ -68,7 +70,7 @@ export type UploadKind = {
 const ACCEPT: Record<RefKind, string> = { image: "image/*", video: "video/*", audio: "audio/*" };
 
 const TILE =
-  "relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md bg-foreground/8 outline-none ring-1 ring-chrome-border transition-[box-shadow,opacity] duration-120 focus-visible:ring-2 focus-visible:ring-node-ring";
+  "relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-foreground/8 outline-none ring-1 ring-chrome-border transition-[box-shadow,opacity] duration-120 focus-visible:ring-2 focus-visible:ring-node-ring";
 
 /** 当前参考图的备案状态和单图操作。 */
 type RefFiling = {
@@ -143,12 +145,28 @@ function RemoveButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="focus-visible:ring-node-ring absolute top-[3px] right-[3px] z-10 grid size-4 place-items-center rounded-[5px] bg-black/60 text-white/80 outline-none transition-colors hover:bg-black/85 hover:text-white focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-2.5 [&_svg]:stroke-[2.4]"
+      className="focus-visible:ring-node-ring absolute top-0 right-0 z-10 grid size-6 cursor-pointer place-items-center rounded-full text-white outline-none focus-visible:ring-2 disabled:opacity-40 [&_svg]:size-[18px] [&_svg]:rounded-full [&_svg]:bg-black/65 [&_svg]:p-[3px] [&_svg]:stroke-[2.4] hover:[&_svg]:bg-black/90"
     >
       <X />
     </motion.button>
   );
 }
+
+/** 编号来自最终任务输入。一个图片素材可能同时由上游节点和手动选择提供。 */
+function ImagePosition({ index }: { index: number | undefined }) {
+  if (!index) return null;
+  return (
+    <span
+      data-slot="ref-position"
+      aria-hidden
+      className="pointer-events-none absolute bottom-[3px] left-[3px] grid h-[18px] min-w-[18px] place-items-center rounded-md bg-black/70 px-1 text-[11px] leading-none font-semibold text-white tabular-nums"
+    >
+      {index}
+    </span>
+  );
+}
+
+const KIND_BY_KEY: Record<RefKey, RefKind> = { images: "image", videos: "video", audios: "audio" };
 
 /** 缩略图角上的小标：左上是「来自连线」，右下标视频 */
 function Badge({ className, children }: { className: string; children: ReactNode }) {
@@ -172,6 +190,7 @@ function Badge({ className, children }: { className: string; children: ReactNode
  */
 export function RefStrip({
   items,
+  imageOrder,
   manual,
   candidates,
   onLink,
@@ -189,6 +208,8 @@ export function RefStrip({
   disabled,
 }: {
   items: RefItem[];
+  /** 已按任务输入去重、排序的图片。角色补充图也占用图号。 */
+  imageOrder?: ReadonlyArray<Pick<CanvasFilingImage, "keys">>;
   manual: ManualRef[];
   /** 打开「+」菜单时现取：画布里还没连、接得上的素材 */
   candidates: () => RefSource[];
@@ -222,6 +243,26 @@ export function RefStrip({
   const reduce = useReducedMotion();
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const positions = new Map<string, number>();
+  if (imageOrder && imageOrder.length > 1) {
+    imageOrder.forEach((image, index) => {
+      for (const key of image.keys) positions.set(key, index + 1);
+    });
+  }
+  const uploads = manual.map((ref) => {
+    const kind = ref.asset?.mediaType ?? KIND_BY_KEY[ref.key];
+    const name = ref.asset?.fileName || t("generation:record.asset", { id: ref.assetId });
+    return { ref, kind, name };
+  });
+  const previews = uploads.flatMap(({ ref, kind, name }) => {
+    const url = ref.asset?.url;
+    if (!url) return [];
+    const id = ref.assetId;
+    return [
+      { id, label: name, asset: mapAsset({ id, kind, url, file_name: ref.asset?.fileName }) },
+    ];
+  });
   const [choices, setChoices] = useState<RefSource[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -277,6 +318,7 @@ export function RefStrip({
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <div
+        data-slot="reference-strip"
         ref={scroller}
         className="nowheel -m-0.5 flex min-w-0 items-center gap-2 overflow-x-auto p-0.5 [scrollbar-width:none]"
       >
@@ -289,12 +331,15 @@ export function RefStrip({
             };
             const lit = refs?.highlight === item.id;
             const empty = item.kind === "script" ? !item.text?.trim() : !item.src;
+            const index = positions.get("source:" + item.id);
+            const position = index ? t("editor:filing.referenceNum", { index }) : undefined;
             const note =
               item.running || empty
-                ? " · " + t("mediaNode.notReady")
+                ? t("mediaNode.notReady")
                 : item.used
                   ? ""
-                  : " · " + t("mediaNode.unused");
+                  : t("mediaNode.unused");
+            const description = [position, note].filter(Boolean).join(" · ");
             return (
               // 悬停 / 聚焦时弹出大图（设计稿 10.1）；RefPeek 带着 key 站在 AnimatePresence 的直接子级上
               <RefPeek
@@ -320,13 +365,17 @@ export function RefStrip({
                     <motion.button
                       type="button"
                       whileTap={reduce ? undefined : TAP}
-                      title={t("mediaNode.locateRef", { name: item.label + note })}
+                      title={t("mediaNode.locateRef", {
+                        name: [item.label, description].filter(Boolean).join(" · "),
+                      })}
+                      aria-description={description || undefined}
                       aria-label={t("mediaNode.locateRef", { name: item.label })}
                       onClick={() => locate(item.id)}
                       className={cn("size-full outline-none", !item.used && "opacity-40")}
                     >
                       <RefThumb source={item} />
                     </motion.button>
+                    <ImagePosition index={index} />
                     {filing && (
                       <RefFilingBadge filing={filing} name={item.label} disabled={disabled} />
                     )}
@@ -348,8 +397,9 @@ export function RefStrip({
               </RefPeek>
             );
           })}
-          {manual.map((ref) => {
-            const name = ref.asset?.fileName ?? t("generation:record.asset", { id: ref.assetId });
+          {uploads.map(({ ref, kind, name }) => {
+            const index = ref.key === "images" ? positions.get("asset:" + ref.assetId) : undefined;
+            const position = index ? t("editor:filing.referenceNum", { index }) : undefined;
             const filing =
               ref.key === "images" ? filingItems?.get(`asset:${ref.assetId}`) : undefined;
             const remove = () => onRemoveManual(ref.key, ref.assetId);
@@ -357,10 +407,10 @@ export function RefStrip({
               <RefThumb
                 source={{
                   id: ref.assetId,
-                  kind: ref.asset?.mediaType ?? "image",
+                  kind,
                   label: name,
                   src: ref.asset?.url,
-                  mediaType: ref.asset?.mediaType,
+                  mediaType: kind,
                 }}
               />
             );
@@ -368,8 +418,8 @@ export function RefStrip({
               <RefPeek
                 key={`${ref.key}:${ref.assetId}`}
                 target={{
-                  kind: ref.asset?.mediaType ?? "image",
-                  mediaType: ref.asset?.mediaType,
+                  kind,
+                  mediaType: kind,
                   src: ref.asset?.url,
                 }}
                 alt={t("mediaNode.previewRef", { name })}
@@ -380,13 +430,31 @@ export function RefStrip({
                     {...peek}
                     exit={exit}
                     transition={SPRING}
-                    title={t("mediaNode.manualRef", { name })}
-                    className={TILE}
+                    title={[t("mediaNode.manualRef", { name }), position]
+                      .filter(Boolean)
+                      .join(" · ")}
+                    data-ref-kind={kind}
+                    className={cn(TILE, "focus-within:ring-node-ring focus-within:ring-2")}
                   >
-                    {thumb}
+                    {ref.asset?.url ? (
+                      <motion.button
+                        type="button"
+                        data-slot="preview-manual-ref"
+                        aria-label={t("mediaNode.openManualRef", { name })}
+                        aria-description={position}
+                        whileTap={reduce ? undefined : TAP}
+                        onClick={() => setPreviewId(ref.assetId)}
+                        className="size-full cursor-zoom-in outline-none"
+                      >
+                        {thumb}
+                      </motion.button>
+                    ) : (
+                      thumb
+                    )}
+                    <ImagePosition index={index} />
                     {filing && <RefFilingBadge filing={filing} name={name} disabled={disabled} />}
                     <RemoveButton
-                      label={t("mediaNode.removeRef")}
+                      label={t("mediaNode.removeRef", { name })}
                       disabled={disabled}
                       onClick={remove}
                     />
@@ -497,6 +565,15 @@ export function RefStrip({
           if (file) void upload(file);
         }}
       />
+      {previews.length > 0 && (
+        <AssetPreview
+          entries={previews}
+          targetId={previewId}
+          countLabel={t("generation:capabilities.upload.fallbackLabel")}
+          onTargetChange={setPreviewId}
+          onClose={() => setPreviewId(null)}
+        />
+      )}
       {humanPicker && (
         <HumanPickerDialog
           open={humanPickerOpen}

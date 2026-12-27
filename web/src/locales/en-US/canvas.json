@@ -264,6 +264,7 @@
     "mute": "Mute (M)"
   },
   "mediaLightbox": {
+    "page": "This page",
     "imageFailed": "Couldn't load the original image",
     "retry": "Retry",
     "videoFailed": "Can't play this video",
@@ -601,7 +602,8 @@
     "locateRef": "Locate the source node for {{name}}",
     "unlink": "Disconnect {{name}}",
     "manualRef": "{{name}} (added manually)",
-    "removeRef": "Remove reference",
+    "removeRef": "Remove {{name}}",
+    "openManualRef": "Preview {{name}}",
     "referenceHint": "Use media from the canvas and connect it automatically",
     "selectPerson": "Choose from people",
     "uploadRef": "Upload reference"
