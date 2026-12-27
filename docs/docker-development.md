@@ -2,11 +2,12 @@
 
 [简体中文](docker-development.zh-CN.md)
 
-`docker-compose.dev.yml` starts PostgreSQL, Redis, the Go backend and the Vite frontend.
+The development stack runs PostgreSQL, Redis, the Go backend, the canvas Agent and the Vite frontend. Install Docker Compose v2 and Node.js 22.19+ and run these commands from the repository root.
 
 ## Start
 
 ```bash
+npm ci --prefix agent
 docker compose -f docker-compose.dev.yml up --build
 ```
 

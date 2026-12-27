@@ -1,6 +1,6 @@
 # Development guide
 
-This guide is for contributors to Kule (`video-canvas`). It covers the development environment, the overall architecture, and the checks your changes must pass. For deployment and usage, see the root [README](../README.md). Some linked documents are in Chinese.
+This guide is for contributors to Miiqo. It covers the development environment, the overall architecture, and the checks your changes must pass. For deployment and usage, see the root [README](../README.md). Some linked documents are in Chinese.
 
 [简体中文](development.zh-CN.md)
 
@@ -8,14 +8,15 @@ This guide is for contributors to Kule (`video-canvas`). It covers the developme
 
 | Setup              | Requirements                                                                                                  |
 | ------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Docker development | Docker (with Compose v2)                                                                                      |
-| Local development  | Go 1.27, [Bun](https://bun.sh) 1.3, PostgreSQL 16, Redis 7; Node.js 22.19+ if you work on the Canvas Agent runtime |
+| Docker development | Docker with Compose v2, Node.js 22.19+ and npm |
+| Local development  | Go 1.27, [Bun](https://bun.sh) 1.4.3, PostgreSQL 16, Redis 7. Use Node.js 22.19+ if you work on the Canvas Agent runtime |
 
 ## Docker development environment
 
 ```bash
-git clone https://github.com/zaylora/video-canvas.git
-cd video-canvas
+git clone https://github.com/AnxForever/miiqo.git
+cd miiqo
+npm ci --prefix agent
 ./scripts/start-docker.sh  # On Windows run scripts/start-docker.bat; add -d to run in the background
 ```
 
@@ -82,7 +83,7 @@ flowchart LR
 ## Project layout
 
 ```text
-video-canvas/
+miiqo/
 ├── backend/        # Go backend: API, generation worker, plugin-runner, built-in plugins, updater
 ├── web/            # React frontend: home and conversations, canvas, director's desk, asset library, admin console
 ├── agent/          # Node runtime for the Canvas Agent
@@ -129,7 +130,7 @@ Before submitting, make sure these pass:
 make fmt && make lint && make test
 
 # Frontend (in web/)
-bun run typecheck && bun run lint && bun run format:check && bun test
+bun run typecheck && bun run lint && bun run format:check && bun run test
 
 # Agent runtime (in agent/, only when you change it)
 npm test

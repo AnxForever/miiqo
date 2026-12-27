@@ -2,11 +2,12 @@
 
 [English](docker-development.md)
 
-项目提供 `docker-compose.dev.yml`，启动 PostgreSQL、Redis、Go 后端和 Vite 前端。
+开发环境包含 PostgreSQL、Redis、Go 后端、画布 Agent 与 Vite 前端。请准备 Docker Compose v2 和 Node.js 22.19+，在仓库根目录执行以下命令。
 
 ## 启动
 
 ```bash
+npm ci --prefix agent
 docker compose -f docker-compose.dev.yml up --build
 ```
 

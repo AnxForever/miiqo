@@ -1,6 +1,6 @@
 # 开发指南
 
-本文面向参与连镜（`video-canvas`）开发的贡献者，说明如何搭建开发环境、项目的整体架构，以及提交代码前需要通过的检查。部署和使用见根目录 [README](../README.zh-CN.md)。
+本文面向参与米可 Miiqo 开发的贡献者，说明如何搭建开发环境、项目的整体架构，以及提交代码前需要通过的检查。部署和使用见根目录 [README](../README.zh-CN.md)。
 
 [English](development.md)
 
@@ -8,14 +8,15 @@
 
 | 方式        | 需要                                                                                         |
 | ----------- | -------------------------------------------------------------------------------------------- |
-| Docker 开发 | Docker（含 Compose v2）                                                                       |
-| 本地开发    | Go 1.27、[Bun](https://bun.sh) 1.3、PostgreSQL 16、Redis 7；开发画布 Agent 还需要 Node.js 22.19+ |
+| Docker 开发 | Docker（含 Compose v2）、Node.js 22.19+ 和 npm |
+| 本地开发    | Go 1.27、[Bun](https://bun.sh) 1.4.3、PostgreSQL 16、Redis 7，开发画布 Agent 还需要 Node.js 22.19+ |
 
 ## Docker 开发环境
 
 ```bash
-git clone https://github.com/zaylora/video-canvas.git
-cd video-canvas
+git clone https://github.com/AnxForever/miiqo.git
+cd miiqo
+npm ci --prefix agent
 ./scripts/start-docker.sh  # Windows 运行 scripts/start-docker.bat；加 -d 后台启动
 ```
 
@@ -82,7 +83,7 @@ flowchart LR
 ## 目录结构
 
 ```text
-video-canvas/
+miiqo/
 ├── backend/        # Go 后端：API、生成任务 worker、plugin-runner、内置插件、updater
 ├── web/            # React 前端：首页与对话、画布、导演台、资产库、管理后台
 ├── agent/          # 画布 Agent 的 Node 运行时
@@ -129,7 +130,7 @@ video-canvas/
 make fmt && make lint && make test
 
 # 前端（在 web/ 下）
-bun run typecheck && bun run lint && bun run format:check && bun test
+bun run typecheck && bun run lint && bun run format:check && bun run test
 
 # Agent 运行时（在 agent/ 下，仅改动它时需要）
 npm test

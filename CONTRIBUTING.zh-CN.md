@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你愿意为连镜（`video-canvas`）出力。本文说明如何提 Issue、提交代码和发起 Pull Request。开发环境、架构和检查命令见 [开发指南](docs/development.zh-CN.md)。
+感谢你愿意为米可 Miiqo 出力。本文说明如何提 Issue、提交代码和发起 Pull Request。开发环境、架构和检查命令见 [开发指南](docs/development.zh-CN.md)。
 
 [English](CONTRIBUTING.md)
 
@@ -90,7 +90,7 @@ docs(design): 3D 导演台补充面板可拖动调节的设计记录
 make fmt && make lint && make test
 
 # 前端（在 web/ 下）
-bun run typecheck && bun run lint && bun run format:check && bun test
+bun run typecheck && bun run lint && bun run format:check && bun run test
 
 # Agent 运行时（在 agent/ 下，仅改动它时）
 npm test
@@ -109,7 +109,7 @@ npm test
 
 ## 发起 Pull Request
 
-1. 把分支推到你的 Fork，向 `zaylora/video-canvas` 的 `master` 发起 PR。
+1. 把分支推到你的 Fork，向 `AnxForever/miiqo` 的 `master` 发起 PR。
 2. **标题**沿用提交信息格式：`feat(canvas): 支持节点分组`。
 3. **描述**按 PR 模板填写，至少说清：
    - **为什么改**：关联的 Issue（`Closes #123`）或要解决的问题；

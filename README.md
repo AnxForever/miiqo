@@ -1,76 +1,97 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="web/src/assets/auth/board.webp">
-    <img src="web/src/assets/auth/take.webp" width="94" alt="The Miiqo rabbit raising a clapperboard">
-  </picture>
-</p>
-
-<h1 align="center">Miiqo 米可</h1>
-
-<p align="center">
-  <strong>Turn ideas into shots.</strong><br>
-  An AI video studio for planning shots with Miiqo Agent and arranging scripts, stills and clips on a shared canvas.
-</p>
+<h1 align="center">
+  <a href="https://miiqo.cn/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/miiqo/banner-night.jpg">
+      <img src="docs/assets/miiqo/banner-sky.jpg" alt="Miiqo AI Video Studio · the Miiqo rabbit with a clapperboard" width="100%">
+    </picture>
+  </a>
+</h1>
 
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> · English · <a href="docs/assets/miiqo/tour-en.mp4?raw=1">▶ 30-second tour</a> · <a href="#run-locally">Run locally</a> · <a href="#brand-and-licensing">Brand and licensing</a>
+  <strong>Miiqo is an open-source AI video studio for scripting, storyboarding and editing on one canvas.</strong>
 </p>
 
 <p align="center">
-  <a href="docs/assets/miiqo/tour-en.mp4?raw=1">
+  <a href="https://miiqo.cn/"><strong>Open Miiqo ↗</strong></a> &nbsp;·&nbsp; <a href="docs/assets/miiqo/tour-en.mp4?raw=1">▶ 30-second tour</a> &nbsp;·&nbsp; <a href="#quick-start">Quick start</a> &nbsp;·&nbsp; <a href="docs/development.md">Docs</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/AnxForever/miiqo/actions/workflows/ci.yml"><img src="https://github.com/AnxForever/miiqo/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-3154A4?style=flat" alt="Code license MIT"></a>
+  <a href="BRANDING.md"><img src="https://img.shields.io/badge/brand-guidelines-8952A6?style=flat" alt="Brand guidelines"></a>
+</p>
+
+<p align="center">
+  <a href="docs/assets/miiqo/tour-en.mp4?raw=1"><img src="docs/assets/miiqo/canvas-en.jpg" width="100%" alt="A script and lighting references feed into a keyframe, with a shot plan beside it. Open the video tour."></a>
+  <br>
+  <sub>A Message Before the Rain Stops · Three shots in twelve seconds. Screenshots and recordings use sample data and built-in stills.</sub>
+</p>
+
+## Direct a 12-second scene
+
+The rain has just stopped. Lin He hears the café door chime behind her. She turns. The chair under the streetlamp is empty. A second light comes on in the window’s reflection.
+
+Sign in and open [Drama Studio](https://miiqo.cn/drama), expand **A Message Before the Rain Stops** and choose **Use this script**. Three crops of the same still take the viewer from the street to Lin He’s face, then to the glass.
+
+![The sample script with a wide shot of the street, a close-up of Lin He and a detail of the window](docs/assets/miiqo/shots-en.jpg)
+
+Select a script node on the canvas. Click the rabbit in the lower-right corner and use `@` to reference a node. Try giving Miiqo Agent a constraint.
+
+> Give me three shots, four seconds each. Wait for the chime before Lin He turns. Save the second light for the final second. How can we hint at who she’s waiting for without a voice-over?
+
+One suggestion from the demo is to frame the empty chair first. When the light comes on, reveal a scarf on the back of the chair **only in the reflection**. Add the idea to your storyboard and refine the framing, camera movement, dialogue and duration of each shot.
+
+| Workspace | What you can do |
+| --- | --- |
+| Canvas | Connect characters, locations and reference images. Compare takes, invite collaborators or share a read-only view. |
+| Miiqo Agent | Break a script into shots or organize selected nodes. Pick the shots and review their combined cost in carrots before approving generation. Deleting nodes also requires confirmation. |
+| Drama Studio | Paste text or import a `.txt`, `.md` or `.docx` file. Organize scripts, characters, locations and clips by episode. |
+| Timeline | Arrange clips on multiple tracks, trim individual shots and render the cut. |
+
+<details>
+<summary><strong>Give Miiqo Agent a recurring direction</strong></summary>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="web/src/assets/auth/board.webp">
+  <img align="right" src="web/src/assets/auth/take.webp" width="68" alt="Miiqo’s rabbit with a clapperboard">
+</picture>
+
+With creative memory enabled, try “Keep the camera still during dialogue.” Save the preference for this canvas or for all your canvases. You can review, correct or remove it later.
+
+<br clear="right">
+</details>
+
+## Start with a single image
+
+Drop a reference into the studio, choose **Video**, then set the aspect ratio and duration. You can start a draft before signing in and continue editing it afterwards. The carrot count beside **Generate** estimates the cost of this take.
+
+<p align="center">
+  <a href="https://miiqo.cn/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/miiqo/studio-night-en.jpg">
-      <img src="docs/assets/miiqo/studio-sky-en.jpg" width="100%" alt="The Miiqo studio with a rainy street reference, a 16:9 frame and a five-second video draft. Open the video tour">
+      <img src="docs/assets/miiqo/studio-sky-en.jpg" width="100%" alt="A rainy street reference in the studio, ready for a five-second widescreen shot">
     </picture>
   </a>
 </p>
 
-Miiqo builds on [Kule v0.8.6](https://github.com/zaylora/video-canvas/tree/9ff6bfc7d72c5b24589649546a5585151287ab07). Start with one reference image to try a shot, or import a novel and work through it episode by episode.
+In [Marketing Studio](https://miiqo.cn/marketing), open on light catching the rim of a cup, or follow someone carrying it around a corner. **Use opening** appends the direction to your brief and keeps the product images, model photo and settings in place.
 
-For a first take, drop a reference image into the studio, choose **Video**, and describe how the camera should move. Your draft carries over when you sign in. The carrot count beside **Generate** estimates the cost so you can adjust the frame, duration and model before submitting.
+![Two openings for the same coffee, a close-up of the cup and a shot of someone carrying it](docs/assets/miiqo/coffee-en.jpg)
 
-*The screenshots and recordings show a local build with sample projects, balances and conversations. The images come from the built-in examples.*
+## Quick start
 
-## Tell a story in three shots
-
-> As the rain eases, Lin He hears a café door chime. She turns. The chair under the streetlamp is empty. A second light comes on in the window’s reflection.
-
-Open **A Message Before the Rain Stops** in **Drama Studio**. The same still gives you three framings. A wide shot establishes the street. A close-up catches Lin He turning. A detail draws the eye to the glass. Choose **Use this script** to rewrite the scene, paste your own text, or upload a `.txt`, `.md` or `.docx` file.
-
-![Drama Studio shows three framings of the café scene alongside the sample script](docs/assets/miiqo/shots-en.jpg)
-
-## Direct the scene on the canvas
-
-On the infinite canvas, connect the script to a streetlight study and a reference for shooting through glass. Click the rabbit in the lower-right corner, use `@` to reference a node, and give Miiqo Agent a constraint.
-
-> Plan three shots outside the café. We have 12 seconds. Save the second light for the very last second.
-
-![The canvas connects a script and two visual references to a keyframe. Miiqo Agent outlines the 12-second scene in the side panel](docs/assets/miiqo/canvas-en.jpg)
-
-How could we hint at who Lin He is waiting for without a voice-over? The agent suggests framing the empty chair in the window. When the second light comes on, a scarf appears over the back of the chair.
-
-- **Review costs** by selecting which shots to generate and checking the combined estimate before approval. The agent also asks before deleting nodes.
-- **Save creative preferences** such as “Keep the camera still during dialogue.” When creative memory is enabled, choose whether a preference applies to this canvas or all your canvases.
-- **Assemble the cut** on a multitrack timeline in a canvas editing node. For a series, Drama Studio also organizes scripts, characters, locations and clips by episode.
-
-## Try two openings for a product video
-
-In **Marketing Studio**, start tight on the light catching the rim of a cup, or follow the person carrying it around a corner. **Use opening** appends the camera direction to your brief and keeps your product, model image and settings in place.
-
-![Marketing Studio offers two openings for the same coffee, a detail of the cup and a shot of someone carrying it](docs/assets/miiqo/coffee-en.jpg)
-
-## Run locally
-
-Install Docker Compose v2 and Node.js 22.19 or later. The development container mounts the local Agent directory, so install its dependencies first. Run both commands from this repository’s root.
+Install Git, Docker Compose v2 and Node.js 22.19 or later. The development container mounts the local Agent directory.
 
 ```sh
+git clone https://github.com/AnxForever/miiqo.git
+cd miiqo
 npm ci --prefix agent
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-1. Check [API health](http://localhost:8080/health), then open the [local studio](http://localhost:5173).
-2. Register the first account on a fresh database. It becomes the super administrator.
-3. Configure providers and enable models in the admin panel. Enable an Agent model to use Miiqo Agent. You can read the built-in script in Drama Studio right away.
+Open the [local studio](http://localhost:5173). The first account registered on an empty database becomes the super administrator. You can read the built-in script immediately. To generate media, configure a provider and enable the models you need in the admin panel. Miiqo Agent requires an enabled Agent model.
+
+[API health](http://localhost:8080/health) · [Docker development](docs/docker-development.md) · [Run from source](docs/development.md#local-development)
 
 <details>
 <summary>Hostnames and deployment</summary>
@@ -86,21 +107,23 @@ The production Compose file defaults to upstream images. Select images built fro
 
 </details>
 
-### Code and documentation
+## Development and contributions
 
-| Module | Responsibility |
+| Module | Where to start |
 | --- | --- |
 | [Web](web/) | React studio, infinite canvas, Drama Studio and Marketing Studio |
-| [Go backend](backend/README.md) | Authentication, providers, generation queues, billing and asset storage |
-| [Agent](agent/) | TypeScript service with SQLite persistence for sessions, runs and approvals |
-| [CLI](cli/README.md) | Sign in with a device code, edit a canvas, submit jobs and wait for results with `vc` |
+| [Go backend](backend/README.md) | Authentication, generation queues, billing, assets and [model plugins](backend/docs/plugin-contract.md) |
+| [Agent](agent/) | TypeScript service with SQLite storage for sessions, runs and approvals · [Creative memory](agent/src/creative-memory.ts) |
+| [CLI](cli/README.md) | Use `vc` to sign in, edit canvases, submit jobs and wait for results |
 
-[Development](docs/development.md) · [Docker development](docs/docker-development.md) · [Model plugin contract](backend/docs/plugin-contract.md) · [Upstream revision](UPSTREAM.txt)
+[Open an issue](https://github.com/AnxForever/miiqo/issues/new/choose) to report a problem. For setup, tests and pull requests, see the [development guide](docs/development.md) and [contributing guide](CONTRIBUTING.md).
 
-## Brand and licensing
+## License and brand
 
-**Third parties need prior written permission from the relevant rights holder to use Miiqo (in any letter case), 米可, 米可兔, the wordmark, logo or mascot as commercial branding.** This includes apps, websites, domains, hosted services, paid APIs, resold versions and advertising. Lawful attribution and accurate compatibility statements must avoid implying endorsement or affiliation.
+**The code is [MIT licensed](LICENSE).** You may modify, distribute, sell or host it commercially. Keep the copyright and permission notices when distributing copies or substantial portions.
 
-The respective rights holders reserve all rights in original Miiqo code, documentation and artwork. See the [full terms](LICENSE).
+The Miiqo, 米可 and 米可兔 names, logos, character artwork and brand animations have separate terms. You can clone the project and run it locally. For public releases, free or paid, use your own branding. Using Miiqo as your brand requires prior written permission. See [how to rebrand a fork](BRANDING.md).
 
-Thanks to the creators and contributors of Kule. The original Kule code, including upstream portions of modified files, is covered by the [MIT License](licenses/Kule-MIT.txt), Copyright (c) 2026 Smooth. Third-party materials carry their own terms. See the notices for [drama](backend/internal/drama/prompts/NOTICE.md), [marketing](backend/internal/marketing/methods/NOTICE.md) and [character models](web/public/director/LICENSE.txt).
+Miiqo builds on [Kule v0.8.6](https://github.com/zaylora/video-canvas/tree/9ff6bfc7d72c5b24589649546a5585151287ab07) by Smooth and the Kule contributors. This edition adds a studio that follows the time of day, an interactive rabbit companion, creative memory and carrot-based usage estimates.
+
+[Upstream revision](UPSTREAM.txt) · [Original Kule license](licenses/Kule-MIT.txt) · [Drama credits](backend/internal/drama/prompts/NOTICE.md) · [Marketing credits](backend/internal/marketing/methods/NOTICE.md) · [Character models](web/public/director/LICENSE.txt)

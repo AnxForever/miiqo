@@ -1,6 +1,6 @@
 # Contributing guide
 
-Thanks for helping improve Kule (`video-canvas`). This guide explains how to file issues, commit code and open pull requests. For environment setup, architecture and check commands, see the [development guide](docs/development.md). Some linked documents are in Chinese.
+Thanks for helping improve Miiqo. This guide explains how to file issues, commit code and open pull requests. For environment setup, architecture and check commands, see the [development guide](docs/development.md). Some linked documents are in Chinese.
 
 [简体中文](CONTRIBUTING.zh-CN.md)
 
@@ -90,7 +90,7 @@ Run what matches your change (details in the [development guide](docs/developmen
 make fmt && make lint && make test
 
 # Frontend (in web/)
-bun run typecheck && bun run lint && bun run format:check && bun test
+bun run typecheck && bun run lint && bun run format:check && bun run test
 
 # Agent runtime (in agent/, only when you change it)
 npm test
@@ -108,7 +108,7 @@ Running `pre-commit install` is recommended; it runs most of these checks on com
 
 ## Opening a pull request
 
-1. Push your branch to your fork and open a PR against `master` of `zaylora/video-canvas`.
+1. Push your branch to your fork and open a PR against `master` of `AnxForever/miiqo`.
 2. **Title** follows the commit format: `feat(canvas): 支持节点分组`.
 3. **Description** follows the PR template and must at least cover:
    - **Why**: the linked issue (`Closes #123`) or the problem being solved;
