@@ -130,6 +130,23 @@
     },
     "openConflicts": "处理协作冲突"
   },
+  "canvasTheme": {
+    "title": "画布主题",
+    "system": "跟随系统",
+    "light": "浅色",
+    "dark": "深色"
+  },
+  "shotStrip": {
+    "compare": "画面对比",
+    "left": "左侧画面",
+    "right": "右侧画面",
+    "divider": "画面对比分隔线",
+    "title": "镜头带",
+    "previous": "上一组镜头",
+    "next": "下一组镜头",
+    "locate": "定位到 {{label}}",
+    "frame": "镜头 {{index}}"
+  },
   "emptyState": {
     "upload": "上传素材",
     "uploadHint": "图片、视频、音频",

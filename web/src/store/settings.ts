@@ -36,6 +36,8 @@ export type Settings = {
   collaborationAlignment: boolean;
   // 通用
   theme: ThemeSetting;
+  /** 独立画布的外观偏好，与首页场景、短剧工作台分开保存。 */
+  canvasTheme: ThemeSetting;
   /** 空画布时顶部那条操作提示 */
   showHints: boolean;
   // 模型：种类 -> 模型 id，新建节点时按它预选，没记的种类走清单第一条
@@ -54,7 +56,11 @@ type SettingsActions = {
   resetSettings: (keys?: readonly (keyof Settings)[]) => void;
 };
 
-export type SettingsStore = Settings & SettingsActions;
+export type SettingsStore = Settings & SettingsActions & { canvasActive: boolean };
+
+/** 弹窗、画布和消息提示须使用当前页面的同一套明暗外观。 */
+export const activeTheme = (state: SettingsStore) =>
+  state.canvasActive ? state.canvasTheme : state.theme;
 
 /** 背景点阵 / 线条的间距 */
 export const GRID_SIZE = 20;
@@ -64,6 +70,7 @@ const DEFAULT_SETTINGS: Settings = {
   wheelMode: "pan",
   collaborationAlignment: true,
   theme: "dark",
+  canvasTheme: "light",
   showHints: true,
   defaultModels: {},
   customModels: [],
@@ -79,10 +86,10 @@ export const useSettingsStore = create<SettingsStore>()(
   persist(
     (set, get) => ({
       ...DEFAULT_SETTINGS,
+      canvasActive: false,
 
       updateSettings: (key, value) => {
         set({ [key]: value } as Pick<Settings, typeof key>);
-        if (key === "theme") applyTheme(get().theme);
       },
 
       setDefaultModel: (kind, modelId) =>
@@ -114,7 +121,6 @@ export const useSettingsStore = create<SettingsStore>()(
           ? Object.fromEntries(keys.map((key) => [key, DEFAULT_SETTINGS[key]]))
           : DEFAULT_SETTINGS;
         set(defaults);
-        if (!keys || keys.includes("theme")) applyTheme(DEFAULT_SETTINGS.theme);
       },
     }),
     {
@@ -125,6 +131,7 @@ export const useSettingsStore = create<SettingsStore>()(
         wheelMode,
         collaborationAlignment,
         theme,
+        canvasTheme,
         showHints,
         defaultModels,
         customModels,
@@ -133,22 +140,27 @@ export const useSettingsStore = create<SettingsStore>()(
         wheelMode,
         collaborationAlignment,
         theme,
+        canvasTheme,
         showHints,
         defaultModels,
         customModels,
       }),
       // 读回存档后立刻贴上主题，跟着 initTheme 一起保证首屏不闪色
       onRehydrateStorage: () => (state) => {
-        if (state) applyTheme(state.theme);
+        if (state) applyTheme(activeTheme(state));
       },
     },
   ),
 );
+
+useSettingsStore.subscribe((next, previous) => {
+  if (activeTheme(next) !== activeTheme(previous)) applyTheme(activeTheme(next));
+});
 
 /**
  * 首屏套用存档里的主题。
  * 要在 React 挂载前调用，否则深色存档会先闪一下浅色。
  */
 export function initTheme() {
-  applyTheme(useSettingsStore.getState().theme);
+  applyTheme(activeTheme(useSettingsStore.getState()));
 }

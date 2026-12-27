@@ -362,7 +362,10 @@ function Item({
           <SelectionRefs ids={item.selection} nodes={refNodes} />
           {item.pageContext && <MessagePageContext context={item.pageContext} />}
           <MessageAttachments items={item.attachments} />
-          <div className="agent-inset bg-foreground/7 max-w-[88%] rounded-2xl rounded-br-sm px-3 py-2 text-[13.5px] leading-[1.7] break-words whitespace-pre-wrap">
+          <div
+            data-slot="agent-user-message"
+            className="agent-inset bg-foreground/7 max-w-[88%] rounded-2xl rounded-br-sm px-3 py-2 text-[13.5px] leading-[1.7] break-words whitespace-pre-wrap"
+          >
             <MessageText text={item.text} />
           </div>
         </div>

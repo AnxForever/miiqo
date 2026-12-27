@@ -24,6 +24,7 @@ import {
   type CanvasShortcutDialogState,
   type CanvasTaskHistoryState,
 } from "./canvas-dialog-host";
+import { CanvasShotStrip } from "./shot-strip";
 import { StatsBar } from "./stats-bar";
 import { ViewControls } from "./view-controls";
 import type { CanvasWorkbenchExtension } from "./workbench-extension";
@@ -147,6 +148,7 @@ export function CanvasWorkbench({
         </ChromeZone>
       </div>
       {editor && canEdit && <EmptyCanvasState editor={editor} />}
+      {editor && canEdit && <CanvasShotStrip locate={editor.locateNode} />}
       {editor && canEdit && (
         <ChromeZone position="left-center">
           <BottomToolbar

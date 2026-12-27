@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Logo } from "@/components/brand/logo";
 import { FocusLoader } from "@/components/focus-loader";
+import { useSettingsStore } from "@/store";
+
+import "./canvas.css";
 
 /**
  * 进入画布时显示米可兔，产品名聚焦显影。画布数据就绪后由 FocusLoader 统一控制退场。
@@ -48,6 +51,13 @@ export function CanvasEntrance({
   cancelled?: boolean;
   children: ReactNode;
 }) {
+  /** 全屏画布共用入口，连同挂在 body 上的弹窗一起切换，离开时还原站点偏好。 */
+  useLayoutEffect(() => {
+    useSettingsStore.setState({ canvasActive: true });
+    return () => {
+      useSettingsStore.setState({ canvasActive: false });
+    };
+  }, []);
   const host = useRef<HTMLDivElement>(null);
   const entryTimer = useRef<number>(undefined);
   const [revealed, setRevealed] = useState(false);
@@ -62,7 +72,7 @@ export function CanvasEntrance({
   useEffect(() => () => window.clearTimeout(entryTimer.current), []);
 
   return (
-    <div ref={host} className="contents">
+    <div ref={host} className="mq-canvas contents">
       {children}
       {!revealed && !cancelled && (
         <CanvasLoader title={title} ready={ready} onOpen={onOpen} onDone={onDone} />
