@@ -610,15 +610,15 @@ export type AgentHistoryDto = {
   has_more: boolean;
 };
 
-/** Agent 改画布后推送的改动（canvas.patch） */
+/** 画布增量事件。导入等用户操作不带 Agent 的运行和改动编号。 */
 export interface CanvasPatchDto {
   /** 改动 ID */
-  mutation_id: string;
+  mutation_id?: string;
   /** 所属运行 */
-  run_id: string;
+  run_id?: string;
   /** 所属画布 */
   canvas_id: string;
-  /** 改动种类：apply_ops / arrange / delete / bind / undo / frames */
+  /** 改动种类：apply_ops / arrange / delete / bind / undo / frames / import */
   kind: string;
   /** 改动前的画布 revision */
   revision_before: CanvasVersion;

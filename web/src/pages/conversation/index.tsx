@@ -209,6 +209,7 @@ export default function ConversationPage() {
                   <RecordView
                     record={record}
                     conversationId={id}
+                    conversationTitle={title}
                     onUseAsRef={addResultAsReference}
                   />
                 </Fragment>

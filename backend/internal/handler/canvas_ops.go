@@ -50,3 +50,25 @@ func (h *CanvasOpsHandler) Apply(c *gin.Context) {
 	}
 	response.OK(c, res)
 }
+
+// Import 处理新建画布和追加到已有画布的请求。现有目标必须带有效的编码 ID。
+func (h *CanvasOpsHandler) Import(c *gin.Context) {
+	var id uint64
+	if c.Param("id") != "" {
+		var ok bool
+		id, ok = CanvasPathID(c)
+		if !ok {
+			return
+		}
+	}
+	var req service.CanvasImportRequest
+	if !BindJSON(c, &req) {
+		return
+	}
+	res, err := h.svc.ImportResults(c.Request.Context(), currentUserID(c), id, req)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, res)
+}

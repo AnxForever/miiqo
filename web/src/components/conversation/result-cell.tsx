@@ -1,13 +1,22 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, Loader2, Download, ImagePlus, Music, Play, RotateCw } from "lucide-react";
+import {
+  CircleAlert,
+  Workflow,
+  Loader2,
+  Download,
+  ImagePlus,
+  Music,
+  Play,
+  RotateCw,
+} from "lucide-react";
 
 import type { RecordDto } from "@/api/conversation/type";
 import type { TaskOutput } from "@/api/generation-task/type";
 import { MediaPreview, VideoPoster } from "@/components/canvas/media-preview";
 import { ResultArrival, useGenerationArrival } from "@/components/miiqo/result-arrival";
 import { GenerationStatus } from "@/components/generation-status";
-import { SoonTip } from "@/components/home/soon";
+import { canvasResults, type CanvasResult } from "@/utils/conversation/send-to-canvas";
 import { cn } from "@/lib/utils";
 import { useTask } from "@/store/tasks";
 import { useNow } from "@/hooks/use-now";
@@ -59,6 +68,7 @@ export function ResultCell({
   retrying,
   retryHint,
   onUseAsRef,
+  onSendToCanvas,
 }: {
   record: RecordDto;
   index: number;
@@ -68,6 +78,7 @@ export function ResultCell({
   retryDisabled?: boolean;
   retryHint?: string;
   onUseAsRef: (output: TaskOutput) => void;
+  onSendToCanvas?: (result: CanvasResult) => void;
 }) {
   const { t } = useTranslation("generation");
   const initial = record.tasks[index];
@@ -183,6 +194,7 @@ export function ResultCell({
   }
 
   const { output } = cell;
+  const current = task ? canvasResults([task]).find((item) => item.outputIndex === 0) : undefined;
   const url = output.url ?? "";
   const download = () =>
     void downloadMedia(url, `${record.prompt.slice(0, 20) || t("result.fileName")}-${index + 1}`);
@@ -274,17 +286,16 @@ export function ResultCell({
         >
           <ImagePlus className="size-3.5" />
         </button>
-        {!audio && (
-          <SoonTip className="inline-flex cursor-not-allowed">
-            <button
-              type="button"
-              disabled
-              aria-label={t("cell.sendToCanvasSoon")}
-              className={cn(OVERLAY_BUTTON, "opacity-60")}
-            >
-              <span className="text-[10px] leading-none">{t("cell.canvas")}</span>
-            </button>
-          </SoonTip>
+        {onSendToCanvas && current && (
+          <button
+            type="button"
+            aria-label={t("record.sendToCanvas")}
+            title={t("record.sendToCanvas")}
+            onClick={() => onSendToCanvas(current)}
+            className={OVERLAY_BUTTON}
+          >
+            <Workflow className="size-3.5" />
+          </button>
         )}
       </div>
     </div>

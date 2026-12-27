@@ -166,6 +166,8 @@
   "errors.61011": "The skill package exceeds the size limit",
   "errors.62001": "Conversation not found",
   "errors.62002": "You've reached the conversation limit. Delete conversations you no longer need first.",
+  "errors.62004": "Canvas is busy. Please try again shortly.",
+  "errors.canvas.resultUnavailable": "This result is unavailable. Choose another one.",
   "errors.62005": "Record not found",
   "errors.63001": "One-click upgrade isn't enabled or can't be reached",
   "errors.63002": "An upgrade is already in progress",

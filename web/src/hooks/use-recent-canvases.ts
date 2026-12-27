@@ -9,7 +9,10 @@ import type { CanvasListItemDto } from "@/api/canvas/type";
  * @param limit 最多取几张
  * @returns items 按最近更新排序，加载时保留已显示的结果，侧栏首次加载时显示骨架屏
  */
-export function useRecentCanvases(limit: number): {
+export function useRecentCanvases(
+  limit: number,
+  keyword = "",
+): {
   items: CanvasListItemDto[];
   loading: boolean;
   failed: boolean;
@@ -18,11 +21,11 @@ export function useRecentCanvases(limit: number): {
   const [items, setItems] = useState<CanvasListItemDto[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<{ key: string; failed: boolean } | null>(null);
-  const key = limit + "-" + attempt;
+  const key = limit + "-" + attempt + "-" + keyword;
 
   useEffect(() => {
     let active = true;
-    getCanvasList({ page: 1, page_size: limit })
+    getCanvasList({ page: 1, page_size: limit, ...(keyword ? { keyword } : {}) })
       .then((result) => {
         if (!active) return;
         setItems(Array.isArray(result?.items) ? result.items : []);
@@ -34,7 +37,7 @@ export function useRecentCanvases(limit: number): {
     return () => {
       active = false;
     };
-  }, [limit, key]);
+  }, [limit, key, keyword]);
 
   return {
     items,

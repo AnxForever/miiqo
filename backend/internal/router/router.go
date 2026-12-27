@@ -232,6 +232,8 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 			canvas.GET("/:id/cut/exports/:jobId", h.CanvasCut.Status)
 		}
 		canvas.POST("/import", h.CanvasTransfer.Import)
+		canvas.POST("/imports", h.CanvasOps.Import)
+		canvas.POST("/:id/imports", h.CanvasOps.Import)
 		canvas.POST("/:id/ops", h.CanvasOps.Apply)                         // 节点级编辑：ops + deleteNodeIds，带 revision 乐观锁
 		canvas.POST("/:id/storyboard/split", h.Storyboard.Split)           // 异步任务：建任务 + 入队，立刻返回 pending
 		canvas.GET("/:id/storyboard/split/active", h.Storyboard.ActiveJob) // 按 node_id 补查进行中的任务（弹窗打开 / 刷新页面）

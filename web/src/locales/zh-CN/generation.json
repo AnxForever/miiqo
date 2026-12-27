@@ -175,6 +175,23 @@
     "asset": "素材 {{id}}",
     "unusable": "这个结果没有可引用的素材"
   },
+  "sendCanvas": {
+    "imported": "已从生成记录添加到画布",
+    "summary": "已选 {{selected}} 份成品，将保留提示词和生成参数",
+    "limit": "已选 {{selected}} 份，每次最多发送 {{max}} 份",
+    "select": "选择第 {{index}} 份成品",
+    "create": "新建画布并打开",
+    "untitled": "未命名画布",
+    "search": "搜索画布标题",
+    "recent": "最近使用",
+    "results": "搜索结果",
+    "empty": "还没有画布，点击上方新建",
+    "noMatch": "没有找到匹配的画布",
+    "loading": "正在加载画布…",
+    "retry": "重新加载画布",
+    "sent": "已发到《{{title}}》",
+    "open": "打开"
+  },
   "cell": {
     "retry": "重试",
     "submitFailed": "提交失败：{{message}}",
@@ -186,9 +203,7 @@
     "viewImage": "查看大图",
     "download": "下载",
     "useAsRef": "用作参考",
-    "useAsRefTitle": "用作参考（图片、视频、音频都可以）",
-    "sendToCanvasSoon": "发到画布，即将上线",
-    "canvas": "画布"
+    "useAsRefTitle": "用作参考（图片、视频、音频都可以）"
   },
   "placeholder": {
     "cancel": "取消",

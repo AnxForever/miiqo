@@ -256,10 +256,11 @@ var (
 	ErrSkillTooLarge       = def(61011, "技能包超过大小限制", http.StatusRequestEntityTooLarge)
 )
 
-// 首页对话 62xxx（62003 原「默认创作不能删除」已随默认创作取消而废弃，62004 留给「发到画布」）
+// 首页对话 62xxx（62003 原「默认创作不能删除」已随默认创作取消而废弃）
 var (
 	ErrConversationNotFound = def(62001, "对话不存在", http.StatusNotFound)
 	ErrConversationLimit    = def(62002, "对话数量已达上限，请先删除不用的对话", http.StatusConflict)
+	ErrCanvasImportBusy     = def(62004, "画布正忙，请稍后再试", http.StatusConflict)
 	ErrRecordNotFound       = def(62005, "记录不存在", http.StatusNotFound)
 )
 

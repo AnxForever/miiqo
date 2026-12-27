@@ -239,7 +239,9 @@ func NewApp(cfg *config.Config) (*App, error) {
 	// 片段服务也管片场里的故事板：后端写短剧画布上的故事板节点，任务结束后把结果写回
 	dramaSegments := service.NewDramaSegmentService(service.DramaSegmentDeps{Repo: dramaRepo, Tasks: taskSvc, Assets: assetSvc, Broadcaster: hub, Canvas: dramaCanvasRepo})
 	// 画布列表的封面：素材 key 换成稳定的 /files 地址并带 v=thumb 取缩略图（没有处理服务时服务端回退到原图）
+	conversationRepo := repository.NewConversationRepository(db)
 	canvasProjectSvc := service.NewCanvasProjectService(canvasProjectRepo,
+		service.WithCanvasImports(conversationRepo.GetRecord, taskRepo.ListByIDs),
 		service.WithCoverURL(func(key string) string { return assetSvc.FileURL(key) + "?v=thumb" }),
 		service.WithSegmentVideos(dramaSegments), service.WithScriptDocuments(scriptCanvas),
 		service.WithCanvasBroadcaster(hub),                             // 节点级编辑写库后推 canvas.patch
@@ -481,7 +483,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 		CanvasOps:    handler.NewCanvasOpsHandler(canvasProjectSvc),
 		Storyboard:   handler.NewStoryboardHandler(storyboardSvc),
 		CanvasCut:    handler.NewCanvasCutHandler(canvasCutSvc, taskQueue),
-		Conversation: handler.NewConversationHandler(service.NewConversationService(repository.NewConversationRepository(db), taskSvc)),
+		Conversation: handler.NewConversationHandler(service.NewConversationService(conversationRepo, taskSvc)),
 		AgentSkill:   agenthandler.NewSkillHandler(skillSvc),
 		CLIDevice:    handler.NewCLIDeviceHandler(cliDeviceSvc),
 		CLIInstall:   handler.NewCLIInstallHandler(),

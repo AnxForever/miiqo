@@ -24,7 +24,8 @@ import { MediaLightbox, type LightboxTarget } from "@/components/canvas/media-li
 import { PreviewDialog } from "@/components/conversation/preview-dialog";
 import { ResultCell, type CellPreviewTarget } from "@/components/conversation/result-cell";
 import { CreditAmount } from "@/components/credit-mark";
-import { SoonTip } from "@/components/home/soon";
+import { SendToCanvasDialog } from "@/components/conversation/send-to-canvas-dialog";
+import { canvasResults, type CanvasResult } from "@/utils/conversation/send-to-canvas";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -120,7 +121,7 @@ const LONG_PROMPT = 140;
 /**
  * 对话里的一条生成记录：参考图数量 + 「模式 | 模型 | 参数 | 积分」，提示词，结果格子，操作。
  * 操作：重新编辑（填回输入卡片）、再次生成（用同一份快照新提交一条）、取消进行中的任务、
- * 更多（复制提示词、下载全部、发到画布、删除）。发到画布要等阶段 2，先禁用。
+ * 更多（复制提示词、下载全部、发到画布、删除）。
  * @param record 记录
  * @param conversationId 所在对话 ID
  * @param onUseAsRef 把某个结果用作参考图
@@ -128,10 +129,12 @@ const LONG_PROMPT = 140;
 export function RecordView({
   record,
   conversationId,
+  conversationTitle,
   onUseAsRef,
 }: {
   record: RecordDto;
   conversationId: string;
+  conversationTitle?: string;
   onUseAsRef: (output: TaskOutput) => void;
 }) {
   const { t } = useTranslation("generation");
@@ -144,6 +147,8 @@ export function RecordView({
   const [lightbox, setLightbox] = useState<LightboxTarget | null>(null);
   /** 音频没有画面，放不进灯箱，仍用播放弹窗 */
   const [audioPreview, setAudioPreview] = useState<TaskOutput | null>(null);
+  const [sendingResults, setSendingResults] = useState<CanvasResult[] | null>(null);
+  const available = canvasResults(tasks);
   const [expanded, setExpanded] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -252,6 +257,7 @@ export function RecordView({
             retryDisabled={actions.busy || offline || deleting}
             retryHint={offline ? t("record.regenerateOffline") : undefined}
             onUseAsRef={onUseAsRef}
+            onSendToCanvas={deleting ? undefined : (result) => setSendingResults([result])}
           />
         ))}
       </div>
@@ -323,12 +329,13 @@ export function RecordView({
               <Download />
               {t("record.downloadAll")}
             </DropdownMenuItem>
-            <SoonTip side="right" className="block cursor-not-allowed">
-              <DropdownMenuItem disabled>
-                <Workflow />
-                {t("record.sendToCanvas")}
-              </DropdownMenuItem>
-            </SoonTip>
+            <DropdownMenuItem
+              disabled={!available.length || deleting}
+              onClick={() => setSendingResults(available)}
+            >
+              <Workflow />
+              {t("record.sendToCanvas")}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
@@ -342,6 +349,14 @@ export function RecordView({
         </DropdownMenu>
       </div>
 
+      {sendingResults && (
+        <SendToCanvasDialog
+          recordId={record.id}
+          title={conversationTitle || Array.from(record.prompt).slice(0, 24).join("")}
+          results={sendingResults}
+          onClose={() => setSendingResults(null)}
+        />
+      )}
       <MediaLightbox
         items={previewItems}
         target={lightbox}
