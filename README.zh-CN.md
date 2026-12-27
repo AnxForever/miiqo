@@ -126,9 +126,9 @@ docker compose -f docker-compose.dev.yml up --build
 
 **代码采用 [MIT 许可](LICENSE)，可以修改、分发、商用和提供收费服务。** 分发副本或实质性部分时，请保留版权和许可声明。
 
-本地试用、仅接入 API 且未沿用米可品牌，或完整换标后对外提供服务时，GitHub 链接可选。
+New API 等中转站可以嵌入完整画布，按用户已有余额扣费。本地试用、仅接入 API 且未沿用米可品牌，或完整换标后对外提供服务时，GitHub 链接可选。
 
-对外部署时沿用 Miiqo、米可、米可兔的名称、标志、角色形象或品牌动效，**须事先取得书面授权，并在界面显著展示直达 [本项目 GitHub 仓库](https://github.com/AnxForever/miiqo) 的链接**。在 New API 等中转站里嵌入创作台并保留米可兔，也适用这项要求，无论免费还是收费。详见[品牌授权与换标指南](BRANDING.md#沿用品牌的部署)。
+对外部署时沿用 Miiqo、米可、米可兔的名称、标志、角色形象或品牌动效，**须事先取得书面授权，并在界面显著展示直达 [本项目 GitHub 仓库](https://github.com/AnxForever/miiqo) 的链接**。第三方独立经营收费创作站须使用自己的品牌和美术素材。详见[品牌授权与换标指南](BRANDING.md#沿用品牌的部署)。
 
 米可基于 [Kule 连镜 v0.8.6](https://github.com/zaylora/video-canvas/tree/9ff6bfc7d72c5b24589649546a5585151287ab07) 二次开发。感谢 Smooth 和上游贡献者。米可在此基础上加入了随时间变化的创作台、米可兔交互、创作记忆与胡萝卜用量展示。
 
