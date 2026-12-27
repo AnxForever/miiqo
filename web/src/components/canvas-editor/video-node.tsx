@@ -262,6 +262,7 @@ export function TaskPromptPanel({
   const locked = vm.running || vm.submitting;
   const ops = vm.caps?.ops ?? [];
   const params = openParams(vm.caps);
+  const summary = paramSummary(vm.caps, vm.params) || t("generation:parameterPanel.settings");
   const videoRefKinds = kind === "video" ? refKindsOf(vm.caps, vm.op) : [];
   const referencePrompt =
     kind === "video"
@@ -369,11 +370,13 @@ export function TaskPromptPanel({
             {panelProps && params.length > 0 && (
               <Popover>
                 <PopoverTrigger
-                  className={cn(PANEL_CHIP_CLASS, "shrink-0")}
+                  title={summary}
+                  aria-description={summary}
+                  className={cn(PANEL_CHIP_CLASS, "h-auto min-h-8 max-w-full py-1 text-left")}
                   aria-label={t("generation:parameterPanel.trigger")}
                 >
-                  <span className="min-w-0 truncate">
-                    {paramSummary(vm.caps, vm.params) || t("generation:parameterPanel.settings")}
+                  <span className="line-clamp-2 min-w-0 leading-[1.4] wrap-anywhere whitespace-normal">
+                    {summary}
                   </span>
                   <ChevronDown className="opacity-50" />
                 </PopoverTrigger>
@@ -381,7 +384,7 @@ export function TaskPromptPanel({
                   side="top"
                   align="start"
                   sideOffset={10}
-                  className="nodrag nowheel w-80 rounded-xl p-3"
+                  className="nodrag nowheel max-h-[min(30rem,var(--available-height))] w-80 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-2xl p-3"
                 >
                   <VideoParamPanel {...panelProps} section="params" />
                 </PopoverContent>

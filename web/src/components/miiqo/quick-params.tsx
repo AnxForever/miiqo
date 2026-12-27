@@ -4,6 +4,7 @@ import { Clock3, GalleryHorizontalEnd, Scan } from "lucide-react";
 import type { ModelInfo, ParamOption } from "@/api/model/type";
 import { ParamRow } from "@/components/canvas/video-param-panel";
 import { ParamsPopover } from "@/components/home/composer-params";
+import { ParamChoices } from "@/components/canvas/param-choices";
 import { RatioIcon } from "@/components/ratio-icon";
 import {
   DropdownMenu,
@@ -101,10 +102,12 @@ function PixelChoices({
   sizes,
   selected,
   pick,
+  disabled,
 }: {
   sizes: ReturnType<typeof imageSizes>;
   selected: ReturnType<typeof imageSizes>[number] | undefined;
   pick: (value: ParamOption) => void;
+  disabled: boolean;
 }) {
   const { t } = useTranslation("home");
   const ratios = [...new Set(sizes.map((size) => size.ratio))];
@@ -113,30 +116,18 @@ function PixelChoices({
   return (
     <>
       <div className="text-muted-foreground text-xs">{t("miiqo.format")}</div>
-      <div
-        role="group"
-        aria-label={t("miiqo.format")}
-        className="grid grid-cols-[repeat(auto-fit,minmax(48px,1fr))] gap-1"
-      >
-        {ratios.map((ratio) => {
+      <ParamChoices
+        label={t("miiqo.format")}
+        value={selected?.value}
+        disabled={disabled}
+        onChange={pick}
+        options={ratios.map((ratio) => {
           const candidates = sizes.filter((size) => size.ratio === ratio);
           const next =
             candidates.find((size) => size.resolution === selected?.resolution) ?? candidates[0];
-          return (
-            <button
-              type="button"
-              key={ratio}
-              aria-pressed={selected?.ratio === ratio}
-              title={next.pixels}
-              className="mq-option flex-col"
-              onClick={() => pick(next.value)}
-            >
-              <RatioIcon ratio={ratio} />
-              {ratio}
-            </button>
-          );
+          return { value: next.value, text: ratio, ratio, title: next.pixels };
         })}
-      </div>
+      />
       {selected && (
         <>
           <div className="text-muted-foreground mt-1 flex justify-between text-xs">
@@ -145,20 +136,17 @@ function PixelChoices({
               {selected.pixels}
             </span>
           </div>
-          <div role="group" aria-label={resolution} className="flex flex-wrap gap-1">
-            {matching.map((size) => (
-              <button
-                type="button"
-                key={size.value}
-                title={size.pixels}
-                className="mq-option flex-1"
-                aria-pressed={size.value === selected.value}
-                onClick={() => pick(size.value)}
-              >
-                {size.resolution}
-              </button>
-            ))}
-          </div>
+          <ParamChoices
+            label={resolution}
+            value={selected.value}
+            disabled={disabled}
+            onChange={pick}
+            options={matching.map((size) => ({
+              value: size.value,
+              text: size.resolution,
+              title: size.pixels,
+            }))}
+          />
         </>
       )}
     </>
@@ -207,13 +195,14 @@ function Format({
         collisionAvoidance={{ side: "flip", align: "shift" }}
         align="center"
         sideOffset={8}
-        className="mq-options max-h-(--available-height) w-80 gap-2 overflow-auto p-3.5"
+        className="mq-options max-h-(--available-height) w-80 max-w-[calc(100vw-24px)] gap-2 overflow-auto p-3.5"
       >
         {sizes.length > 0 && (
           <PixelChoices
             sizes={sizes}
             selected={selected}
             pick={(value) => onChange("size", value)}
+            disabled={disabled}
           />
         )}
         {fields.map((field) =>

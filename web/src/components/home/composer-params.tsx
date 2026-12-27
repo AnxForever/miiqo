@@ -90,7 +90,7 @@ export function ParamsPopover({
         side={side}
         align="start"
         sideOffset={6}
-        className="mq-options max-h-(--available-height) w-80 overflow-y-auto"
+        className="mq-options nowheel max-h-[min(30rem,var(--available-height))] w-80 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain"
       >
         {showOps && (
           <OpTabs

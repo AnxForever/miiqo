@@ -213,6 +213,7 @@
     "failed": "Copy failed. Select {{id}} to copy it."
   },
   "parameterPanel": {
+    "mode": "Generation mode",
     "trigger": "Generation settings",
     "settings": "Settings",
     "select": "Select an option",

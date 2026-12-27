@@ -213,6 +213,7 @@
     "failed": "复制失败，请手动复制 {{id}}"
   },
   "parameterPanel": {
+    "mode": "生成方式",
     "trigger": "生成参数",
     "settings": "参数",
     "select": "请选择",
