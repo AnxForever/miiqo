@@ -1,4 +1,6 @@
-import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
+import { useLocale } from "@/i18n/use-locale";
+import { motion, useReducedMotion } from "motion/react";
 import { Folder, Pencil, Trash2 } from "lucide-react";
 
 import type { FolderDto } from "@/api/asset-library/type";
@@ -31,10 +33,13 @@ export function FolderCard({
   onRename?: () => void;
   onDelete?: () => void;
 }) {
+  const { t } = useTranslation("editor");
+  const { locale } = useLocale();
+  const reduced = useReducedMotion();
   return (
     <motion.div
       data-slot="folder-card"
-      whileTap={TAP_CARD}
+      whileTap={reduced ? undefined : TAP_CARD}
       className={cn(
         "group/card bg-chrome-hover ring-chrome-border hover:bg-muted relative min-w-0 ring-1 transition-colors duration-150",
         wide ? "aspect-[16/10] rounded-2xl" : "aspect-square rounded-2xl",
@@ -42,7 +47,7 @@ export function FolderCard({
     >
       <button
         type="button"
-        aria-label={`打开文件夹 ${folder.name}`}
+        aria-label={t("assetsUi.openFolder", { name: folder.name })}
         onClick={onOpen}
         className="focus-visible:ring-ring/60 absolute inset-0 flex flex-col items-center justify-center gap-2.5 rounded-[inherit] px-3 text-center outline-none focus-visible:ring-3"
       >
@@ -50,7 +55,8 @@ export function FolderCard({
         <span className="block w-full">
           <span className="block truncate text-sm font-medium">{folder.name}</span>
           <span className="text-muted-foreground block truncate text-xs tabular-nums">
-            {folder.itemCount} 项 · {formatAssetDay(folder.createdAt)}
+            {t("assetsUi.items", { count: folder.itemCount })} ·{" "}
+            {formatAssetDay(folder.createdAt, undefined, locale)}
           </span>
         </span>
       </button>
@@ -58,11 +64,11 @@ export function FolderCard({
         <CardMenu>
           <DropdownMenuItem onClick={onRename}>
             <Pencil />
-            重命名
+            {t("assetsUi.rename")}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={onDelete}>
             <Trash2 />
-            删除
+            {t("assetsUi.delete")}
           </DropdownMenuItem>
         </CardMenu>
       )}

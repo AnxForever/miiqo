@@ -84,3 +84,47 @@ test("搜索可用按钮清空并回到输入框，中文选词期间 Esc 不丢
     dom.restore();
   }
 });
+
+test("组词过程中只展示临时输入，确认后开始搜索并点亮光迹", async () => {
+  const { installDom } = await import("@/tests/helpers/dom");
+  const { AssetSearch } = await import("@/components/assets/asset-search");
+  const { useState } = await import("react");
+  const dom = await installDom();
+  const queries: string[] = [];
+  function Host() {
+    const [text, setText] = useState("");
+    return (
+      <AssetSearch
+        value={text}
+        placeholder="搜索"
+        onChange={(next) => {
+          queries.push(next);
+          setText(next);
+        }}
+      />
+    );
+  }
+  const view = await dom.mount(<Host />);
+  try {
+    const input = view.container.querySelector("input")!;
+    await dom.act(async () => {
+      input.dispatchEvent(new dom.win.CompositionEvent("compositionstart", { bubbles: true }));
+    });
+    await dom.type(input, "hai");
+    expect(input.value).toBe("hai");
+    expect(queries).toEqual([]);
+    await dom.type(input, "海");
+    await dom.act(async () => {
+      input.dispatchEvent(
+        new dom.win.CompositionEvent("compositionend", { bubbles: true, data: "海" }),
+      );
+    });
+    expect(queries).toEqual(["海"]);
+    expect(
+      view.container.querySelector('[data-slot="writing-light"]')?.hasAttribute("data-writing"),
+    ).toBe(true);
+  } finally {
+    await view.unmount();
+    dom.restore();
+  }
+});

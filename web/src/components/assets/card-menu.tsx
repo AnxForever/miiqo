@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 
@@ -14,21 +15,16 @@ import { cn } from "@/lib/utils";
  * @param label 触发按钮的读屏名字
  * @param children DropdownMenuItem 等菜单项
  */
-export function CardMenu({
-  label = "更多操作",
-  children,
-}: {
-  label?: string;
-  children: ReactNode;
-}) {
+export function CardMenu({ label, children }: { label?: string; children: ReactNode }) {
+  const { t } = useTranslation("home");
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
-        aria-label={label}
+        aria-label={label ?? t("canvasCard.moreActions")}
         className={cn(
           "bg-cover-scrim text-cover-foreground absolute top-2 right-2 z-10 grid size-7 place-items-center rounded-full outline-none",
           "opacity-0 transition-opacity duration-150 group-hover/card:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100",
-          "focus-visible:ring-cover-foreground/70 max-md:opacity-100 focus-visible:ring-2 [&_svg]:size-4",
+          "focus-visible:ring-cover-foreground/70 max-md:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:size-9 motion-reduce:transition-none focus-visible:ring-2 [&_svg]:size-4",
         )}
       >
         <MoreHorizontal />

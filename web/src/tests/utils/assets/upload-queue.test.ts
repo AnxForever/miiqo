@@ -163,3 +163,18 @@ describe("createUploadQueue：资产库上传", () => {
     expect(done).toEqual([]);
   });
 });
+
+test("上传重试后上一轮进度迟到不会覆盖本轮数值或登记阶段", async () => {
+  const { queue, uploads } = harness();
+  queue.add([file("demo.png")], null);
+  const stale = uploads[0].options.onProgress!;
+  uploads[0].reject(new Error("offline"));
+  await tick();
+  queue.retry(queue.getState()[0].id);
+  uploads[1].options.onProgress?.(41);
+  stale(94);
+  expect(queue.getState()[0].percent).toBe(41);
+  uploads[1].resolve(asset("22"));
+  await tick();
+  expect(queue.getState()).toHaveLength(0);
+});

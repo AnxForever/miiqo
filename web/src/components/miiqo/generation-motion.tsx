@@ -21,7 +21,7 @@ export function GenerationMotion({ media, phase }: { media: MotionKind; phase: M
       data-media={media}
       data-phase={phase}
     >
-      <img src={actor} loading="lazy" width={66} height={72} draggable={false} alt="" />
+      <img key={phase} src={actor} loading="lazy" width={66} height={72} draggable={false} alt="" />
       {StepIcon ? (
         <span className="mq-render-step">
           <StepIcon size={17} />

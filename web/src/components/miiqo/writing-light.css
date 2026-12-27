@@ -37,6 +37,11 @@
   clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
   background: var(--play, var(--beam));
 }
+[data-slot="asset-search"] [data-slot="writing-light"] {
+  bottom: 0;
+  left: 1.25rem;
+  width: min(7rem, 55%);
+}
 [data-pane="paste"] [data-slot="writing-light"] {
   bottom: 10px;
   left: 1.25rem;

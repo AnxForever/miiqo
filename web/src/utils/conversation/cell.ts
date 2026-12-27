@@ -3,7 +3,16 @@ import i18n from "i18next";
 import type { RecordDto } from "@/api/conversation/type";
 import type { TaskOutput, TaskView } from "@/api/generation-task/type";
 import { derivePendingPhase } from "@/utils/tasks/node-view";
-import { canceledRefunded, isActiveStatus } from "@/utils/tasks/status";
+import { canceledRefunded, isActiveStatus, isTerminalStatus } from "@/utils/tasks/status";
+
+/** 记录和订阅可能乱序到达，终态优先，其次取版本较新的一份。 */
+export function recordTask(initial: TaskView | null | undefined, live: TaskView | undefined) {
+  if (!initial) return live;
+  if (!live) return initial;
+  if (isTerminalStatus(initial.status) !== isTerminalStatus(live.status))
+    return isTerminalStatus(live.status) ? live : initial;
+  return initial.version > live.version ? initial : live;
+}
 
 /** 结果格子的状态，由任务状态推出 */
 export type CellState =

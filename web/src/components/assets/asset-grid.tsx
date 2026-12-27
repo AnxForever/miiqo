@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -73,6 +74,7 @@ export function LoadMoreFooter({
   failed: boolean;
   onLoadMore: () => void;
 }) {
+  const { t } = useTranslation("editor");
   const ref = useRef<HTMLDivElement>(null);
   /** 回调放 ref：观察器只在条件变化时重建，不因每次渲染的新函数反复订阅 */
   const loadRef = useRef(onLoadMore);
@@ -101,12 +103,14 @@ export function LoadMoreFooter({
       data-slot="load-more"
       className="text-muted-foreground flex h-16 items-center justify-center gap-2 text-[13px]"
     >
-      {loading && <Loader2 aria-label="加载中" className="size-4 animate-spin" />}
+      {loading && (
+        <Loader2 aria-label={t("assetsUi.loading")} className="size-4 motion-safe:animate-spin" />
+      )}
       {failed && (
         <>
-          加载失败
+          {t("assetsUi.loadFailed")}
           <Button variant="outline" size="xs" onClick={onLoadMore}>
-            重试
+            {t("assetsUi.retry")}
           </Button>
         </>
       )}

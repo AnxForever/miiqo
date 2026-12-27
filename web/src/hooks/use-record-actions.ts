@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import i18n from "i18next";
+import { useCallback, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { toast } from "sonner";
 
@@ -10,13 +11,14 @@ import { useComposerStore } from "@/store/composer";
 import { useConversationRecordsStore } from "@/store/conversation-records";
 import { useComposerModelsStore } from "@/store/models";
 import { useTasksStore } from "@/store/tasks";
+import { recordTask } from "@/utils/conversation/cell";
 import { restoreComposer } from "@/utils/conversation/restore";
 import { fanoutParam } from "@/utils/pricing/quote";
 import { cancelTasks } from "@/utils/tasks/gateway";
 import { isCancelableTask } from "@/utils/tasks/status";
 
 /**
- * 记录里各格任务的最新快照（只含已创建的任务）：任务库里的版本优先，没有就用记录里带的那份。
+ * 记录里各格任务的最新快照（只含已创建的任务）：合并记录与任务库，优先采用终态。
  * 订阅任务库，WebSocket 推送来的进度会让用到它的组件重渲染。
  * @param record 记录
  * @returns 任务快照列表
@@ -25,8 +27,8 @@ export function useRecordTasks(record: RecordDto): TaskView[] {
   return useTasksStore(
     useShallow((state) =>
       record.tasks
-        .map((task) => (task ? (state.tasks[String(task.id)] ?? task) : null))
-        .filter((task): task is TaskView => task !== null),
+        .map((task) => recordTask(task, task ? state.tasks[String(task.id)] : undefined))
+        .filter((task): task is TaskView => task !== undefined),
     ),
   );
 }
@@ -54,7 +56,9 @@ export const isModelOffline = (record: RecordDto, loadedModels: string[] | null)
  * @returns 各操作，以及是否正在提交（提交期间对应按钮应禁用）
  */
 export function useRecordActions(conversationId: string) {
-  const [busy, setBusy] = useState(false);
+  // 每条记录同时只执行一次提交或取消，数字标识被重试的结果格。
+  const [operation, setOperation] = useState<"regenerate" | "cancel" | number | null>(null);
+  const pending = useRef(false);
 
   /** 重新编辑：把记录的模式、模型、参数、参考图、提示词整体填回输入卡片，不发送 */
   const reEdit = useCallback((record: RecordDto) => {
@@ -64,12 +68,16 @@ export function useRecordActions(conversationId: string) {
     const fallback = entry?.models[0];
     const offline = loaded && !model;
     if (offline)
-      toast.warning(fallback ? `原模型已下线，已换成 ${fallback.label}` : "原模型已下线");
+      toast.warning(
+        fallback
+          ? i18n.t("generation:record.modelSwitched", { model: fallback.label })
+          : i18n.t("generation:record.regenerateOffline"),
+      );
     const refs = restored.refs.map(({ kind, id }) => ({
       id: crypto.randomUUID(),
       kind,
       assetId: String(id),
-      name: `素材 ${id}`,
+      name: i18n.t("generation:record.asset", { id }),
       status: "done" as const,
     }));
     useComposerStore.getState().restore({
@@ -91,19 +99,21 @@ export function useRecordActions(conversationId: string) {
     }
   }, []);
 
-  /** 用记录的快照再提交一次：count 为 null 表示沿用原数量，否则只生成这么多（重试一格用 1） */
+  /** 用记录的快照再提交一次：index 为空时整条重新生成，有索引时只重试该格 */
   const resubmit = useCallback(
-    async (record: RecordDto, count: number | null) => {
+    async (record: RecordDto, index: number | null) => {
+      if (pending.current) return;
       const { loaded, model } = modelOf(record);
       if (loaded && !model) {
-        toast.error("原模型已下线，请重新编辑后选择其他模型");
+        toast.error(i18n.t("generation:taskNode.blocked.offline"));
         return;
       }
       const input = { ...record.input };
-      const nextCount = count ?? record.count;
+      const nextCount = index === null ? record.count : 1;
       const name = fanoutParam(model?.capabilities);
-      if (count !== null && name) input[name] = count;
-      setBusy(true);
+      if (index !== null && name) input[name] = 1;
+      pending.current = true;
+      setOperation(index ?? "regenerate");
       try {
         await useConversationRecordsStore.getState().submit(conversationId, {
           kind: record.kind,
@@ -115,7 +125,8 @@ export function useRecordActions(conversationId: string) {
       } catch {
         // 提示由请求层统一弹
       } finally {
-        setBusy(false);
+        pending.current = false;
+        setOperation(null);
       }
     },
     [conversationId],
@@ -123,25 +134,31 @@ export function useRecordActions(conversationId: string) {
 
   const regenerate = useCallback((record: RecordDto) => resubmit(record, null), [resubmit]);
 
-  const retryCell = useCallback((record: RecordDto) => resubmit(record, 1), [resubmit]);
+  const retryCell = useCallback(
+    (record: RecordDto, index = 0) => resubmit(record, index),
+    [resubmit],
+  );
 
   /** 取消记录里还能取消的任务（排队中退积分，已进入生成不退）；统一入口逐个取消，某个失败不影响其他 */
   const cancel = useCallback(async (record: RecordDto) => {
+    if (pending.current) return;
     const tasks = useTasksStore.getState().tasks;
     const ids = record.tasks
-      .map((task) => (task ? (tasks[String(task.id)] ?? task) : null))
-      .filter((task): task is TaskView => task !== null && isCancelableTask(task))
+      .map((task) => recordTask(task, task ? tasks[String(task.id)] : undefined))
+      .filter((task): task is TaskView => task !== undefined && isCancelableTask(task))
       .map((task) => task.id);
     if (ids.length === 0) return;
-    setBusy(true);
+    pending.current = true;
+    setOperation("cancel");
     try {
       await cancelTasks(ids);
     } finally {
-      setBusy(false);
+      pending.current = false;
+      setOperation(null);
     }
   }, []);
 
-  return { busy, reEdit, regenerate, retryCell, cancel };
+  return { busy: operation !== null, operation, reEdit, regenerate, retryCell, cancel };
 }
 
 /**
@@ -156,7 +173,7 @@ export function addResultAsReference(output: TaskOutput) {
     !output.url ||
     (kind !== "image" && kind !== "video" && kind !== "audio")
   ) {
-    toast.error("这个结果没有可引用的素材");
+    toast.error(i18n.t("generation:record.unusable"));
     return;
   }
   const assetId = String(output.asset_id);
@@ -164,6 +181,6 @@ export function addResultAsReference(output: TaskOutput) {
     kind,
     assetId,
     url: output.url,
-    name: `素材 ${assetId}`,
+    name: i18n.t("generation:record.asset", { id: assetId }),
   });
 }

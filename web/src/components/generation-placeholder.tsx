@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, RotateCcw, TriangleAlert, X } from "lucide-react";
 
+import failedPose from "@/assets/auth/fail.webp";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TaskIdTag } from "@/components/task-id-tag";
@@ -57,18 +58,26 @@ export function PendingPlaceholder({
       style={style}
       role="status"
       aria-live="polite"
+      aria-atomic="false"
     >
       <Skeleton className="mq-render-sky absolute inset-0 rounded-none" />
       <div className="mq-render-body" data-cancel={!!onCancel || undefined}>
         <GenerationMotion media={mediaType} phase={phase} />
         <div className="mq-render-title">
           {title}
-          {percentage !== null && <span className="tabular-nums">{percentage}%</span>}
+          {percentage !== null && (
+            <span aria-hidden className="tabular-nums">
+              {percentage}%
+            </span>
+          )}
         </div>
         {detail && (
           <p className="mq-render-detail" aria-live="off">
             {detail}
           </p>
+        )}
+        {percentage === null && phase === "running" && (
+          <div aria-hidden className="mq-render-activity" data-slot="generation-activity" />
         )}
         {percentage !== null && (
           <div
@@ -88,6 +97,8 @@ export function PendingPlaceholder({
           variant="outline"
           size="xs"
           className="mq-render-cancel nodrag bg-card/80 absolute right-2 bottom-2 backdrop-blur"
+          type="button"
+          aria-busy={cancelling || undefined}
           disabled={cancelling}
           onClick={onCancel}
         >
@@ -115,6 +126,7 @@ export function FailedPlaceholder({
   taskRef,
   onRetry,
   retryDisabled,
+  retrying,
   retryHint,
   className,
   style,
@@ -124,6 +136,7 @@ export function FailedPlaceholder({
   taskRef?: string | null;
   onRetry?: () => void;
   retryDisabled?: boolean;
+  retrying?: boolean;
   retryHint?: string;
 }) {
   const { t } = useTranslation("generation");
@@ -131,14 +144,22 @@ export function FailedPlaceholder({
     <div
       data-slot="generation-placeholder"
       className={cn(
-        "bg-destructive/5 text-destructive flex flex-col items-center justify-center gap-2 px-4 text-center text-xs",
+        "mq-render-error bg-destructive/5 text-foreground flex min-w-0 flex-col items-center justify-center gap-2 overflow-hidden px-4 text-center text-xs",
         className,
       )}
       style={style}
       role="alert"
     >
-      <TriangleAlert className="size-4 shrink-0" />
-      <p className="line-clamp-3 break-words">{message}</p>
+      <div data-slot="generation-failure" className="mq-render-issue" aria-hidden>
+        <img alt="" loading="lazy" draggable={false} src={failedPose} width={60} height={62} />
+        <TriangleAlert className="text-destructive size-4 shrink-0" />
+      </div>
+      <p
+        className="line-clamp-3 max-w-full font-medium leading-relaxed wrap-anywhere"
+        title={message}
+      >
+        {message}
+      </p>
       {refunded && <p className="text-muted-foreground">{t("placeholder.refunded")}</p>}
       <TaskIdTag id={taskRef} className="nodrag nowheel" />
       {onRetry && (
@@ -146,11 +167,13 @@ export function FailedPlaceholder({
           <Button
             variant="outline"
             size="xs"
-            className="nodrag"
-            disabled={retryDisabled}
+            className="nodrag min-h-8 rounded-full px-3"
+            type="button"
+            disabled={retryDisabled || retrying}
+            aria-busy={retrying || undefined}
             onClick={onRetry}
           >
-            <RotateCcw />
+            {retrying ? <Loader2 className="motion-safe:animate-spin" /> : <RotateCcw />}
             {t("placeholder.retry")}
           </Button>
         </span>

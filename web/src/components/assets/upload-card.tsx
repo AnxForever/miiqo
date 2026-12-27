@@ -1,18 +1,12 @@
-import { motion } from "motion/react";
-import { AlertCircle, Loader2, RotateCcw, X } from "lucide-react";
-
+import { useTranslation } from "react-i18next";
+import { AlertCircle, RotateCcw, X } from "lucide-react";
+import { GenerationMotion } from "@/components/miiqo/generation-motion";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { SPRING } from "@/lib/motion";
 import type { UploadTask } from "@/utils/assets/upload-queue";
+import { normalizeProgress } from "@/utils/tasks/node-view";
 
-/**
- * 资产库里一个上传中的卡片：文件名 + 进度条，可取消；失败显示原因与「重试」「移除」。
- * 进度条用 scaleX 做，只动 transform；传完字节后服务端还要处理（登记），这时显示「处理中」。
- * @param task 上传任务
- * @param onCancel 取消上传，或移除失败的任务
- * @param onRetry 重试失败的任务
- */
+/** 文件登记时上传已结束，用户可在失败后重试登记。 */
 export function UploadCard({
   task,
   onCancel,
@@ -22,70 +16,97 @@ export function UploadCard({
   onCancel: () => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation("editor");
   const failed = task.status === "failed";
   const queued = task.status === "queued";
-  const processing = task.status === "registering";
-
+  const registering = task.status === "registering";
+  const label = t(failed ? "assetsUi.removeUpload" : "assetsUi.cancelUpload");
+  const media = task.file.type.startsWith("video/")
+    ? "video"
+    : task.file.type.startsWith("audio/")
+      ? "audio"
+      : "image";
+  const percentage = task.status === "uploading" ? normalizeProgress(task.percent) : null;
   return (
     <div
       data-slot="upload-card"
       data-status={task.status}
-      className="bg-chrome-hover ring-chrome-border relative flex aspect-square min-w-0 flex-col items-center justify-center gap-2 rounded-2xl px-3 text-center ring-1"
+      className="mq-render relative aspect-square min-w-0 overflow-hidden rounded-2xl"
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <button
+      <div aria-hidden className="mq-render-sky absolute inset-0 rounded-[inherit]" />
+      <div className="mq-render-body" role={failed ? "alert" : "status"} aria-atomic="false">
+        {failed ? (
+          <AlertCircle className="text-destructive size-5 shrink-0" />
+        ) : (
+          <GenerationMotion
+            media={media}
+            phase={queued ? "queued" : registering ? "finalizing" : "uploading"}
+          />
+        )}
+        <span className="block w-full truncate text-xs font-medium" title={task.file.name}>
+          {task.file.name}
+        </span>
+        {failed ? (
+          <>
+            <span
+              className="text-destructive line-clamp-2 text-xs wrap-anywhere"
+              title={task.error ?? undefined}
+            >
+              {task.error || t("assetsUi.uploadFailed")}
+            </span>
+            <Button
               type="button"
-              aria-label={failed ? "移除" : "取消上传"}
-              onClick={onCancel}
-              className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/60 absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full outline-none focus-visible:ring-2"
-            />
-          }
-        >
-          <X className="size-3.5" />
-        </TooltipTrigger>
-        <TooltipContent>{failed ? "移除" : "取消上传"}</TooltipContent>
-      </Tooltip>
-
-      {failed ? (
-        <AlertCircle className="text-destructive size-6" />
-      ) : (
-        <Loader2 className="text-muted-foreground size-6 animate-spin motion-reduce:animate-none" />
-      )}
-      <span className="block w-full truncate text-xs font-medium">{task.file.name}</span>
-
-      {failed ? (
-        <>
-          <span role="alert" className="text-destructive line-clamp-2 text-xs">
-            {task.error}
-          </span>
-          <Button variant="outline" size="xs" onClick={onRetry}>
-            <RotateCcw />
-            重试
-          </Button>
-        </>
-      ) : (
-        <>
-          <span
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={queued ? 0 : task.percent}
-            className="bg-border block h-1 w-4/5 overflow-hidden rounded-full"
+              className="pointer-events-auto shrink-0 rounded-full"
+              variant="outline"
+              size="sm"
+              onClick={onRetry}
+            >
+              <RotateCcw />
+              {t("assetsUi.retry")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {queued
+                ? t("assetsUi.uploadQueued")
+                : registering
+                  ? t("assetsUi.registering")
+                  : percentage === null
+                    ? t("assetsUi.loading")
+                    : percentage + "%"}
+            </span>
+            {percentage !== null && (
+              <div
+                className="mq-render-track"
+                role="progressbar"
+                aria-label={task.file.name}
+                aria-valuenow={percentage}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div style={{ transform: `scaleX(${percentage / 100})` }} />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      {!registering && (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                aria-label={label}
+                onClick={onCancel}
+                className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/60 absolute top-1 right-1 grid size-8 place-items-center rounded-full outline-none focus-visible:ring-2"
+              />
+            }
           >
-            <motion.span
-              initial={false}
-              animate={{ scaleX: queued ? 0 : task.percent / 100 }}
-              transition={SPRING}
-              style={{ transformOrigin: "left" }}
-              className="bg-foreground/70 block size-full rounded-full"
-            />
-          </span>
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {queued ? "等待上传" : processing ? "处理中…" : `${task.percent}%`}
-          </span>
-        </>
+            <X className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipContent>{label}</TooltipContent>
+        </Tooltip>
       )}
     </div>
   );

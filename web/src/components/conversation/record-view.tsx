@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import {
   CircleStop,
@@ -35,6 +35,7 @@ import {
 import { MODE_NAME } from "@/constants/creation";
 import { isModelOffline, useRecordActions, useRecordTasks } from "@/hooks/use-record-actions";
 import { useComposerModels } from "@/hooks/use-models";
+import { copyToClipboard } from "@/utils/admin/clipboard";
 import { TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useConversationRecordsStore } from "@/store/conversation-records";
@@ -137,6 +138,8 @@ export function RecordView({
   const tasks = useRecordTasks(record);
   const { models, status } = useComposerModels(record.kind);
   const actions = useRecordActions(conversationId);
+  const reduce = useReducedMotion();
+  const tap = reduce ? undefined : TAP;
   /** 图片、视频的灯箱目标；null 表示关着 */
   const [lightbox, setLightbox] = useState<LightboxTarget | null>(null);
   /** 音频没有画面，放不进灯箱，仍用播放弹窗 */
@@ -244,7 +247,10 @@ export function RecordView({
             record={record}
             index={index}
             onPreview={openPreview}
-            onRetry={() => void actions.retryCell(record)}
+            onRetry={(slot) => void actions.retryCell(record, slot)}
+            retrying={actions.operation === index}
+            retryDisabled={actions.busy || offline || deleting}
+            retryHint={offline ? t("record.regenerateOffline") : undefined}
             onUseAsRef={onUseAsRef}
           />
         ))}
@@ -253,7 +259,7 @@ export function RecordView({
       <div className="mt-2.5 flex flex-wrap gap-2">
         <motion.button
           type="button"
-          whileTap={TAP}
+          whileTap={tap}
           onClick={() => actions.reEdit(record)}
           className={ACTION}
         >
@@ -262,14 +268,15 @@ export function RecordView({
         </motion.button>
         <motion.button
           type="button"
-          whileTap={TAP}
-          disabled={offline || actions.busy}
+          whileTap={tap}
+          disabled={offline || actions.busy || deleting}
+          aria-busy={actions.operation === "regenerate" || undefined}
           title={offline ? t("record.regenerateOffline") : t("record.regenerateTitle")}
           onClick={() => void actions.regenerate(record)}
           className={ACTION}
         >
-          {actions.busy ? (
-            <Loader2 className="size-4 animate-spin" />
+          {actions.operation === "regenerate" ? (
+            <Loader2 className="size-4 motion-safe:animate-spin" />
           ) : (
             <RotateCw className="size-4" />
           )}
@@ -278,18 +285,23 @@ export function RecordView({
         {cancelable && (
           <motion.button
             type="button"
-            whileTap={TAP}
-            disabled={actions.busy}
+            whileTap={tap}
+            disabled={actions.busy || deleting}
+            aria-busy={actions.operation === "cancel" || undefined}
             onClick={() => void actions.cancel(record)}
             className={ACTION}
           >
-            <CircleStop className="size-4" />
+            {actions.operation === "cancel" ? (
+              <Loader2 className="size-4 motion-safe:animate-spin" />
+            ) : (
+              <CircleStop className="size-4" />
+            )}
             {t("record.cancel")}
           </motion.button>
         )}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
-            render={<motion.button type="button" whileTap={TAP} />}
+            render={<motion.button type="button" whileTap={tap} />}
             aria-label={t("record.more")}
             className={cn(ACTION, "w-8 justify-center px-0")}
           >
@@ -298,9 +310,10 @@ export function RecordView({
           <DropdownMenuContent side="top" sideOffset={6} className="w-48">
             <DropdownMenuItem
               onClick={() => {
-                void navigator.clipboard
-                  ?.writeText(record.prompt)
-                  .then(() => toast.success(t("record.promptCopied")));
+                void copyToClipboard(record.prompt).then((ok) => {
+                  if (ok) toast.success(t("record.promptCopied"));
+                  else toast.error(t("record.copyFailed"));
+                });
               }}
             >
               <Copy />
@@ -317,7 +330,11 @@ export function RecordView({
               </DropdownMenuItem>
             </SoonTip>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={actions.busy || deleting}
+              onClick={() => setConfirmDelete(true)}
+            >
               <Trash2 />
               {t("record.delete")}
             </DropdownMenuItem>
