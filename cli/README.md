@@ -241,13 +241,20 @@ vc agent sessions <画布编号>
 vc agent history <会话编号> [--before 序号] [--limit 50]
 vc agent run <画布编号> --message "把 S03 重新生成成 10 秒视频" [--attach 素材ID] [--watch]
 vc agent events <会话编号> [--after 序号]
+vc agent growth <画布编号> --json
 vc agent approve <审批编号> --session <会话编号> [--items 0,1] [--reject]
+vc agent approve <审批编号> --session <会话编号> --answers @answers.json
 vc agent interject <运行编号> --message "改成夜景" [--attach 素材ID]
+vc agent withdraw <运行编号> <插话编号>
 vc agent resume <运行编号> [--add-budget 积分]
 vc agent cancel <运行编号>
 vc agent undo <运行编号>
 ```
 
+- `growth` 需要个人登录。返回偏好、导演经验、最近六轮复盘。画面记录在 `recent[].outputs`，已查看和作者评价分别统计。
+- `withdraw` 使用事件中的 `run_id` 和插话的 `data.id`。已读或丢弃时返回状态冲突。
+- `--answers` 支持 JSON 或文件，键使用提问题号，值使用用户选定的原始选项。五维盲投分别填写 story、composition、emotion、pace、overall。
+- 设置 `VC_AUTOMATION_CREDENTIALS` 的终端用 `vc canvas status <画布编号> --json` 核对授权，用 `vc canvas graph <画布编号> --json` 读取画布。个人登录终端可读取成长手册。
 - `--watch` 跟到运行结束（`run.status` 进入终态）或等到需要审批为止；回了一段话不等于结束，
   还有未完成的工具调用时会继续等。`approval.decided` 是已经处理完的审批，不算在等人。
 - `--session` 先校验它属于这张画布：不存在就报错，不会顺手新建会话；事件游标从该会话当前位置开始，不重放历史。

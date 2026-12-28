@@ -186,8 +186,10 @@ agent history <会话编号> [--before 序号] [--limit 50]
 agent run <画布编号> --message "…" [--selection 节点id,节点id] [--budget 积分] [--attach 素材ID]
           [--session 会话编号] [--watch] [--interval 2] [--timeout 600]
 agent events <会话编号> [--after 序号]
-agent approve <审批编号> [--session 会话编号] [--items 0,1] [--reject] [--answer 文本]
+agent growth <画布编号> [--json]
+agent approve <审批编号> [--session 会话编号] [--items 0,1] [--reject] [--answer 文本 | --answers JSON或@文件]
 agent interject <运行编号> --message "…" [--attach 素材ID]
+agent withdraw <运行编号> <插话编号>
 agent resume <运行编号> [--add-budget 积分]
 agent cancel <运行编号>
 agent undo <运行编号>
