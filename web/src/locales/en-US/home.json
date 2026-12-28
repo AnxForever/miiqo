@@ -290,6 +290,8 @@
     "pagePlaceholder": "Product name, selling points, and desired style (optional)",
     "renderModel": "Video model used after scripts are written",
     "estimatedCredits": "Estimated carrots for writing scripts (all stages). Rendering costs extra.",
+    "estimating": "Estimating…",
+    "retryQuote": "Retry estimate",
     "estimatedCreditsAvailable": "Estimated carrots for writing scripts (all stages). Rendering costs extra. Available: {{available}}",
     "writeScript": "Write scripts",
     "writeScriptShortcut": "Write scripts (Enter, Shift+Enter for a new line)",

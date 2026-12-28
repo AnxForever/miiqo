@@ -6,6 +6,7 @@ import type { ModelInfo } from "@/api/model/type";
 import type { router as appRouter } from "@/router";
 import { useScene } from "@/components/miiqo/scene";
 import { useComposerStore } from "@/store/composer";
+import { useConversationRecordsStore } from "@/store/conversation-records";
 import { useConversationsStore } from "@/store/conversations";
 import { useCreditsStore } from "@/store/credits";
 import { useDialogStore } from "@/store/dialog";
@@ -36,6 +37,7 @@ function isolateStore<T>(store: StoreApi<T>) {
 beforeAll(async () => {
   dom = await installDom();
   dom.win.HTMLCanvasElement.prototype.getContext = () => null;
+  dom.win.scrollTo = () => {};
   runtime = spyOn(await import("@/components/ws-runtime"), "WsRuntime").mockReturnValue(null);
   router = (await import("@/router")).router;
 });
@@ -118,10 +120,30 @@ async function open(
   isolateStore(useComposerStore);
   isolateStore(useMeStore);
   isolateStore(useConversationsStore);
+  isolateStore(useConversationRecordsStore);
   isolateStore(useComposerModelsStore);
   isolateStore(useCreditsStore);
   get = spyOn(service, "get").mockImplementation(async (url, params) => {
     if (url === "/preview-models") return visibleModels(String(params?.kind));
+    if (url === "/conversations/estimate/records") {
+      return {
+        items: [
+          {
+            id: "previous",
+            conversation_id: "estimate",
+            kind: "image",
+            model_id: "gpt-image-2.6",
+            prompt: "海面",
+            input: { count: 2, size: "1024x1024" },
+            count: 2,
+            tasks: [null, null],
+            quote_credits: 99,
+            created_at: "2026-12-27T10:00:00Z",
+          },
+        ],
+        next: null,
+      };
+    }
     if (url === "/models" || url === "/conversations") return [];
     if (url === "/me")
       return { id: 1, username: "miiqo", role: "user", created_at: "2026-12-26T09:00:00Z" };
@@ -263,6 +285,44 @@ test("游客和登录后共用系列、具体型号、有效尺寸和按张预�
   await dom.click(button("Muse Image"));
   expect(trigger()?.textContent).toContain("Muse Image 2");
   expect(trigger()?.querySelector('[aria-label="Muse"]')).not.toBeNull();
+});
+
+test("已登录对话底栏在空草稿、切换参数和清空后都预报下一次费用", async () => {
+  setToken("test-session", Math.floor(Date.now() / 1000) + 600);
+  await open("/conversations/estimate");
+  const deadline = Date.now() + 2000;
+  while (!field('[data-slot="regenerate-cost"]') && Date.now() < deadline) await dom.flush(20);
+  expect(router.state.location.pathname).toBe("/conversations/estimate");
+  expect(get.mock.calls.map(([url]) => url)).toContain("/conversations/estimate/records");
+  expect(field('[data-slot="conversation-record"]')?.textContent).toContain("海面");
+  expect(
+    field('[data-slot="conversation-record"] [data-slot="regenerate-cost"]')?.textContent,
+  ).toBe("4");
+  const dock = '[data-slot="composer"][data-placement="dock"]';
+  const generate = () =>
+    document.querySelector<HTMLButtonElement>(dock + ' button[type="submit"]')!;
+  const amount = () =>
+    field(dock + ' [data-slot="composer-tools"] [data-slot="credit-mark"]')?.parentElement
+      ?.textContent;
+  const composer = useComposerStore.getState();
+  expect(amount()).toBe("1");
+  expect(generate().disabled).toBe(true);
+  await dom.act(() => composer.setParam("gpt-image-2", "count", 4));
+  expect(amount()).toBe("4");
+  await dom.type(field(dock + " textarea"), "雨后的湖面");
+  expect(generate().disabled).toBe(false);
+  expect(amount()).toBe("4");
+  await dom.act(() => composer.clearDraft());
+  expect(amount()).toBe("4");
+  expect(generate().disabled).toBe(true);
+  await dom.act(() => composer.setMode("video"));
+  expect(amount()).toBe("20");
+  await dom.act(() => composer.setParam("muse-video", "duration", 8));
+  expect(amount()).toBe("32");
+  expect(generate().getAttribute("aria-description")).toContain("32");
+  await dom.act(() => composer.setMode("audio"));
+  expect(amount()).toBeUndefined();
+  expect(post).not.toHaveBeenCalled();
 });
 
 test("公开模型加载失败可重试，空列表保留草稿并隐藏报价", async () => {

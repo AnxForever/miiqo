@@ -45,7 +45,8 @@ import { recordPreviewItems } from "@/utils/conversation/preview-items";
 import { restoreComposer } from "@/utils/conversation/restore";
 import { isCancelableTask } from "@/utils/tasks/status";
 import { useAssetUrls } from "@/hooks/use-asset-urls";
-import { paramSummary } from "@/utils/tasks/capabilities";
+import { quoteBatch } from "@/utils/pricing/quote";
+import { paramSummary, priceSpecOf } from "@/utils/tasks/capabilities";
 
 /** 记录底部操作按钮的公共样式 */
 const ACTION =
@@ -169,6 +170,16 @@ export function RecordView({
   const refCount = refs.length;
   const long = record.prompt.length > LONG_PROMPT;
   const summary = model ? paramSummary(model.capabilities, record.input) : "";
+  /** 历史实扣留在记录头部；再次生成按当前模型价格和原始规格报价。 */
+  const nextPrice =
+    model?.pricing && !model.pricing.pending
+      ? quoteBatch(
+          model.pricing,
+          model.capabilities,
+          priceSpecOf(model.capabilities, record.input),
+          record.count,
+        )
+      : undefined;
 
   const remove = async () => {
     setDeleting(true);
@@ -281,6 +292,16 @@ export function RecordView({
             <RotateCw className="size-4" />
           )}
           {t("record.regenerate")}
+          {nextPrice && (
+            <CreditAmount
+              data-slot="regenerate-cost"
+              className="text-muted-foreground"
+              aria-label={t("home:miiqo.cost", { count: nextPrice.total })}
+              title={t("home:miiqo.cost", { count: nextPrice.total })}
+            >
+              {nextPrice.total}
+            </CreditAmount>
+          )}
         </motion.button>
         {cancelable && (
           <motion.button

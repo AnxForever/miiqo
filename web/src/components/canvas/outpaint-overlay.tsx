@@ -35,7 +35,7 @@ import {
   resolveRatioParam,
 } from "@/utils/canvas/outpaint-node";
 import { outpaintRunner } from "@/utils/canvas/outpaint-run";
-import { fanoutCount, quote } from "@/utils/pricing/quote";
+import { quoteBatch } from "@/utils/pricing/quote";
 import { buildTaskInput, priceSpecOf } from "@/utils/tasks/capabilities";
 
 /** 默认先扩到原比例的 1.5 倍（照原型） */
@@ -113,10 +113,9 @@ export function OutpaintOverlay({ id, data }: { id: string; data: CanvasNodeData
   const price = useMemo(() => {
     if (!model || !preview) return null;
     const spec = priceSpecOf(caps, preview.built.input);
-    const one = quote(model.pricing, caps, spec);
-    const count = fanoutCount(caps, spec.params);
+    const { one, total } = quoteBatch(model.pricing, caps, spec);
     return {
-      total: one * count,
+      total,
       isMax: model.pricing?.billing === "token",
       detail: model.pricing?.billing === "token" ? "按 Token 预估上限" : `${one} 根胡萝卜`,
     };

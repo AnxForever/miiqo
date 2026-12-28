@@ -25,6 +25,7 @@ import { MediaLightbox, type LightboxTarget } from "@/components/canvas/media-li
 import { ModelMenu } from "@/components/canvas/model-menu";
 import { PANEL_CHIP_CLASS } from "@/components/canvas/node-prompt-input";
 import { toggleVoice, useVoicePlaying } from "@/components/characters/voice-player";
+import { CreditAmount } from "@/components/credit-mark";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -650,7 +651,7 @@ export function CharacterDetailDialog({
                         })
                       }
                     />
-                    <div className="flex items-center gap-2 p-2 pl-2.5">
+                    <div className="flex flex-wrap items-center gap-2 p-2 pl-2.5">
                       <ModelMenu
                         models={voiceGen.options}
                         model={voiceGen.options.find((item) => item.id === voiceGen.model?.key)}
@@ -663,6 +664,15 @@ export function CharacterDetailDialog({
                         disabled={generating || voiceGen.options.length === 0}
                         className={cn(PANEL_CHIP_CLASS, "mr-auto")}
                       />
+                      {!generating && voiceGen.credits !== undefined && (
+                        <CreditAmount
+                          className="text-muted-foreground text-[13px] font-medium"
+                          title={t("mediaNode.cost", { amount: voiceGen.credits })}
+                          aria-live="polite"
+                        >
+                          {voiceGen.credits}
+                        </CreditAmount>
+                      )}
                       {generating ? (
                         <Button
                           variant="outline"
