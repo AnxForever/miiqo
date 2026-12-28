@@ -214,15 +214,16 @@ func NewApp(cfg *config.Config) (*App, error) {
 	// 生成任务：提交 / 对账 / 取消 / 积分事务
 	taskRepo := repository.NewGenerationTaskRepository(db)
 	taskSvc := service.NewGenerationTaskService(service.GenerationTaskDeps{
-		FiledAssets: filedAssets,
-		Repo:        taskRepo,
-		Registry:    aiCfgSvc,
-		Executor:    executor,
-		Assets:      assetSvc,
-		Broadcaster: hub,
-		Config:      cfg.AI,
-		Limits:      service.NewTaskLimitService(settingsSvc, userRepo), // 初始积分 / 并发上限：单用户覆盖 > 系统设置 > config
-		Covers:      canvasProjectRepo,                                  // 任务成功时把第一张图写成画布封面
+		PaidMuseVideo: cfg.Server.MiiqoHost == "miiqo.cn",
+		FiledAssets:   filedAssets,
+		Repo:          taskRepo,
+		Registry:      aiCfgSvc,
+		Executor:      executor,
+		Assets:        assetSvc,
+		Broadcaster:   hub,
+		Config:        cfg.AI,
+		Limits:        service.NewTaskLimitService(settingsSvc, userRepo), // 初始积分 / 并发上限：单用户覆盖 > 系统设置 > config
+		Covers:        canvasProjectRepo,                                  // 任务成功时把第一张图写成画布封面
 	})
 
 	// 短剧流水线的文本步骤用后台的 Agent 模型（经 LLM 网关直接请求渠道）与账户计价；拆解写画布与角色卡由同一事务提交。
