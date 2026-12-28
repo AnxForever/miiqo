@@ -207,9 +207,13 @@ test("首页保留草稿，登录失败可重试，登录后直接进入创作�
   expect(post).not.toHaveBeenCalled();
   expect(field('[role="dialog"]')).toBeNull();
   expect(field('[data-slot="guest-balance"]')?.textContent).toBe("0");
+  expect(field('a[href="/privacy.html"]')?.textContent).toBe("隐私政策");
+  expect(field('a[href="/terms.html"]')?.textContent).toBe("服务条款");
   expect(field('[data-slot="composer"] [role="status"]')?.textContent).toContain("可用 0");
   await dom.click(field(".mq-login"));
   expect(field('[data-slot="auth-draft"]')).toBeNull();
+  expect(field('[role="dialog"] a[href="/privacy.html"]')?.getAttribute("target")).toBe("_blank");
+  expect(field('[role="dialog"] a[href="/terms.html"]')?.getAttribute("target")).toBe("_blank");
   expect(field('[role="dialog"]')?.textContent).not.toContain("雨后海边");
   expect(field('[role="dialog"] button[type="submit"]')?.textContent).toContain("登录并继续创作");
   await fillLogin();

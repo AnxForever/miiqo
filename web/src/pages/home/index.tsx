@@ -8,6 +8,7 @@ import { DramaTab } from "@/components/home/drama-tab";
 import { MarketingTab } from "@/components/home/marketing-tab";
 import { Segmented } from "@/components/home/segmented";
 import { Studio } from "@/components/miiqo/studio";
+import { PolicyLinks } from "@/components/miiqo/policy-links";
 import { useComposerStore } from "@/store/composer";
 import { takeCarry } from "@/utils/home/carry";
 
@@ -99,6 +100,7 @@ export default function Home({
         )}
       </div>
       {showcase}
+      <PolicyLinks home />
     </Studio>
   );
 }

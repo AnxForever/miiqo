@@ -6,10 +6,32 @@ import { defineConfig } from "vite";
 // 开发时把 /api、/files 转给后端；后端不在本机 8080 时用 VITE_PROXY_TARGET 覆盖
 const proxyTarget = process.env.VITE_PROXY_TARGET ?? "http://localhost:8080";
 
+/** 公开联系邮箱从发布环境注入，独立部署不沿用米可运营者的地址。 */
+function publicSupportLink() {
+  const email = process.env.VITE_MIIQO_SUPPORT_EMAIL?.trim();
+  if (!email) return "请联系站点管理员";
+  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email))
+    throw new Error("Invalid public support email");
+  return `<a href="mailto:${email}">${email}</a>`;
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.VITE_PUBLIC_PATH ?? "/",
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: "miiqo-public-contact",
+      transformIndexHtml: {
+        order: "pre",
+        handler(html) {
+          return html.replace("<!--public-support-->", publicSupportLink());
+        },
+      },
+    },
+  ],
+  build: { rolldownOptions: { input: ["index.html", "privacy.html", "terms.html"] } },
   server: {
     proxy: {
       // 开发时 VITE_API_BASE_URL 用相对地址 /api/v1，请求与 WebSocket 都走这条代理，

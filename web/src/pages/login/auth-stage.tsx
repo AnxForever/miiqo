@@ -29,6 +29,7 @@ import fail from "@/assets/auth/fail.webp";
 import type { AuthMode } from "./auth-panel";
 import { AuthFilm } from "./auth-film";
 import "./auth-stage.css";
+import { PolicyLinks } from "@/components/miiqo/policy-links";
 
 const poses = { board, take, wave, think, sleep, look, monitor, fail };
 type Pose = keyof typeof poses;
@@ -177,6 +178,7 @@ export function AuthStage({
             </DialogClose>
             {!ownTitle && <DialogTitle className="mq-entry-title">{t(`card.${mode}`)}</DialogTitle>}
             {children}
+            <PolicyLinks />
           </motion.div>
         </div>
       </div>
