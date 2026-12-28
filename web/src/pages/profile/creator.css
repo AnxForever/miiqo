@@ -502,8 +502,8 @@
     gap: 12px;
     padding: 0 4px;
   }
-  .cr-byline .cr-avatar {
-    margin-top: -35px !important;
+  .cr-panorama + .cr-byline .cr-avatar {
+    margin-top: -35px;
     height: 72px !important;
     width: 72px !important;
   }
@@ -610,5 +610,200 @@
   .cr-avatar-editor [data-slot="avatar"] {
     width: 58px !important;
     height: 58px !important;
+  }
+}
+
+/* 独立访客页和作者预览共用同一片天空。仅窄屏启用，不改编辑工具栏。 */
+.cr-page.cr-mobile {
+  --cr-ink: var(--ink);
+  --cr-faint: var(--faint);
+  --cr-wash: var(--frost);
+  --cr-accent: var(--focus);
+  --cr-line: var(--mq-stroke);
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  padding-bottom: max(36px, env(safe-area-inset-bottom));
+}
+.cr-editor > .cr-mobile {
+  padding-inline: 12px;
+  padding-top: 20px;
+  min-height: 0;
+  border-radius: var(--cr-radius);
+  overflow: clip;
+}
+.cr-editor .cr-sky {
+  position: absolute;
+}
+.cr-sky canvas {
+  max-height: 100svh;
+  mask-image: linear-gradient(black 142px, transparent 268px);
+}
+.cr-sky .mq-clouds {
+  top: 8svh;
+  height: min(56svh, 460px);
+  mask-image: linear-gradient(transparent, black 30%, black 62%, transparent);
+}
+.cr-mobile .cr-nav {
+  min-height: 70px;
+  padding-block: max(12px, env(safe-area-inset-top)) 12px;
+  gap: 9px;
+  flex-wrap: nowrap;
+}
+.cr-mobile .cr-nav .cr-brand {
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+.cr-mobile .cr-brand img {
+  width: 32px;
+  height: 32px;
+}
+.cr-actions,
+.cr-mobile .cr-create {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.cr-actions {
+  background: var(--frost);
+  box-shadow: inset 0 0 0 1px var(--line);
+  backdrop-filter: blur(16px);
+}
+.cr-actions::before {
+  content: "";
+  width: 1px;
+  height: 16px;
+  order: 1;
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.cr-actions button:last-child {
+  order: 2;
+}
+.cr-mobile .cr-actions button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--cr-ink);
+}
+.cr-actions button:is(:hover, :active, [aria-expanded="true"]) {
+  background: var(--control-hover);
+}
+.cr-mobile .cr-actions svg {
+  width: 18px;
+  height: 18px;
+}
+.cr-mobile .cr-create {
+  gap: 6px;
+  padding: 0 16px;
+  min-height: 44px;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--shadow) 50%, transparent);
+  color: var(--button-ink);
+  background: var(--button);
+  font-size: 14px;
+  font-weight: 600;
+}
+.cr-mobile .cr-create svg {
+  fill: currentColor;
+  stroke-width: 1.5;
+}
+.cr-mobile .cr-byline {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: clamp(14px, 3.4svh, 38px) 4px 0;
+  text-align: center;
+  gap: 17px;
+}
+.cr-mobile .cr-byline .cr-avatar {
+  margin-top: 0;
+  background: var(--mq-panel);
+  box-shadow:
+    0 0 0 4px var(--line),
+    0 9px 24px var(--shadow);
+}
+.cr-mobile .cr-avatar [data-slot="avatar-fallback"] {
+  background: transparent;
+}
+.cr-mobile[data-scene="night"] .cr-byline .cr-avatar {
+  background: linear-gradient(145deg, #fff9e9, #f8d3ae);
+  box-shadow:
+    0 0 0 3px var(--line),
+    0 6px 28px #ffdda522;
+}
+.cr-mobile .cr-byline h1 {
+  font-size: clamp(23px, 6.6vw, 29px);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.cr-mobile .cr-byline p {
+  margin-top: 9px;
+  max-width: 32em;
+  font-size: 14px;
+  text-wrap: balance;
+}
+.cr-mobile .cr-collection {
+  margin-top: clamp(28px, 4.5svh, 48px);
+}
+.cr-mobile .cr-heading {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.cr-mobile .cr-heading h2 {
+  font-size: 18px;
+}
+.cr-mobile .cr-filters {
+  gap: 0;
+  border-radius: 999px;
+  padding: 3px;
+  background: var(--control);
+}
+.cr-mobile .cr-filters button {
+  padding-inline: clamp(10px, 3.3vw, 18px);
+  min-height: 34px;
+  min-width: 44px;
+  font-size: 13px;
+}
+.cr-mobile .cr-filters button[aria-pressed="true"] {
+  background: var(--mq-panel);
+  box-shadow: 0 1px 4px var(--shadow);
+  color: var(--ink);
+  font-weight: 600;
+}
+.cr-mobile[data-scene="night"] .cr-filters button[aria-pressed="true"] {
+  background: var(--button);
+  color: var(--button-ink);
+}
+.cr-mobile .cr-frame {
+  box-shadow: 0 3px 15px var(--shadow);
+}
+@container portfolio (max-width: 310px) {
+  .cr-mobile .cr-nav .cr-brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .cr-mobile .cr-filters button {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-sky .mq-clouds {
+    animation: cr-drift 15s ease-in-out infinite alternate;
+  }
+  .cr-mobile .cr-nav :is(a, button) {
+    transition:
+      transform var(--quick) var(--ease),
+      background-color var(--quick);
+  }
+  .cr-mobile .cr-nav :is(a, button):active {
+    transform: scale(0.94);
+  }
+}
+@keyframes cr-drift {
+  to {
+    transform: translate3d(2%, -1%, 0);
   }
 }

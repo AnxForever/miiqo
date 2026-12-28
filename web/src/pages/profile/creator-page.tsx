@@ -1,10 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowUpRight, Check, Film, Layers, Link2, Play, Star, WandSparkles } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Film,
+  Layers,
+  Link2,
+  Play,
+  Share,
+  Sparkles,
+  Star,
+  WandSparkles,
+} from "lucide-react";
 import { toast } from "sonner";
 import { featureWork, getCreatorPage } from "@/api/creator";
 import type { CreatorPage, CreatorWork } from "@/api/creator/type";
+import { renderAir, type Scene } from "@/components/miiqo/art";
+import { followLocalTime, useScene } from "@/components/miiqo/scene";
+import { SceneMenu } from "@/components/miiqo/scene-menu";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { UserAvatar } from "@/components/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +32,7 @@ import { creatorPath, visitorWorks } from "@/utils/profile/creator";
 import { bestGPTImage } from "@/utils/home/inspiration";
 import rabbit from "@/assets/auth/board.webp";
 import clouds from "@/assets/miiqo-sky.webp";
+import "@/components/miiqo/studio.css";
 import "./creator.css";
 
 const root = import.meta.env.BASE_URL ?? "/";
@@ -57,27 +73,65 @@ export function WorkMedia({ work, play = false }: { work: CreatorWork; play?: bo
   );
 }
 
-export function CreatorHero({ page }: { page: CreatorPage }) {
+/** 与首页共用天空和星轨。仅在尺寸或天色变化时重绘，浏览作品时不用逐帧运行画布。 */
+function CreatorSky({ scene, preview }: { scene: Scene; preview: boolean }) {
+  const air = useRef<HTMLCanvasElement>(null);
+  const mode = useScene((s) => s.mode);
+  useEffect(() => {
+    // 编辑预览已经由首页外壳跟随当地时间。
+    if (!preview && mode === "auto") return followLocalTime();
+  }, [mode, preview]);
+  useEffect(() => {
+    const canvas = air.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const draw = () => {
+      const { clientWidth: width, clientHeight: height } = canvas;
+      if (!width || !height) return;
+      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      ctx.scale(scale, scale);
+      renderAir(ctx, width, height, 0, scene, 0, 0);
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [scene]);
+  return (
+    <div className="mq-sky cr-sky" data-scene={scene} aria-hidden>
+      <div className="mq-layer" data-sky={scene}>
+        <img className="mq-clouds" src={clouds} alt="" draggable={false} />
+        <canvas ref={air} />
+      </div>
+    </div>
+  );
+}
+
+function CreatorHero({ page, mobile }: { page: CreatorPage; mobile: boolean }) {
   const { t } = useTranslation("profile");
   const cover = page.works.find((work) => work.public && work.cover);
   return (
     <header className="cr-head">
-      <div className="cr-panorama">
-        {cover ? (
-          <WorkMedia key={cover.src} work={cover} />
-        ) : (
-          <>
-            <img src={clouds} className="cr-clouds" alt="" />
-            <img src={rabbit} className="cr-rabbit" alt="" />
-          </>
-        )}
-      </div>
+      {!mobile && (
+        <div className="cr-panorama">
+          {cover ? (
+            <WorkMedia key={cover.src} work={cover} />
+          ) : (
+            <>
+              <img src={clouds} className="cr-clouds" alt="" />
+              <img src={rabbit} className="cr-rabbit" alt="" />
+            </>
+          )}
+        </div>
+      )}
       <div className="cr-byline">
         <UserAvatar
           name={page.name}
           userId={page.id}
           src={page.showAvatar ? page.avatarUrl : null}
-          size={92}
+          size={mobile ? 84 : 92}
           className="cr-avatar"
         />
         <div className="min-w-0">
@@ -159,19 +213,36 @@ function FeatureButton({ work }: { work: CreatorWork }) {
   );
 }
 
-function ShareButton({ page, work }: { page: CreatorPage; work?: CreatorWork }) {
+function ShareButton({
+  page,
+  work,
+  compact = false,
+}: {
+  page: CreatorPage;
+  work?: CreatorWork;
+  compact?: boolean;
+}) {
   const { t } = useTranslation("profile");
   const [copied, setCopied] = useState(false);
+  const label = t(copied ? "creator.copied" : work ? "creator.shareWork" : "creator.share");
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
   return (
     <Button
-      variant="outline"
+      variant={compact ? "ghost" : "outline"}
+      title={compact ? label : undefined}
       onClick={async () => {
         if (await shareCreator(page.id, work?.id)) setCopied(true);
         else toast.error(t("generation:record.copyFailed"));
       }}
     >
-      {copied ? <Check /> : <Link2 />}
-      {t(copied ? "creator.copied" : work ? "creator.shareWork" : "creator.share")}
+      {copied ? <Check /> : compact ? <Share /> : <Link2 />}
+      <span aria-live="polite" className={compact ? "sr-only" : undefined}>
+        {label}
+      </span>
     </Button>
   );
 }
@@ -182,7 +253,11 @@ export function VisitorView({ page, preview = false }: { page: CreatorPage; prev
   const [search, setSearch] = useSearchParams();
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "image" | "video">("all");
+  const mobile = useMediaQuery("(max-width: 767px)");
+  const scene = useScene((s) => s.scene);
   const works = visitorWorks(page.works);
+  // 窄屏用首页天空取代横幅，封面作品排在最前，其余作品保持原顺序。
+  if (mobile) works.sort((a, b) => Number(b.cover) - Number(a.cover));
   const visible = works.filter((item) => filter === "all" || item.kind === filter);
   const activeID = preview ? selected : search.get("work");
   const work = works.find((item) => item.id === activeID);
@@ -194,20 +269,40 @@ export function VisitorView({ page, preview = false }: { page: CreatorPage; prev
     setSearch(id ? { work: id } : {}, { replace: true, preventScrollReset: true });
   }
   return (
-    <div className="cr-page">
+    <div
+      className={mobile ? "cr-page cr-mobile" : "cr-page"}
+      data-shell={mobile ? "home" : undefined}
+      data-scene={mobile ? scene : undefined}
+    >
+      {mobile && <CreatorSky scene={scene} preview={preview} />}
       {!preview && (
         <nav className="cr-nav">
           <Link to="/" aria-label={t("common:brand.name")} className="cr-brand">
             <img src={root + "miiqo.png"} alt="" /> {t("common:brand.name")}
           </Link>
-          <ShareButton page={page} />
-          <Button nativeButton={false} render={<Link to="/" />}>
-            {t("backToStudio")}
-            <ArrowUpRight />
-          </Button>
+          {mobile ? (
+            <>
+              <div className="cr-actions">
+                <SceneMenu />
+                <ShareButton page={page} compact />
+              </div>
+              <Link to="/" className="cr-create" title={t("backToStudio")}>
+                <Sparkles size={17} aria-hidden />
+                {t("home:nav.create")}
+              </Link>
+            </>
+          ) : (
+            <>
+              <ShareButton page={page} />
+              <Button nativeButton={false} render={<Link to="/" />}>
+                {t("backToStudio")}
+                <ArrowUpRight />
+              </Button>
+            </>
+          )}
         </nav>
       )}
-      <CreatorHero page={page} />
+      <CreatorHero page={page} mobile={mobile} />
       <section className="cr-collection">
         <div className="cr-heading">
           <h2>
