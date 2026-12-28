@@ -90,6 +90,11 @@ docker compose logs agent plugin-runner | grep '<编号>'
 
 ## 接口
 
+米可站点（`server.miiqo_host=miiqo.cn`）启动时及每 5 分钟查询 11lab.cn 生图组和 v.11lab.cn 默认组的公开报价。仅已启用且渠道、型号、计费规则匹配的 GPT Image 2、2.5、2.6、Muse Image 2、Muse Video 2 参与同步。按站点汇率和分组倍率换算，1 元等于 100 根胡萝卜，不叠加助手默认加价。缺价、非整数、未知计费规则和订阅模型保留原价。售价变化与审计同事务写入。
+
+- `GET /api/v1/admin/settings/pricing/sync` 供管理员读取最近一次完成的核价报告。
+- `POST /api/v1/admin/settings/pricing/sync` 供管理员立即执行同一同步任务，无请求体。
+
 所有登录后的接口都经过 `JWTAuth` → `RequireActive`：账号被停用返回 403 / 53004，token 的 `token_version` 与用户当前值不符返回 401。用户状态走 Redis 缓存（`user:<id>`，无 Redis 直接查库），`RequireAdmin` / `RequireSuperAdmin` 的角色查询与它共用同一套。原先的 `GET /users`、`GET /users/:id` 已删除。
 
 | 方法                | 路径                                                  | 说明                                                                                                                                                                                                                                                                                                                                                                               |
