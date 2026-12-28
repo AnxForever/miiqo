@@ -26,17 +26,20 @@ type CreatorRepo interface {
 	SetFeatured(context.Context, uint64, uint64, bool) error
 }
 
+// CreatorMedia opens creator-owned media and resolves public file URLs.
 type CreatorMedia interface {
 	FileURL(string) string
 	Open(context.Context, uint64, uint64) (*provider.AssetFile, error)
 	OpenStored(context.Context, uint64, string) (io.ReadCloser, error)
 }
 
+// CreatorService applies portfolio visibility and ownership rules.
 type CreatorService struct {
 	repo  CreatorRepo
 	media CreatorMedia
 }
 
+// NewCreatorService creates a creator portfolio service.
 func NewCreatorService(repo CreatorRepo, media CreatorMedia) *CreatorService {
 	return &CreatorService{repo: repo, media: media}
 }
@@ -152,7 +155,9 @@ func (s *CreatorService) Media(ctx context.Context, user, work uint64) (*provide
 		return nil, creatorError(err)
 	}
 	if file.Asset.UserID != user || (file.Asset.Kind != "image" && file.Asset.Kind != "video") {
-		file.Body.Close()
+		if closeErr := file.Body.Close(); closeErr != nil {
+			return nil, errcode.ErrCreatorMissing
+		}
 		return nil, errcode.ErrCreatorMissing
 	}
 	return file, nil

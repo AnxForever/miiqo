@@ -11,6 +11,7 @@ type CreatorPage struct {
 	Revision   uint64 `gorm:"not null"`
 }
 
+// TableName returns the creator page table name.
 func (CreatorPage) TableName() string { return "creator_pages" }
 
 // CreatorWork 只引用作者选中的成品。提示词是用户主动填写并允许公开的文本。
@@ -27,6 +28,7 @@ type CreatorWork struct {
 	Featured    bool   `gorm:"not null;default:false"`
 }
 
+// TableName returns the creator work table name.
 func (CreatorWork) TableName() string { return "creator_works" }
 
 // CreatorDraft 保存一份完整作品集，版本由上次读取返回。
@@ -62,6 +64,7 @@ type CreatorPageView struct {
 	Works      []CreatorWorkView `json:"works"`
 }
 
+// CreatorWorkView is the public or editable representation of a creator work.
 type CreatorWorkView struct {
 	ID          string `json:"id"`
 	AuthorID    string `json:"author_id"`

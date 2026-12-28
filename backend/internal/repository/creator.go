@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
 	"video-canvas/internal/model"
 )
 
@@ -17,8 +18,10 @@ type CreatorEntry struct {
 	Author     string
 }
 
+// CreatorRepository reads and writes creator portfolio records.
 type CreatorRepository struct{ db *gorm.DB }
 
+// NewCreatorRepository creates a creator portfolio repository.
 func NewCreatorRepository(db *gorm.DB) *CreatorRepository { return &CreatorRepository{db: db} }
 
 // creatorRows 是主页、详情、精选和媒体共用的读取范围。下架、停用和资源删除立即生效。

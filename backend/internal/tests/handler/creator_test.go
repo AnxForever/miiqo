@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+
 	"video-canvas/internal/handler"
 	"video-canvas/internal/middleware"
 	"video-canvas/internal/model"

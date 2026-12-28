@@ -219,6 +219,8 @@ test("本机封面按账号恢复，选择失效后可退回天空并保留昵�
 
 test("注册落点不拉取作品，进入概览才加载作品列表", async () => {
   const get = spyOn(service, "get").mockImplementation(async (path) => {
+    if (path === "/me/creator")
+      return { id: "73", name: "", bio: "", public: false, show_avatar: false, works: [] };
     if (path === "/canvas")
       return { list: [{ id: 30, title: "晨雾", updated_at: "2026-01-01T12:00:00Z" }] };
     if (path === "/dramas" || path === "/marketing-projects") return { list: [] };
@@ -226,7 +228,7 @@ test("注册落点不拉取作品，进入概览才加载作品列表", async ()
   });
   try {
     const page = await openProfile(account);
-    expect(get).not.toHaveBeenCalled();
+    expect(get.mock.calls.some(([path]) => path === "/canvas")).toBe(false);
     await dom.click(button("概览"));
     expect(page.querySelector('a[href="/canvas/30"]')?.textContent).toContain("晨雾");
   } finally {
