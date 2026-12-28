@@ -1,4 +1,6 @@
 import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import i18n from "i18next";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -219,5 +221,48 @@ test("标签页存储不可用时仍能手动选择和切回自动", async () =>
     expect(useScene.getState().scene).toBe("sunset");
   } finally {
     dom.restore();
+  }
+});
+
+test("跟随系统时顶栏同步显示明暗，手动切换会锁定相反的主题", async () => {
+  const dom = await installDom();
+  const media = Object.assign(new dom.win.EventTarget(), {
+    matches: false,
+    media: "(prefers-color-scheme: dark)",
+  });
+  const originalMatch = window.matchMedia;
+  window.matchMedia = (query) =>
+    query === media.media ? (media as MediaQueryList) : originalMatch(query);
+  const { ThemeToggle } = await import("@/components/theme-toggle");
+  const { useSettingsStore } = await import("@/store/settings");
+  const prev = useSettingsStore.getState();
+  prev.updateSettings("theme", "system");
+  const view = await dom.mount(<ThemeToggle />);
+  try {
+    const button = view.container.querySelector("button")!;
+    expect(button.getAttribute("aria-label")).toBe(i18n.t("common:theme.toDark"));
+    await dom.act(async () => {
+      media.matches = true;
+      media.dispatchEvent(new Event("change"));
+    });
+    expect(button.getAttribute("aria-label")).toBe(i18n.t("common:theme.toLight"));
+    await dom.click(button);
+    expect(useSettingsStore.getState().theme).toBe("light");
+    expect(button.getAttribute("aria-label")).toBe(i18n.t("common:theme.toDark"));
+  } finally {
+    await view.unmount();
+    useSettingsStore.setState(prev, true);
+    dom.restore();
+  }
+});
+
+test("共享外壳不能用天空背景覆盖工作区的卡片颜色和原生控件主题", () => {
+  const css = readFileSync(join(import.meta.dir, "../../../components/miiqo/studio.css"), "utf8");
+  const rules = [
+    ...css.matchAll(/^\[data-shell="home"\](?:\[data-scene="\w+"\])?\s*\{([^}]*)\}/gm),
+  ];
+  expect(rules.length).toBeGreaterThan(0);
+  for (const [, declarations] of rules) {
+    expect(declarations).not.toMatch(/(?:--card(?:-foreground)?|color-scheme)\s*:/);
   }
 });

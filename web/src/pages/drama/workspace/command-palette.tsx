@@ -21,6 +21,7 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/components/ui/command";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettingsStore } from "@/store/settings";
 import { jumpStageFor, STAGES, type WorkspaceStage } from "@/utils/drama/stages";
 
@@ -55,9 +56,8 @@ export function CommandPalette({
   const { drama } = useWorkspace();
   const theme = useSettingsStore((state) => state.theme);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
-  const dark =
-    theme === "dark" ||
-    (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
+  const dark = theme === "system" ? systemDark : theme === "dark";
 
   const run = (action: () => void) => () => {
     onOpenChange(false);

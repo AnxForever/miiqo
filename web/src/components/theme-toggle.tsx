@@ -2,6 +2,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettingsStore } from "@/store/settings";
 
 /**
@@ -12,9 +13,8 @@ export function ThemeToggle() {
   const { t } = useTranslation();
   const theme = useSettingsStore((state) => state.theme);
   const updateSettings = useSettingsStore((state) => state.updateSettings);
-  const dark =
-    theme === "dark" ||
-    (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
+  const dark = theme === "system" ? systemDark : theme === "dark";
 
   return (
     <Button

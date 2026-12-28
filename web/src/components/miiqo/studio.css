@@ -7,7 +7,6 @@
   --control: color-mix(in srgb, var(--ink) 6%, transparent);
   --control-hover: color-mix(in srgb, var(--ink) 10%, transparent);
   --play: #ff875f;
-  --card: #fffef9;
   --button-ink: #fff;
   --line: rgb(255 255 255 / 78%);
   --button: var(--ink);
@@ -30,14 +29,12 @@
   --mq-panel: rgb(255 248 239 / 84%);
 }
 [data-shell="home"][data-scene="night"] {
-  color-scheme: dark;
   --play: #a63d10;
   --ink: #fffaf0;
   --faint: #e1dace;
   --button-ink: #22211e;
   --mq-panel: rgb(35 34 31 / 86%);
   --mq-highlight: rgb(255 250 223 / 10%);
-  --card: #292723;
   --frost: rgb(32 31 28 / 78%);
   --active: rgb(255 246 216 / 15%);
   --line: rgb(255 253 242 / 23%);
@@ -171,6 +168,18 @@
   filter: grayscale(1) sepia(0.4);
   opacity: 0.38;
   mix-blend-mode: soft-light;
+}
+
+/* 天空只为创作台、登录弹窗和移动创作者页配色。工作区的卡片和文字成对继承界面主题。 */
+[data-shell="home"]:not(.home-theme),
+.home-theme[data-shell="home"]:has(.mq) {
+  color-scheme: light;
+  --card: #fffef9;
+  --card-foreground: var(--ink);
+  &[data-scene="night"] {
+    color-scheme: dark;
+    --card: #292723;
+  }
 }
 
 /* 使用 Kule 的原侧栏、顶栏、分段器和输入卡片。天空位于整个工作区的背后。 */
@@ -505,11 +514,11 @@ body:has(.mq-sky) {
 }
 .mq [data-miiqo-prompt]::placeholder {
   color: var(--faint);
-  opacity: 0.76;
+  opacity: 1;
   transition: opacity var(--base);
 }
 .mq [data-miiqo-prompt]:focus::placeholder {
-  opacity: 0.6;
+  opacity: 0.92;
 }
 .mq [data-miiqo-prompt]::selection {
   background: color-mix(in srgb, var(--focus) 22%, transparent);
@@ -1038,6 +1047,8 @@ body:has(.mq) :is([data-slot="dropdown-menu-content"], [data-slot="popover-conte
   --accent-foreground: var(--foreground);
   --border: var(--chrome-border);
   --popover: #fffdf8;
+  --card: var(--popover);
+  --card-foreground: var(--foreground);
   --popover-foreground: var(--foreground);
   --foreground: #292721;
   --background: #fff;
@@ -1193,6 +1204,9 @@ body:has(.mq[data-scene="night"]) [data-sidebar="sidebar"][data-mobile="true"] {
   --frost: var(--chrome);
   --line: var(--chrome-border);
   --active: var(--card);
+  --button-ink: var(--primary-foreground);
+  --focus: var(--ring);
+  --mq-highlight: color-mix(in srgb, var(--card) 75%, transparent);
   --shadow: color-mix(in srgb, var(--foreground) 10%, transparent);
   --mq-panel: color-mix(in srgb, var(--card) 92%, transparent);
   background:

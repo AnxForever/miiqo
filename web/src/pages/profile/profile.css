@@ -32,7 +32,7 @@
   --mq-highlight: rgb(255 250 223 / 10%);
   --line: rgb(255 255 255 / 18%);
   --mq-primary-glint: #b33a12;
-  --destructive: var(--color-red-300, #ffadc1);
+  --destructive: var(--color-red-200, #ffc9c9);
 }
 
 .miiqo-profile .profile-identity,
