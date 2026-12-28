@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>米可兔 · 成长手册</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(oklch(1 0 0), oklch(.2 0 0));
+    --ink: light-dark(oklch(.145 0 0), oklch(.985 0 0));
+    --quiet: light-dark(oklch(.5 .015 85), oklch(.75 .015 85));
+    --wash: light-dark(oklch(.95 .007 85), oklch(.145 .002 286));
+    --ok: light-dark(oklch(.6 .13 160), oklch(.8 .15 160));
+    --ease: cubic-bezier(.2,0,0,1);
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 6vh 2vw; background: var(--wash); color: var(--ink);
+    font: 15px/1.75 Geist,system-ui,sans-serif; font-variant-numeric: tabular-nums }
+  main { width: min(590px,96vw); margin: auto; background: var(--paper); border-radius: 24px;
+    box-shadow: 0 16px 60px color-mix(in oklch,var(--ink) 7%,transparent); padding: 20px clamp(16px,4vw,24px) }
+  h1 { font-size: 19px; margin: 0 }
+  p, small, label { color: var(--quiet); font-size: 13px }
+  p { margin: 4px 0 12px }
+  nav,.row,summary { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+  nav { border-bottom: 1px solid var(--wash); margin: 12px 0 }
+  button,textarea,select { font: inherit; color: inherit; border: 0; background: var(--wash); border-radius: 10px; padding: 6px 12px }
+  button,summary { cursor: pointer }
+  button:hover { box-shadow: inset 0 0 0 1px var(--quiet) }
+  nav button { background: transparent; color: var(--quiet); flex: 1; font-size: 14px; padding: 8px 0; border-radius: 0 }
+  nav [aria-pressed=true] { color: var(--ink); box-shadow: inset 0 -2px var(--ink) }
+  .row,details { padding: 12px 0; border-bottom: 1px solid var(--wash) }
+  .row span,summary b { flex: 1; min-width: 90px }
+  .seen { color: var(--ok) }
+  summary::after { content: "⌄" }
+  details[open] summary::after { transform: rotate(180deg) }
+  textarea { width: 100%; margin: 8px 0; resize: vertical }
+  footer { margin-top: 20px; font-size: 13px }
+  @media (prefers-reduced-motion:no-preference) {
+    section { animation: enter .12s var(--ease) }
+    button:active { transform: scale(.97) }
+    button,summary::after { transition: transform .12s var(--ease) }
+    @keyframes enter { from { opacity: 0; transform: translateY(3px) } }
+  }
+</style>
+<main>
+  <h1>成长手册</h1>
+  <p>雨停之前 · 离线演示</p>
+  <nav aria-label="手册章节">
+    <button aria-pressed="false">创作偏好</button>
+    <button aria-pressed="false">导演经验</button>
+    <button aria-pressed="true">近期复盘</button>
+  </nav>
+  <section hidden>
+    <div class="row"><span>镜头 · 本画布</span><small id="source">聊天确认</small></div>
+    <form>
+      <textarea maxlength="100" required rows="3" aria-label="镜头偏好">人物出画后，固定机位再停两秒。</textarea>
+      <button>保存偏好</button>
+      <button type="button" id="forget">忘记</button>
+    </form>
+    <div class="row"><span>镜头 · 个人</span><small id="priority">本画布已覆盖</small></div>
+    <p>人物进场时用缓慢的跟拍。</p>
+  </section>
+  <section hidden>
+    <details>
+      <summary><b>借一个物件，交代不在场的人</b><small>3 份认可 · 1 份反例</small></summary>
+      <p>《旧伞》里，伞沿遮住半张空椅。先交代物件的主人，观众才会想到是谁离开了。</p>
+      <p>反例 · 《追车》里特写停留太久，打断了动作节奏。</p>
+      <button data-draft="请结合留白的适用条件和反例，检查这一场的节奏。">用这个手法创作</button>
+    </details>
+  </section>
+  <section>
+    <div class="row"><span>最近一轮 · 已完成</span><small>12 月 27 日 16:20</small></div>
+    <details open>
+      <summary><b>画面验收　1 / 2</b><small>1 项生成异常</small></summary>
+      <div class="row"><small class="seen">✓ 已查看</small><span>雨巷入口</span><button data-node="雨巷入口">定位</button></div>
+      <div class="row"><small>○ 待查看</small><span>推门</span><button data-node="推门">定位</button><button data-draft="请检查「推门」节点当前的视频，核对动作和节奏。">检查</button></div>
+      <div class="row"><small>! 生成失败</small><span>屋檐</span><button data-node="屋檐">定位</button></div>
+    </details>
+    <div class="row"><span>上一轮 · 已撤销</span><small>12 月 27 日 16:08</small></div>
+  </section>
+  <footer role="status" aria-live="polite"></footer>
+  <textarea hidden rows="3" id="draft" aria-label="可编辑草稿"></textarea>
+</main>
+<script>
+  const tabs = document.querySelectorAll("nav button");
+  const sections = document.querySelectorAll("section");
+  const statusLine = document.querySelector("footer");
+  const draft = document.querySelector("#draft");
+  const text = document.querySelector("form textarea");
+  const forget = document.querySelector("#forget");
+  tabs.forEach((tab,index) => tab.onclick = () => {
+    tabs.forEach((el,i) => el.setAttribute("aria-pressed", String(i === index)));
+    sections.forEach((page,i) => page.hidden = i !== index);
+    statusLine.textContent = "";
+    forget.textContent = "忘记";
+  });
+  document.querySelector("form").onsubmit = event => {
+    event.preventDefault();
+    if (!text.value.trim()) return;
+    document.querySelector("#source").textContent = "手动编辑";
+    document.querySelector("#priority").textContent = "本画布已覆盖";
+    statusLine.textContent = "已保存本画布偏好";
+    forget.textContent = "忘记";
+  };
+  forget.onclick = () => {
+    if (forget.textContent === "忘记") {
+      forget.textContent = "确认忘记";
+      return;
+    }
+    text.value = "";
+    document.querySelector("#source").textContent = "尚未设置";
+    document.querySelector("#priority").textContent = "已生效";
+    statusLine.textContent = "已恢复使用个人偏好";
+    forget.textContent = "忘记";
+  };
+  document.querySelectorAll("[data-node]").forEach(button => button.onclick = () => {
+    statusLine.textContent = "模拟定位到画布节点「" + button.dataset.node + "」";
+  });
+  document.querySelectorAll("[data-draft]").forEach(button => button.onclick = () => {
+    draft.hidden = false;
+    draft.value = [draft.value,button.dataset.draft].filter(Boolean).join("\n");
+    statusLine.textContent = "已加入草稿";
+    draft.focus();
+  });
+</script>
+</html>

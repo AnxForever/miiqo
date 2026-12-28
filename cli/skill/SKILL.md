@@ -41,7 +41,7 @@ vc credits            # 余额 / 冻结 / 可用：花钱之前先看
 没装时从 GitHub Release 装（需要 Node 22.18+），再把这份技能装进助手：
 
 ```bash
-npm i -g https://github.com/zaylora/video-canvas/releases/latest/download/video-canvas-cli.tgz
+npm i -g https://github.com/AnxForever/miiqo/releases/latest/download/video-canvas-cli.tgz
 vc skill install
 vc login --base <站点>        # 浏览器里确认一次；确认前核对页面上的用户码与终端一致
 ```
@@ -219,12 +219,19 @@ vc agent history <会话编号> [--before 序号]
 vc agent run <画布编号> --message "把 S03 这一镜重做成 10 秒视频，参考现有 S03 关键帧" --watch
 vc agent events <会话编号> [--after 序号]      # 单独回看，含审批条目
 vc agent approve <审批编号> --session <会话编号> [--items 0,1]   # 按编号批准；--reject 整体驳回
+vc agent growth <画布编号> --json
+vc agent withdraw <运行编号> <插话编号>
+vc agent approve <审批编号> --session <会话编号> --answers @answers.json
 vc agent cancel <运行编号>                     # 停这一轮，已提交的生成任务照常跑完
 vc agent interject <运行编号> --message "改成夜景"
 vc agent resume <运行编号> [--add-budget 积分]
 vc agent undo <运行编号>                       # 输入 yes 确认撤销检查
 ```
 
+- `growth` 读取本人的创作偏好、导演经验和本画布复盘。跨画布的手法仅作为参考。
+- `growth` 的 `recent[].outputs` 区分待查看、已查看、已有新版与生成异常。已查看仅表示工具成功读取素材。使用个人登录查手册。启用 `VC_AUTOMATION_CREDENTIALS` 的协作终端用 `vc canvas status <画布编号> --json` 核对指定画布。
+- `withdraw` 仅能撤回尚未读取的插话，编号从 `agent events` 中取得。已读时请发送新的更正。
+- 多题确认可把用户逐项选定的原始选项写进 `answers.json`。五维盲投的文件示例为 `{"story":"A","composition":"B","emotion":"相当","pace":"无法判断","overall":"B"}`。单题可用 `--answer`。用户未选择时请先询问，演示值仅用作格式参考。
 - `--selection 节点id,节点id` 圈定范围，不说就由它自己读画布找。
 - `--budget 积分` 是这一轮的花费上限，不给就用默认。
 - 不加 `--watch` 只提交并打印运行编号；加了就跟到**运行结束**或**停下来要你确认**为止，不会干等到超时。

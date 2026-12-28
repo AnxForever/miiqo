@@ -20,7 +20,8 @@ import {
   type RunContext,
   type UndoResult,
 } from "../platform-client.ts";
-import { NotFoundError } from "../store/errors.ts";
+import { NotFoundError, StateConflictError } from "../store/errors.ts";
+import { growthChange } from "../creative-memory.ts";
 import type { AgentStore } from "../store/store.ts";
 import type { AgentEventRecord, Run, Session } from "../store/types.ts";
 import {
@@ -96,6 +97,35 @@ export class AgentApiService {
 
   async models(): Promise<AgentModel[]> {
     return (await this.#platform(() => this.#o.platform.models())) ?? [];
+  }
+
+  /** 读取和更改手册都重新校验画布权限。请求体不能指定用户和站点。 */
+  async growth(userId: string, canvasId: string, site: unknown, input?: unknown) {
+    if (site !== "miiqo" || canvasId === "0")
+      throw new AgentError(10004, 403, "请从米可画布打开成长手册");
+    await this.#platform(() => this.#o.platform.checkCanvas(userId, canvasId, undefined, "all"));
+    if (input === undefined) return this.#o.store.growth(userId, canvasId);
+    const change = growthChange(input);
+    if (!change) throw Err.invalidParams("请检查偏好范围、主题和正文");
+    try {
+      return this.#o.store.changeGrowth(userId, canvasId, change);
+    } catch (error) {
+      if (error instanceof StateConflictError)
+        throw new AgentError(60003, 409, "记录已经更新，请刷新后再确认");
+      throw error;
+    }
+  }
+
+  async withdrawInterjection(userId: string, runId: string, steerId: string) {
+    const run = this.#run(userId, runId);
+    if (
+      run.mode === "drama" ||
+      run.mode === "admin" ||
+      this.#o.store.runSite(run.sessionId, run.id) !== "miiqo"
+    )
+      throw Err.state();
+    await this.#platform(() => this.#o.platform.checkCanvas(userId, run.canvasId));
+    return this.#o.engine.withdrawInterjection(userId, runId, steerId);
   }
 
   async listSessions(userId: string, canvasId: string): Promise<SessionView[]> {

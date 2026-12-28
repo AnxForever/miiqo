@@ -117,6 +117,10 @@ function usePanelDrafts(draftKey: string) {
   const [quotes, setQuotes] = useState(new Map<string, AgentQuote>());
   const [drafts, setDrafts] = useState(new Map<string, string>());
   const revision = useRef(0);
+  const activeKey = useRef(draftKey);
+  useEffect(() => {
+    activeKey.current = draftKey;
+  }, [draftKey]);
   const editor = useRef<AgentEditorHandle>(null);
   const setQuote = (value?: AgentQuote) => {
     setQuotes((previous) => {
@@ -137,7 +141,17 @@ function usePanelDrafts(draftKey: string) {
       return next;
     });
   };
-  return { positions, quotes, setQuotes, text, setText, setQuote, revision, editor };
+  const restore = (message: string) => {
+    const append = (current: string) =>
+      current.trim() ? current.trimEnd() + "\n" + message : message;
+    const handle = editor.current;
+    if (handle && activeKey.current === draftKey) {
+      handle.setText(append(handle.getText()));
+      return;
+    }
+    setDrafts((prev) => new Map(prev).set(draftKey, append(prev.get(draftKey) ?? "")));
+  };
+  return { positions, quotes, setQuotes, text, setText, setQuote, revision, editor, restore };
 }
 
 export function AgentPanel({ open = true, ...props }: AgentPanelProps & { open?: boolean }) {
@@ -322,7 +336,14 @@ function AgentPanelFrame({
   /** 还没被 Agent 读到的插话，排在输入框顶部 */
   const steerQueue = ctl.timeline.flatMap((item) =>
     item.type === "user" && item.queued === "waiting"
-      ? [{ key: item.key, text: item.text, images: item.attachments.length }]
+      ? [
+          {
+            key: item.key,
+            text: item.text,
+            images: item.attachments.length,
+            ...(creative && { id: item.steerId, runId: item.runId }),
+          },
+        ]
       : [],
   );
   const enter = reduce
@@ -402,7 +423,7 @@ function AgentPanelFrame({
                 <RunStrip key={ctl.strip.runId} strip={ctl.strip} onHide={ctl.hidePlan} />
               )}
             </AnimatePresence>
-            <SteerTray items={steerQueue} />
+            <SteerTray items={steerQueue} onEdit={state.restore} />
             {quote && (
               <QuoteLine
                 quote={quote}

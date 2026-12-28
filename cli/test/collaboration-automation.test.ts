@@ -23,7 +23,11 @@ test("scoped credentials only leave the process for their own canvas on their ow
   const result = await runCli(["canvas", "status", "c1", "--json"], env);
   assert.equal(result.code, 0, result.stdout + result.stderr);
   assert.equal(site.requests[0]?.headers.authorization, `Bearer ${key}`);
+  const graph = await runCli(["canvas", "graph", "c1", "--json"], env);
+  assert.equal(graph.code, 0, graph.stdout + graph.stderr);
+  assert.equal(site.requests[1]?.headers.authorization, `Bearer ${key}`);
   for (const args of [
+    ["agent", "growth", "c1"],
     ["canvas", "status", "c2"],
     ["canvas", "status", "c1", "--base", "http://127.0.0.1:1"],
     ["whoami"],
@@ -32,7 +36,7 @@ test("scoped credentials only leave the process for their own canvas on their ow
     assert.notEqual(denied.code, 0, args.join(" "));
     assert.ok(!(denied.stdout + denied.stderr).includes(key));
   }
-  assert.equal(site.requests.length, 1);
+  assert.equal(site.requests.length, 2);
   assert.ok(!(result.stdout + result.stderr).includes(key));
 });
 

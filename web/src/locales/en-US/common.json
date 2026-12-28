@@ -44,7 +44,7 @@
     "adminRole": "Admin",
     "profile": "Profile",
     "adminConsole": "Admin console",
-    "cli": "$t(brand.name) CLI",
+    "cli": "Connect an external AI assistant",
     "logout": "Sign out",
     "avatarAlt": "{{name}}'s avatar",
     "canvasSettings": "Canvas settings",

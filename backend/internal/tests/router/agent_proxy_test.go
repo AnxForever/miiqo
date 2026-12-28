@@ -59,6 +59,9 @@ func TestRouter_DurableForwardsAgentRoutesWithLoginUser(t *testing.T) {
 	r, jwt, seen := durableRouter(t)
 	routes := []struct{ method, path string }{
 		{"GET", "/api/v1/agent/models"},
+		{"GET", "/api/v1/canvas/c1/agent/growth"},
+		{"PUT", "/api/v1/canvas/c1/agent/growth"},
+		{"DELETE", "/api/v1/agent/runs/r1/interject/m1"},
 		{"GET", "/api/v1/canvas/c1/agent/sessions"},
 		{"POST", "/api/v1/canvas/c1/agent/sessions"},
 		{"PATCH", "/api/v1/agent/sessions/s1"},

@@ -165,6 +165,20 @@ CREATE UNIQUE INDEX uk_agent_runs_active_collaboration ON agent_runs (canvas_id,
     name: "run-locale",
     sql: "ALTER TABLE agent_runs ADD COLUMN locale TEXT NOT NULL DEFAULT 'zh-CN';",
   },
+  {
+    version: 9,
+    name: "growth-edits",
+    sql: `CREATE TABLE agent_growth_edits (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL,
+      canvas_id INTEGER NOT NULL,
+      kind TEXT NOT NULL CHECK(kind IN ('preference','method')),
+      name TEXT NOT NULL,
+      value TEXT,
+      changed_at INTEGER NOT NULL,
+      UNIQUE(user_id,canvas_id,kind,name)
+    );`,
+  },
 ];
 
 const checksum = (sql: string): string => createHash("sha256").update(sql).digest("hex");

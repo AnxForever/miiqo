@@ -1,6 +1,14 @@
+import { useNodesData } from "@xyflow/react";
+import { useTranslation } from "react-i18next";
+import type { CanvasNode } from "@/types";
+import type { PreviewItem } from "@/utils/canvas/preview-items";
+import { activeSelectionMedia } from "@/utils/canvas/selection-media";
+import { Dialog, DialogTrigger, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Wipe, SyncedVideos } from "@/components/canvas-workbench/shot-compare";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
+  Columns2,
   CircleAlert,
   CircleCheck,
   CircleX,
@@ -210,6 +218,10 @@ export function InfoCard({
   scope: RefScope;
   activePair?: boolean;
 }) {
+  const mediaKeys =
+    activePair && card.kind === "summary"
+      ? card.rows.flatMap((row) => (row.ref?.type === "node" && row.ref.key ? [row.ref.key] : []))
+      : [];
   const tone = TONE[card.tone];
   const Icon = tone.icon;
   return (
@@ -227,6 +239,7 @@ export function InfoCard({
       ) : (
         <TableBody card={card} scope={scope} />
       )}
+      {mediaKeys.length === 2 && <TrialMedia ids={mediaKeys} />}
       {card.notes.length > 0 && (
         <ul aria-label="提示" className="flex flex-col gap-1">
           {card.notes.map((n, i) => {
@@ -265,5 +278,47 @@ export function InfoCard({
         </ul>
       )}
     </section>
+  );
+}
+
+/** 只使用当前卡片里已展示的 A/B 顺序。素材由画布状态提供，标题不带出原版身份。 */
+function TrialMedia({ ids }: { ids: string[] }) {
+  const { t } = useTranslation("agent");
+  const nodes = useNodesData<CanvasNode>(ids);
+  const pair = ids.map((key, i) => {
+    const data = nodes.find((n) => n.id === key)?.data;
+    if (!data) return;
+    const media = data.kind === "character" ? activeSelectionMedia(data) : undefined;
+    const src = media?.src ?? data.src;
+    const mediaType = media?.kind ?? data.mediaType;
+    if (!src || (mediaType !== "image" && mediaType !== "video")) return;
+    return { id: key, src, label: i ? "B" : "A", mediaType } satisfies PreviewItem;
+  });
+  const [left, right] = pair;
+  if (!left || !right || left.mediaType !== right.mediaType || left.id === right.id) return null;
+  return (
+    <Dialog>
+      <DialogTrigger className="bg-foreground/5 hover:bg-foreground/10 focus-visible:ring-node-ring/60 flex min-h-10 items-center justify-center gap-2 rounded-xl text-[13px] font-medium outline-none focus-visible:ring-2">
+        <Columns2 className="size-4" />
+        {t("growth.tryBoth")}
+      </DialogTrigger>
+      <DialogContent
+        variant="chrome"
+        className="max-h-[92dvh] w-[min(94vw,62rem)] overflow-y-auto sm:max-w-none"
+      >
+        <DialogTitle>{t("growth.tryBoth")}</DialogTitle>
+        {left.mediaType === "video" ? (
+          <SyncedVideos key={JSON.stringify([left.src, right.src])} left={left} right={right} />
+        ) : (
+          <>
+            <div className="text-muted-foreground flex justify-between text-xs">
+              <span>A · {t("growth.left")}</span>
+              <span>B · {t("growth.right")}</span>
+            </div>
+            <Wipe left={left} right={right} />
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

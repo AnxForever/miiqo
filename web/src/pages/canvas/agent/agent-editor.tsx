@@ -64,6 +64,8 @@ export type AgentEditorHandle = {
   insertText: (text: string) => void;
   /** 整个换成这段消息文本（里面的 @[名字](类型:id) 还原成 chip），光标放到末尾 */
   setText: (text: string) => void;
+  /** 当前草稿，供异步撤回后合并使用。 */
+  getText: () => string;
   /** 清空 */
   clear: () => void;
   /** 把焦点放回编辑器 */
@@ -580,6 +582,7 @@ export function AgentEditor({
       insertText: (text) => {
         editor?.chain().focus().insertContent(text).run();
       },
+      getText: () => (editor ? docToMessage(editor.getJSON() as DocNode) : ""),
       setText: (text) => {
         editor?.chain().setContent(messageToDoc(text)).focus("end").run();
       },

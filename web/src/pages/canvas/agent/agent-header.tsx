@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { useAgentSettings } from "@/store/agent-settings";
 
 import { AGENT_ICON_BTN as ICON_BTN, AGENT_POP } from "./styles";
+import { GrowthBookDialog } from "./growth-book";
 import { CreativeMenu, Greeting, ReadingMenu } from "./reader-tools";
 
 /**
@@ -301,6 +302,7 @@ export function AgentHeader({
   onDragStart?: (e: ReactPointerEvent) => void;
 }) {
   const { t } = useTranslation(["agent", "common"]);
+  const [journal, setJournal] = useState(false);
   const dockLabel = t(docked ? "panel.float" : canDock ? "panel.dock" : "panel.tooNarrow");
   const blocked = ctl.busy || ctl.sending || ctl.opening;
   return (
@@ -336,11 +338,21 @@ export function AgentHeader({
         <>
           <ReadingMenu />
           <CreativeMenu
+            onJournal={ctl.canvasId ? () => setJournal(true) : undefined}
             pendingId={ctl.pending?.id}
             approvals={ctl.state.approvals}
             onPrompt={onPrompt}
             disabled={ctl.opening || ctl.openFailed}
           />
+          {ctl.canvasId && (
+            <GrowthBookDialog
+              key={ctl.canvasId}
+              open={journal}
+              canvasId={ctl.canvasId}
+              onClose={() => setJournal(false)}
+              onPrompt={onPrompt}
+            />
+          )}
         </>
       )}
       {canDock !== null && (

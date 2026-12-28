@@ -167,6 +167,21 @@ export function MessageList({
   const trialCard = reader && activeTrialCard(ctl);
   /** 最后一轮的底栏常显复制和评价，历史轮悬停才出现 */
   const lastFooterKey = entries.findLast((e) => e.kind === "footer")?.key;
+  const tail = entries.at(-1);
+  const suggest =
+    reader &&
+    !reading?.focusReading &&
+    !ctl.busy &&
+    !ctl.sending &&
+    tail?.kind === "footer" &&
+    tail.copyText &&
+    ctl.state.runs?.[tail.runId]?.status === "succeeded";
+  const next =
+    ctl.currentMode === "script"
+      ? (["storyboardNext", "followShots"] as const)
+      : ctl.currentMode === "storyboard"
+        ? (["pickPrompt", "followPrompt"] as const)
+        : (["followSummary", "followNext"] as const);
 
   // 快到顶了就取更早的一页；内容还不够一屏（滚不动）时也要取，直到铺满或没有更早的
   const canLoadOlder = ctl.hasMoreOlder && !ctl.loadingOlder && !ctl.olderFailed;
@@ -255,6 +270,16 @@ export function MessageList({
               </motion.div>
             );
           })}
+          {suggest && (
+            <button
+              type="button"
+              className="hover:bg-chrome-hover text-muted-foreground hover:text-foreground ring-chrome-border focus-visible:ring-node-ring/60 flex min-h-9 items-center gap-1 self-start rounded-full px-3 text-xs ring-1 outline-none focus-visible:ring-2"
+              onClick={() => reader.prompt(t(`growth.${next[1]}`))}
+            >
+              <Sparkles aria-hidden className="size-3.5" />
+              {t(`growth.${next[0]}`)}
+            </button>
+          )}
           {/* popLayout：状态行退场时不再占位，上面的底栏直接接在它的位置，内容高度不会先多后少 */}
           <AnimatePresence mode="popLayout">
             {ctl.statusLine && <StatusLine key={ctl.statusLine.runId} line={ctl.statusLine} />}
@@ -746,6 +771,8 @@ function StatusCard({
   const text = runStatusText(item.status, item.title, item.hint);
   const { t } = useTranslation("agent");
   const canResume = ["interrupted", "budget_exhausted", "step_limit"].includes(item.status);
+  const [resuming, setResuming] = useState(false);
+  const topUp = item.status === "budget_exhausted";
   const original = ctl.state.events?.find(
     (e) => e.run_id === item.runId && e.type === "message.user" && !e.data?.steer,
   )?.data?.text;
@@ -757,7 +784,22 @@ function StatusCard({
     (item.status === "timeout" || item.status === "failed" || item.status === "canceled");
   // 只有这一轮是最新的、画布上没有别的运行时，「继续」才有意义
   const live = ctl.state.runs[item.runId];
-  const resumable = canResume && !ctl.busy && live?.status === item.status;
+  const latestRun = canResume && ctl.state.events?.findLast((e) => e.type === "run.status")?.run_id;
+  const resumable =
+    canResume &&
+    !ctl.busy &&
+    live?.status === item.status &&
+    (!latestRun || latestRun === item.runId);
+  const resume = async () => {
+    if (resuming || !resumable) return;
+    setResuming(true);
+    try {
+      if (topUp) await ctl.resume(item.runId, 20);
+      else await ctl.resume(item.runId);
+    } finally {
+      setResuming(false);
+    }
+  };
   const failed = item.status === "failed" || item.status === "timeout";
   return (
     <Card
@@ -770,23 +812,26 @@ function StatusCard({
           </Button>
         ) : (
           resumable && (
-            <>
-              {item.status === "budget_exhausted" && (
-                <Button size="sm" variant="outline" onClick={() => void ctl.resume(item.runId, 20)}>
-                  追加 20 根胡萝卜并继续
-                </Button>
-              )}
-              <Button size="sm" variant="outline" onClick={() => void ctl.resume(item.runId)}>
-                <Play /> 继续
-              </Button>
-            </>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={resuming}
+              aria-busy={resuming}
+              onClick={() => void resume()}
+            >
+              <Play />
+              {topUp ? t("reader.topUp", { count: 20 }) : t("reader.resume")}
+            </Button>
           )
         )
       }
     >
       <p className="font-medium">{text?.title ?? "运行结束"}</p>
       <p className="text-muted-foreground">
-        {item.error || (item.status === "timeout" ? t("reader.timedOut") : text?.hint)}
+        {item.error ||
+          (item.status === "timeout"
+            ? t(reedit ? "reader.timedOut" : "runStatus.timeout.hint")
+            : text?.hint)}
       </p>
     </Card>
   );

@@ -92,7 +92,7 @@ export async function canvasAutomation(ctx: Ctx, args: Args): Promise<void> {
   if (snapshot.role === "viewer") throw new APIError(-1, "当前账号没有签发权限", 403);
   if (scope === "generate" && !snapshot.canGenerate)
     throw new APIError(-1, "当前账号没有此画布的生成权限", 403);
-  const budget = budgetCredits === undefined ? "" : `，累计最多花费 ${budgetCredits} 积分`;
+  const budget = budgetCredits === undefined ? "" : `，累计最多花费 ${budgetCredits} 根胡萝卜`;
   await askYes(
     ctx,
     `为 ${base} 的 ${snapshot.canvas.title}（${code}）签发 ${scope} 凭据，有效期 ${hours} 小时${budget}，保存到 ${file}。输入 yes 确认：`,
