@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import type { AgentMode } from "@/api/agent/type";
 import { AgentMark } from "@/components/brand/agent-mark";
 import { TAP_CARD } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,8 @@ export type AgentEmptyCopy = {
     label?: string;
     /** 快捷入口产出的内容。 */
     description?: string;
+    /** 这个快捷入口对应的下一步模式。 */
+    mode?: AgentMode;
   }>;
   /** 底部的键位提示；null 不显示 */
   hint: ReactNode | null;
@@ -46,6 +49,7 @@ function useWelcomeCopy(): AgentEmptyCopy {
         label: t("brand.startScenes"),
         description: t("brand.startScenesDetail"),
         text: t("brand.startScenesPrompt"),
+        mode: "storyboard",
       },
       {
         icon: Users,
@@ -72,7 +76,7 @@ export function AgentEmpty({
   creative = false,
   selectedCount = 0,
 }: {
-  onStarter: (text: string) => void;
+  onStarter: (text: string, mode?: AgentMode) => void;
   copy?: AgentEmptyCopy;
   /** 使用米可兔标识及统一的欢迎区布局。 */
   branded?: boolean;
@@ -84,9 +88,18 @@ export function AgentEmpty({
   const { t } = useTranslation("agent");
   const copy = customCopy ?? defaults;
   if (creative && !customCopy) {
-    const review = { icon: ScanEye, label: t("reader.newReview"), text: t("reader.prompt.review") };
-    const trial = { icon: Columns2, label: t("reader.newVote"), text: t("reader.prompt.compare") };
-    const memory = {
+    type Starter = AgentEmptyCopy["starters"][number];
+    const review: Starter = {
+      icon: ScanEye,
+      label: t("reader.newReview"),
+      text: t("reader.prompt.review"),
+    };
+    const trial: Starter = {
+      icon: Columns2,
+      label: t("reader.newVote"),
+      text: t("reader.prompt.compare"),
+    };
+    const memory: Starter = {
       icon: BookHeart,
       label: t("reader.newMemory"),
       text: t("reader.prompt.remember"),
@@ -105,11 +118,11 @@ export function AgentEmpty({
             {t("reader.newTitle")}
           </h3>
           <div className="divide-chrome-border w-full divide-y">
-            {actions.map(({ text, label, icon: Icon }) => (
+            {actions.map(({ text, label, icon: Icon, mode }) => (
               <motion.button
                 key={text}
                 type="button"
-                onClick={() => onStarter(text)}
+                onClick={() => onStarter(text, mode)}
                 whileTap={reduce ? undefined : TAP_CARD}
                 className="group/start text-foreground/90 hover:bg-chrome-hover focus-visible:ring-node-ring/60 flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm outline-none transition-colors duration-120 focus-visible:ring-2 [@container(height<330px)]:min-h-10"
               >
@@ -165,12 +178,12 @@ export function AgentEmpty({
           )}
         </div>
         <div className={cn("flex w-full flex-col gap-1.5", !branded && "mb-4")}>
-          {copy.starters.map(({ icon: Icon, text, label, description }, index) => (
+          {copy.starters.map(({ icon: Icon, text, label, description, mode }, index) => (
             <motion.button
               key={text}
               type="button"
               whileTap={reduce ? undefined : TAP_CARD}
-              onClick={() => onStarter(text)}
+              onClick={() => onStarter(text, mode)}
               className={cn(
                 "group/starter ring-chrome-border hover:bg-chrome-hover focus-visible:ring-node-ring/60 flex items-center gap-3 rounded-xl px-3 text-left text-[13px] ring-1 outline-none transition-colors duration-120 focus-visible:ring-2",
                 branded

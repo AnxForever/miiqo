@@ -18,7 +18,7 @@ import {
   useReducedMotion,
 } from "motion/react";
 
-import type { AgentModelDto } from "@/api/agent/type";
+import type { AgentMode, AgentModelDto } from "@/api/agent/type";
 import { GLASS_POPUP } from "@/components/admin-ui/glass";
 import { useTranslation } from "react-i18next";
 import type { AgentController } from "@/hooks/use-agent-controller";
@@ -76,6 +76,33 @@ function useWindowWidth() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
   return width;
+}
+
+/** 虚拟键盘打开时，固定底部面板跟随可视视口上移，避免输入区被键盘盖住。 */
+function useMobileViewport(mobile: boolean) {
+  const [viewport, setViewport] = useState<{ height: number; bottom: number } | null>(null);
+  useEffect(() => {
+    if (!mobile || typeof window === "undefined" || !window.visualViewport) {
+      return;
+    }
+    const visual = window.visualViewport;
+    const update = () => {
+      const layoutHeight = document.documentElement.clientHeight || window.innerHeight;
+      const height = Math.max(1, Math.round(visual.height));
+      const bottom = Math.max(0, Math.round(layoutHeight - visual.height - visual.offsetTop));
+      setViewport({ height, bottom });
+    };
+    update();
+    visual.addEventListener("resize", update);
+    visual.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    return () => {
+      visual.removeEventListener("resize", update);
+      visual.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [mobile]);
+  return viewport;
 }
 
 type AgentPanelProps = {
@@ -194,6 +221,7 @@ function AgentPanelFrame({
   const { t } = useTranslation(["agent", "common"]);
   const label = explicitLabel ?? t("common:brand.agent");
   const mobile = useIsMobile();
+  const mobileViewport = useMobileViewport(mobile);
   const reduce = useReducedMotion();
   const windowWidth = useWindowWidth();
   const showThinking = useAgentSettings((s) => s.showThinking);
@@ -307,7 +335,10 @@ function AgentPanelFrame({
     void animate(scope.current, from, { duration: DURATION.base, ease: EASE_OUT });
   }, [docked, reduce, animate, scope]);
 
-  const prefill = (prompt: string) => {
+  const prefill = (prompt: string, nextMode?: AgentMode) => {
+    if (nextMode && creative && ctl.chooseMode && ctl.currentMode !== nextMode) {
+      ctl.chooseMode(nextMode);
+    }
     if (!editor.current) return;
     const next = creative && text.trim() ? text.trimEnd() + "\n" + prompt : prompt;
     editor.current.setText(next);
@@ -501,10 +532,19 @@ function AgentPanelFrame({
   }
 
   if (mobile) {
+    const mobilePanelStyle = {
+      ...(creative ? readerMotion : undefined),
+      ...(mobileViewport
+        ? {
+            height: `${Math.min(mobileViewport.height * 0.82, window.innerHeight * 0.82)}px`,
+            bottom: `${mobileViewport.bottom}px`,
+          }
+        : undefined),
+    } as CSSProperties;
     return (
       <motion.div
         ref={scope}
-        style={creative ? readerMotion : undefined}
+        style={mobilePanelStyle}
         role="dialog"
         aria-label={label}
         onKeyDown={onKeyDown}
@@ -515,7 +555,7 @@ function AgentPanelFrame({
         className={cn(
           shell,
           GLASS_POPUP,
-          "pointer-events-auto fixed inset-x-0 bottom-0 z-30 h-[82%] rounded-t-2xl [corner-shape:squircle]",
+          "pointer-events-auto fixed inset-x-0 bottom-0 z-30 h-[82%] rounded-t-2xl [corner-shape:squircle] transition-[height,bottom] duration-150 ease-out motion-reduce:transition-none",
           creative && "max-h-[82dvh] pb-[env(safe-area-inset-bottom)]",
         )}
       >

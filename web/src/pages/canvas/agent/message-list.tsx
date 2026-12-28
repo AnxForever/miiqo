@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { ChromeTooltip } from "@/components/canvas/chrome/chrome";
 import { Button } from "@/components/ui/button";
+import type { AgentAskPayload, AgentMode } from "@/api/agent/type";
 import { runStatusText } from "@/constants/agent";
 import type { AgentController } from "@/hooks/use-agent-controller";
 import { DURATION, EASE_OUT, SPRING } from "@/lib/motion";
@@ -38,7 +39,6 @@ import type { NodeOption } from "./agent-editor";
 import { SelectionRefs } from "./selection-refs";
 import { ApprovalRow } from "./approval-row";
 import { directorForm } from "./director-form";
-import type { AgentAskPayload } from "@/api/agent/type";
 import { InfoCard } from "./info-card";
 import { ContextChips } from "./context-chips";
 import { Markdown } from "./markdown";
@@ -146,7 +146,7 @@ export function MessageList({
   reading?: ReadingSettings;
   positions?: ReadingPositions;
   onQuote?: (quote: AgentQuote) => void;
-  onPrompt?: (text: string) => void;
+  onPrompt?: (text: string, mode?: AgentMode) => void;
   readerRef?: Ref<ReadingHandle>;
   ctl: AgentController;
   showThinking: boolean;
@@ -282,7 +282,16 @@ export function MessageList({
             <button
               type="button"
               className="hover:bg-chrome-hover text-muted-foreground hover:text-foreground ring-chrome-border focus-visible:ring-node-ring/60 flex min-h-9 items-center gap-1 self-start rounded-full px-3 text-xs ring-1 outline-none focus-visible:ring-2"
-              onClick={() => reader.prompt(t(`growth.${next[1]}`))}
+              onClick={() =>
+                reader.prompt(
+                  t(`growth.${next[1]}`),
+                  ctl.currentMode === "script"
+                    ? "storyboard"
+                    : ctl.currentMode === "storyboard"
+                      ? "prompt"
+                      : undefined,
+                )
+              }
             >
               <Sparkles aria-hidden className="size-3.5" />
               {t(`growth.${next[0]}`)}
@@ -772,7 +781,7 @@ function StatusCard({
   item,
   ctl,
 }: {
-  onPrompt?: (text: string) => void;
+  onPrompt?: (text: string, mode?: AgentMode) => void;
   item: Extract<TimelineItem, { type: "status" }>;
   ctl: AgentController;
 }) {

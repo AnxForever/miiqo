@@ -59,6 +59,7 @@ test("五维盲投按题目标识回传，改选不多计，失败后保留原�
     expect(decide).toHaveBeenCalledTimes(2);
   } finally {
     await view.unmount();
+    await dom.flush(25);
     dom.restore();
   }
 });
@@ -222,6 +223,113 @@ const panelController = (timeline: unknown[], extra: Record<string, unknown> = {
     ...extra,
   }) as unknown as AgentController;
 const panelProps = { models: [], selection: [], nodes: [], refNodes: [] };
+
+test("剧本回复的下一步建议会同时切到分镜模式", async () => {
+  const dom = await installStaticMotionDom();
+  const { MessageList } = await import("@/pages/canvas/agent/message-list");
+  const prompt = mock(() => {});
+  const ctl = panelController(
+    [
+      {
+        type: "user",
+        key: "user",
+        text: "写剧本",
+        steer: false,
+        selection: [],
+        attachments: [],
+      },
+      { type: "assistant", key: "assistant", text: "剧本内容", thinking: "", streaming: false },
+      { type: "run-feedback", key: "feedback", runId: "run" },
+    ],
+    {
+      currentMode: "script",
+      state: { feedback: {}, approvals: {}, runs: { run: { status: "succeeded" } } },
+    },
+  );
+  const view = await dom.mount(
+    <MessageList
+      ctl={ctl}
+      showThinking={false}
+      nodes={[]}
+      refNodes={[]}
+      reading={{ textSize: "normal", spacing: "relaxed", focusReading: false }}
+      onPrompt={prompt}
+      onQuote={() => {}}
+      onScrolled={() => {}}
+    />,
+  );
+  try {
+    const button = Array.from(view.container.querySelectorAll("button")).find((item) =>
+      item.textContent?.includes("拆成分镜"),
+    );
+    expect(button).not.toBeUndefined();
+    await dom.click(button);
+    expect(prompt).toHaveBeenCalledWith(
+      "请把上面的方案按镜头拆分，列出景别、动作、时长和转场。",
+      "storyboard",
+    );
+  } finally {
+    await view.unmount();
+    dom.restore();
+  }
+});
+
+test("空画布的剧本拆分镜入口也会带上分镜模式", async () => {
+  const dom = await installStaticMotionDom();
+  const { AgentEmpty } = await import("@/pages/canvas/agent/agent-empty");
+  const starter = mock(() => {});
+  const view = await dom.mount(<AgentEmpty creative onStarter={starter} />);
+  try {
+    const button = Array.from(view.container.querySelectorAll("button")).find((item) =>
+      item.textContent?.includes("剧本拆分镜"),
+    );
+    expect(button).not.toBeUndefined();
+    await dom.click(button);
+    expect(starter).toHaveBeenCalledWith("把选中的剧本拆成分镜", "storyboard");
+  } finally {
+    await view.unmount();
+    dom.restore();
+  }
+});
+
+test("手机虚拟键盘压缩可视区域时，Agent 面板会同步上移和缩短", async () => {
+  const dom = await installStaticMotionDom();
+  const { AgentPanel } = await import("@/pages/canvas/agent/agent-panel");
+  const viewport = new dom.win.EventTarget() as EventTarget & {
+    height: number;
+    offsetTop: number;
+    addEventListener: typeof EventTarget.prototype.addEventListener;
+    removeEventListener: typeof EventTarget.prototype.removeEventListener;
+  };
+  viewport.height = 844;
+  viewport.offsetTop = 0;
+  Object.defineProperty(dom.win, "innerWidth", { configurable: true, value: 390 });
+  Object.defineProperty(dom.win, "innerHeight", { configurable: true, value: 844 });
+  Object.defineProperty(dom.win.document.documentElement, "clientHeight", {
+    configurable: true,
+    value: 844,
+  });
+  Object.defineProperty(dom.win, "visualViewport", { configurable: true, value: viewport });
+  const view = await dom.mount(
+    <AgentPanel ctl={panelController([])} models={[]} selection={[]} nodes={[]} refNodes={[]} />,
+  );
+  try {
+    await dom.flush(20);
+    const panel = view.container.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(Number.parseFloat(panel.style.height)).toBeCloseTo(692.08, 5);
+    viewport.height = 400;
+    await dom.act(async () => {
+      viewport.dispatchEvent(new dom.win.Event("resize"));
+    });
+    await dom.flush(20);
+    expect(panel.style.height).toBe("328px");
+    expect(panel.style.bottom).toBe("444px");
+  } finally {
+    await view.unmount();
+    await dom.flush(25);
+    dom.restore();
+  }
+});
 
 test("创作和短剧助手按当前模型与上下文显示单次预估，后台助手不计费", async () => {
   const dom = await installStaticMotionDom();
