@@ -19,6 +19,14 @@ const order = (over: Partial<OrderDto> = {}): OrderDto => ({
 });
 
 describe("parseReturnOrderNo：从回跳地址取订单号", () => {
+  test("ZPAY 回跳读取 out_trade_no，拒绝冲突、重复、无效的订单号", () => {
+    expect(parseReturnOrderNo("?out_trade_no=VC123&trade_status=TRADE_SUCCESS")).toBe("VC123");
+    expect(parseReturnOrderNo("?order_no=VC1&out_trade_no=VC2")).toBeNull();
+    expect(parseReturnOrderNo("?out_trade_no=VC1&out_trade_no=VC2")).toBeNull();
+    expect(parseReturnOrderNo("?out_trade_no=../VC1")).toBeNull();
+    expect(parseReturnOrderNo("?trade_no=VC1&trade_status=TRADE_SUCCESS")).toBeNull();
+  });
+
   test("取 order_no 参数，去掉首尾空白", () => {
     expect(parseReturnOrderNo("?order_no=VC2610160930124821330")).toBe("VC2610160930124821330");
     expect(parseReturnOrderNo("?order_no=%20VC1%20")).toBe("VC1");

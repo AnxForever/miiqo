@@ -90,6 +90,8 @@ docker compose logs agent plugin-runner | grep '<编号>'
 
 ## 接口
 
+米可的支付宝充值可在易支付渠道填写 `https://zpayz.cn/submit.php`。ZPAY 使用余额查询验证商户，收银台回跳到 `/pay/return` 后由前端按 `out_trade_no` 向本站查询。前端回跳参数不决定付款结果。异步通知走 `/api/v1/payment/notify/epay`，验签后查单确认金额及商户，再按订单幂等入账。
+
 米可部署（`server.miiqo_host=miiqo.cn`）的各注册入口共用域名限制。后台关闭「仅允许 Gmail」后，新账号使用 qq.com、163.com、126.com、gmail.com、outlook.com 或 hotmail.com 原始邮箱，不接受加号别名。已有账号的登录、邮箱验证码和找回密码仍使用原地址。
 
 米可的 Muse 视频在冻结积分时决定渠道，并写入任务快照。按流水顺序优先占用充值本金，仅已到账、金额相符且归属于本人的订单计入本金。未占用本金足够支付整笔时可走启用且已配置凭证的 `miiqo-video-paid`（`https://v.11lab.cn`）。赠送、混合支付、未配置或关闭专用渠道时使用原 `muse` 号池。每笔任务的查询和取回都沿用提交时的渠道，失败仍按原逻辑解冻。

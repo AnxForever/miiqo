@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 
 	"video-canvas/internal/payment"
@@ -18,6 +19,10 @@ import (
 
 // Key 是本渠道的标识，和 model.ProviderEpay 一致。
 const Key = "epay"
+
+const zpayBase = "https://zpayz.cn"
+
+var zpayBalance = regexp.MustCompile(`^-?[0-9]+(?:\.[0-9]+)?$`)
 
 const (
 	maxResponseBytes = 1 << 20 // 渠道响应最多读 1MB
@@ -133,6 +138,10 @@ func (p *Provider) CreateOrder(ctx context.Context, cfg payment.Config, req paym
 		"pid": strings.TrimSpace(cfg["pid"]), "type": typ, "out_trade_no": req.OrderNo, "notify_url": req.NotifyURL,
 		"return_url": req.ReturnURL, "name": subject(req.Subject, req.OrderNo), "money": payutil.YuanFromFen(req.AmountFen),
 		"clientip": clientIP(req.ClientIP), "device": "pc",
+	}
+	// ZPAY 不接受自带查询参数的回跳网址，付款后由它追加 out_trade_no。
+	if base == zpayBase {
+		vals["return_url"], _, _ = strings.Cut(req.ReturnURL, "?")
 	}
 	vals["sign"] = sign(vals, strings.TrimSpace(cfg["key"]))
 	vals["sign_type"] = "MD5"
@@ -339,11 +348,19 @@ func (p *Provider) queryMerchant(ctx context.Context, cfg payment.Config) (map[s
 		return nil, err
 	}
 	q := url.Values{"act": {"query"}, "pid": {strings.TrimSpace(cfg["pid"])}, "key": {strings.TrimSpace(cfg["key"])}}
+	// ZPAY 提供余额查询作为商户凭据校验接口，不支持通用的 act=query。
+	if base == zpayBase {
+		q.Set("act", "balance")
+	}
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api.php?"+q.Encode(), nil)
 	if err != nil {
 		return nil, err
 	}
-	return p.doJSON(httpReq)
+	resp, err := p.doJSON(httpReq)
+	if err == nil && base == zpayBase && (resp["code"] != "1" || !zpayBalance.MatchString(strings.TrimSpace(resp["balance"]))) {
+		return nil, errors.New("ZPAY 商户校验失败，请检查商户信息及网关响应")
+	}
+	return resp, err
 }
 
 func validateMerchant(resp map[string]string, cfg payment.Config) error {
