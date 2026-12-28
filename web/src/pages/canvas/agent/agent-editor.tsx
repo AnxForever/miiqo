@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
+import { ModelLogo } from "@/components/model-logo";
 import { WritingLight } from "@/components/miiqo/writing-light";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import {
-  Box,
   Clapperboard,
   FileText,
   GalleryHorizontalEnd,
@@ -92,19 +92,17 @@ const KIND_ICON = {
 function ChipView({ node }: NodeViewProps) {
   const type = (node.attrs.ctype as ChipType) ?? "node";
   const Icon =
-    type === "model"
-      ? Box
-      : type === "skill"
-        ? Lightbulb
-        : type === "asset"
-          ? Paperclip
-          : node.attrs.nodeKind === "group"
-            ? Group
-            : node.attrs.nodeKind === "character"
-              ? UserRound
-              : node.attrs.nodeKind === "storyboard"
-                ? GalleryHorizontalEnd
-                : FileText;
+    type === "skill"
+      ? Lightbulb
+      : type === "asset"
+        ? Paperclip
+        : node.attrs.nodeKind === "group"
+          ? Group
+          : node.attrs.nodeKind === "character"
+            ? UserRound
+            : node.attrs.nodeKind === "storyboard"
+              ? GalleryHorizontalEnd
+              : FileText;
   return (
     <NodeViewWrapper as="span" className="inline-block align-baseline">
       <span
@@ -116,7 +114,15 @@ function ChipView({ node }: NodeViewProps) {
           CHIP_TONE[type],
         )}
       >
-        <Icon className="size-3 shrink-0 opacity-70" />
+        {type === "model" ? (
+          <ModelLogo
+            modelKey={String(node.attrs.id ?? "")}
+            name={String(node.attrs.label ?? "")}
+            className="size-4 rounded-[5px]"
+          />
+        ) : (
+          <Icon className="size-3 shrink-0 opacity-70" />
+        )}
         <span className="truncate">{String(node.attrs.label ?? "")}</span>
       </span>
     </NodeViewWrapper>

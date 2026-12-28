@@ -20,6 +20,10 @@ const bar = (filters: Partial<RunFilters> = {}, active = false) =>
   );
 
 describe("筛选栏", () => {
+  test("模型筛选仅在选中具体模型时展示品牌", () => {
+    expect(bar({ modelKey: "muse-video-2" })).toContain('data-vendor="muse"');
+    expect(bar({})).not.toContain('data-slot="vendor-avatar"');
+  });
   test("七个筛选控件和重置按钮", () => {
     const out = bar();
     for (const label of [

@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 export type SelectOption = {
   value: string;
   label: ReactNode;
+  /** 保留纯文字标签供键盘定位和悬停提示，图标在选项和选中值中共用。 */
+  icon?: ReactNode;
   disabled?: boolean;
   group?: string;
 };
@@ -49,6 +51,7 @@ function renderOptions(options: readonly SelectOption[]) {
         disabled={option.disabled}
         label={typeof option.label === "string" ? option.label : undefined}
       >
+        {option.icon}
         <span className="min-w-0 truncate">{option.label}</span>
       </SelectItem>
     );
@@ -109,6 +112,7 @@ export function OptionSelect({
           className,
         )}
       >
+        {selected?.icon}
         <SelectValue placeholder={placeholder}>
           <span className="min-w-0 truncate">{selected?.label ?? placeholder}</span>
         </SelectValue>

@@ -10,7 +10,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import type { Capabilities, GenerationOp, Pricing } from "@/api/model/type.d";
-import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
+import { ModelLogo } from "@/components/model-logo";
 import { Tag } from "@/components/admin-ui/tag";
 import { VideoParamPanel } from "@/components/canvas/video-param-panel";
 import { Button } from "@/components/ui/button";
@@ -91,10 +91,10 @@ export function TestNode({
       className={cn("bg-card overflow-hidden rounded-xl border shadow-lg", className)}
     >
       <div className="flex items-center gap-2 border-b px-3 py-2.5">
-        <VendorAvatar
+        <ModelLogo
           vendor={vendor}
           name={label || "?"}
-          seed={modelKey}
+          modelKey={modelKey}
           className="size-6 text-[11px]"
         />
         <span className="truncate text-sm font-medium">{label || t("ai.unnamedModel")}</span>

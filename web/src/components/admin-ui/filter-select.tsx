@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { OptionSelect } from "@/components/admin-ui/option-select";
 import { cn } from "@/lib/utils";
 
@@ -11,14 +12,14 @@ function FilterSelect({
   options,
   ...props
 }: Omit<Parameters<typeof OptionSelect>[0], "options" | "size"> & {
-  options: ReadonlyArray<readonly [value: string, label: string]>;
+  options: ReadonlyArray<readonly [value: string, label: string, icon?: ReactNode]>;
 }) {
   return (
     <OptionSelect
       data-slot="filter-select"
       size="sm"
       value={value}
-      options={options.map(([optionValue, label]) => ({ value: optionValue, label }))}
+      options={options.map(([optionValue, label, icon]) => ({ value: optionValue, label, icon }))}
       className={cn("w-auto", value && "border-foreground/35", className)}
       {...props}
     />

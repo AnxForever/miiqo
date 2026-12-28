@@ -8,7 +8,7 @@ import { ReasonTooltip } from "@/components/admin-ui/reason-tooltip";
 import { RowIconAction } from "@/components/admin-ui/row-icon-action";
 import { StatusDot } from "@/components/admin-ui/status-dot";
 import { Tag } from "@/components/admin-ui/tag";
-import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
+import { ModelLogo } from "@/components/model-logo";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -205,7 +205,7 @@ export function ModelRows({
         )}
         <TableCell className="px-3 py-3">
           <div className="flex items-center gap-3">
-            <VendorAvatar vendor={item.vendor} name={label} seed={item.key} />
+            <ModelLogo vendor={item.vendor} name={label} modelKey={item.key} />
             <div className="min-w-0">
               <div className="truncate font-medium">{label}</div>
               {item.tags && item.tags.length > 0 && (

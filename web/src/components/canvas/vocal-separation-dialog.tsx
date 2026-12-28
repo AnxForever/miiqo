@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { ModelLogo } from "@/components/model-logo";
 import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import {
@@ -84,7 +85,18 @@ export function VocalSeparationDialog({
               value={model.key}
               disabled={generation.submitting}
               onValueChange={setModelKey}
-              options={remote.models.map((entry) => ({ value: entry.key, label: entry.label }))}
+              options={remote.models.map((entry) => ({
+                value: entry.key,
+                label: entry.label,
+                icon: (
+                  <ModelLogo
+                    modelKey={entry.key}
+                    name={entry.label}
+                    vendor={entry.vendor}
+                    className="size-5 rounded-md"
+                  />
+                ),
+              }))}
             />
           </label>
         )}
