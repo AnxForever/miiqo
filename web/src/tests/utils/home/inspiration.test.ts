@@ -1,9 +1,32 @@
 import { expect, test } from "bun:test";
-import { exampleIdeas, publicIdeas, selectModel } from "@/utils/home/inspiration";
+import { bestGPTImage, fillPrompt, composerModel, publicIdeas } from "@/utils/home/inspiration";
 
-test("创作示例独立于公开作品，关闭展示或没有作品时不显示旧数据", () => {
-  expect(new Set(exampleIdeas.map((item) => item.file)).size).toBe(6);
-  expect(new Set(exampleIdeas.map((item) => item.kind))).toEqual(new Set(["image", "video"]));
+const muse = { kind: "image", key: "muse-image", label: "Muse Image 2" };
+const basic = { kind: "image", key: "gpt-image-2", label: "GPT Image 2" };
+const premium = { kind: "image", key: "gpt-image-2.6", label: "GPT Image 2.6" };
+const models = [muse, basic, premium];
+
+test("首页默认和同款选择最高可用 GPT Image，显式选择才覆盖首页默认值", () => {
+  expect(bestGPTImage(models)).toBe(premium);
+  expect(composerModel(models, "image", undefined)).toBe(premium);
+  expect(composerModel(models, "image", basic.key)).toBe(basic);
+  expect(composerModel(models, "image", "removed")).toBe(premium);
+  expect(bestGPTImage([...models, { ...basic, key: "gpt-image-2.10" }])?.key).toBe(
+    "gpt-image-2.10",
+  );
+  expect(composerModel([muse, basic], "image", premium.key)).toBe(basic);
+});
+
+test("同款没有 GPT 时停止，不使用待报价模型或自动改用 Muse，视频保留原有规则", () => {
+  const video = { kind: "video", key: "muse-video", label: "Muse Video 2" };
+  expect(bestGPTImage([muse, video])).toBeUndefined();
+  expect(bestGPTImage([{ ...premium, pricing: { pending: true } }, muse])).toBeUndefined();
+  expect(bestGPTImage([{ ...muse, label: "GPT Image 2.6" }])).toBeUndefined();
+  expect(composerModel([muse], "image", premium.key)).toBeUndefined();
+  expect(composerModel([video], "video", undefined)).toBe(video);
+});
+
+test("关闭公开展示时隐藏视频，缺少提示词或地址的内容不会进入同款列表", () => {
   const item = {
     id: "1",
     videoUrl: "/files/clip.mp4",
@@ -22,13 +45,16 @@ test("创作示例独立于公开作品，关闭展示或没有作品时不显�
   expect(publicIdeas({ settings: { ...settings, showOnLogin: true }, items })).toEqual([item]);
 });
 
-test("同款优先匹配原模型，保留已有草稿的模型，并为已下架的模型选取有效候选", () => {
-  const models = [
-    { key: "current", label: "Image" },
-    { key: "original", label: "Film" },
+test("更换主题后保留其余原文、重复署名和字面美元符号，切换语言后可恢复原作", () => {
+  const fields = [
+    { key: "name", zh: "Margot", en: "Margot" },
+    { key: "place", zh: "江南", en: "Jiangnan" },
   ];
-  expect(selectModel(models, "current", "Film", false)).toBe(models[1]);
-  expect(selectModel(models, "current", "Film", true)).toBe(models[0]);
-  expect(selectModel(models, "removed", "Gone", false)).toBe(models[0]);
-  expect(selectModel([], undefined, "Film", false)).toBeUndefined();
+  const template = "{{name}} · {{name|upper}} · {{place}}";
+  expect(fillPrompt(template, fields, "zh", {})).toBe("Margot · MARGOT · 江南");
+  expect(fillPrompt(template, fields, "en", { name: "Kit $&" })).toBe("Kit $& · KIT $& · Jiangnan");
+  expect(fillPrompt(template, fields, "zh", { name: "{{place}}", place: "小院" })).toBe(
+    "{{place}} · {{PLACE}} · 小院",
+  );
+  expect(fillPrompt(template, fields, "en", {})).toBe("Margot · MARGOT · Jiangnan");
 });

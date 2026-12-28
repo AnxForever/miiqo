@@ -1,0 +1,503 @@
+{
+  "author": "Prompix",
+  "license": "CC0-1.0",
+  "source": "https://github.com/p697/ai-image-prompts/tree/ffabf2c97ce5d83672f453a1bf41639ff6ff6b64",
+  "model": "GPT Image 2.6",
+  "items": [
+    {
+      "id": "lighthouse",
+      "category": "miniature",
+      "slug": "fp-cutaway-miniature-building",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "剖开的微缩楼",
+        "prompt": "建筑「{{building}}」。一张实物微缩模型的摄影作品：把这栋建筑做成大约 1:50 的手工模型，正面整面墙被切掉，像玩具屋一样露出每一层、每一个房间的内部。每个房间里都有一件事正在发生，每个房间的事都不一样（做饭、写作业、浇花、修东西、看电视、对着窗户发呆、收拾行李），房间里的家具、灯、杂物都做得很细，每个房间亮着自己的灯，灯色有暖有冷。楼梯或走廊把各层连起来，楼里的小人比例一致、穿着不同。模型立在一张纯色无缝背景纸上，镜头正对着剖开的那一面、略微俯视，整栋建筑从顶到底、连同它站着的那一小块地面都完整入画，上下左右都留出一圈背景；建筑在画面里的高度不超过画面高度的百分之八十，脚下的底座和底座下面的一条背景纸都要看得见；屋顶和两侧外墙保留，看得出建筑本来的外形。摄影：微距镜头，整栋楼都清楚，柔和的棚拍光加上房间里自己的小灯；看得出木头、纸板、布料、树脂、细铁丝这些模型材料，边缘有一点手工的痕迹。避免：建筑的顶部或底部被画面裁掉、真实建筑照片、外墙没有剖开、房间是空的、所有房间在做同一件事、可读的文字、招牌、品牌、现有影视作品的场景、廉价塑料玩具感、过度光滑的电脑渲染感。"
+      },
+      "en": {
+        "title": "A Cutaway Miniature Building",
+        "prompt": "Building: {{building}}. A photograph of a physical miniature model: make this building as a handmade model at about a 1:50 scale, with the entire front wall removed to reveal the inside of every floor and room, like a dollhouse. Something is happening in every room, and each room is doing something different (cooking, doing homework, watering plants, fixing something, watching TV, staring out the window, packing luggage). Furnishings, lights, and clutter in each room are finely detailed. Each room has its own light, in warm or cool tones. Stairs or corridors connect the floors, and the miniature people inside are consistent in scale and dressed differently. The model stands on solid-color seamless backdrop paper. The camera faces the cutaway side and looks down slightly. Show the entire building, from roof to bottom, together with the small patch of ground it stands on, with background visible all around it. The building must be no taller than 80% of the frame height; the base and a strip of the backdrop paper beneath it must be visible. Keep the roof and both side walls intact so the building’s original shape is recognizable. Photography: macro lens, the whole building in focus, soft studio lighting plus the small lights inside the rooms. Show the textures of the model materials—wood, cardboard, fabric, resin, and fine wire—with slight handmade imperfections along the edges. Avoid: cropping off the top or bottom of the building; photos of real buildings; leaving the exterior wall uncut; empty rooms; every room doing the same thing; readable text, signs, brands; scenes from existing films or shows; a cheap plastic toy look; overly smooth computer rendering."
+      },
+      "image": "lighthouse-0448eeb7",
+      "fields": [
+        {
+          "key": "building",
+          "zh": "海边一座白色的灯塔，塔身里一层一层是看守人的生活，顶上是灯室",
+          "en": "海边一座白色的灯塔，塔身里一层一层是看守人的生活，顶上是灯室"
+        }
+      ]
+    },
+    {
+      "id": "mirror",
+      "category": "photo",
+      "slug": "fp-taxi-rear-view-passenger",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "后视镜里的乘客",
+        "prompt": "乘客：{{subject}}。城市和时刻：{{place}}。一张从出租车驾驶座拍摄的照片：后视镜是画面中唯一清晰的部分，镜中可见后座乘客，被经过的路灯和手机光芒照亮，疲惫而私密的神情望向侧窗。后视镜之外的一切都很柔焦：挡风玻璃、模糊的{{place}}交通灯和店铺灯光化成的大圆形散景，以及司机搭在方向盘上的一截手。后视镜上有少许灰尘和一圈细窄的黑色塑料框；一枚朴素的小玉圆片用红绳挂在镜上，略微因运动而模糊。35mm镜头，光圈 f/1.8，高 ISO 颗粒感，混合光线：暖黄的钠灯橙光、冷调蓝绿色、红色刹车灯。避免：可读文字、车牌、出租车公司标志、品牌标志、第二张清晰的脸、魅惑式打光、摆拍感。"
+      },
+      "en": {
+        "title": "Passengers in the Rearview Mirror",
+        "prompt": "Passenger: {{subject}}. City and hour: {{place}}. A photo taken from the driver's seat of a taxi: the rear-view mirror is the only sharp thing in the frame, and in it we see the passenger in the back seat, lit by passing street lights and the glow of their phone, looking out of the side window with a tired, private expression. Everything outside the mirror is soft: the windshield, the blurred traffic lights and shop lights of {{place}} turning into large round bokeh, the edge of the driver's hand on the steering wheel. The mirror has a little dust and a thin dark plastic frame; a small plain jade disc on a red string hangs from it, slightly motion-blurred. 35mm lens at f/1.8, high-ISO grain, mixed light: warm sodium orange, cool teal, red brake lights. Avoid: readable text, license plates, taxi company logos, brand logos, a second clear face, glamour lighting, a posed look."
+      },
+      "image": "mirror-9a7ab680",
+      "fields": [
+        {
+          "key": "subject",
+          "zh": "a Brazilian market vendor in her sixties with a scarf over her grey curls, holding a bag of unsold oranges on her lap",
+          "en": "a Brazilian market vendor in her sixties with a scarf over her grey curls, holding a bag of unsold oranges on her lap"
+        },
+        {
+          "key": "place",
+          "zh": "São Paulo at 5 a.m. before sunrise",
+          "en": "São Paulo at 5 a.m. before sunrise"
+        }
+      ]
+    },
+    {
+      "id": "map",
+      "category": "design",
+      "slug": "fp-map-of-the-known-flat",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "一间公寓的古地图",
+        "prompt": "一张十八世纪地图集风格的古老雕版地图，画在旧纸上，并以柔和的水彩层层着色，竖幅；但地图所绘的国度是一间从上方俯瞰的小公寓。各个区域以优雅的雕版斜体字标注：\"The Sofa Highlands\"、\"Fridge Glacier\"、\"Laundry Mountains\"、\"Lost Sock Bay\"、\"The Hallway Strait\"、\"Desk of Unfinished Things\"、\"Bathroom Isles\"。一条虚线贸易路线从床铺通往水壶。顶部的装饰性卷轴框中写着 \"{{title}}\"，一角绘有罗盘玫瑰图，浴缸里蜷着一只小海怪。色调为褪色赭黄、鼠尾草绿、灰粉色和棕褐色墨水。"
+      },
+      "en": {
+        "title": "An antique map of an apartment",
+        "prompt": "An antique engraved map in the style of an eighteenth-century atlas, hand-coloured with soft watercolour washes on aged paper, portrait format, but the country it shows is one small apartment seen from above. Regions are labelled in elegant italic engraved lettering: \"The Sofa Highlands\", \"Fridge Glacier\", \"Laundry Mountains\", \"Lost Sock Bay\", \"The Hallway Strait\", \"Desk of Unfinished Things\", \"Bathroom Isles\". A dotted trade route runs from the bed to the kettle. A decorative cartouche at the top reads \"{{title}}\", a compass rose sits in one corner, and a small sea monster curls in the bathtub. Palette of faded ochre, sage, dusty rose and sepia ink."
+      },
+      "image": "map-02784a2b",
+      "fields": [
+        {
+          "key": "title",
+          "zh": "A MAP OF THE KNOWN FLAT",
+          "en": "A MAP OF THE KNOWN FLAT"
+        }
+      ]
+    },
+    {
+      "id": "matches",
+      "category": "design",
+      "slug": "fp-fogbell-matches",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "港口小镇的夜声火柴",
+        "prompt": "六款来自虚构港口小镇火柴公司的火柴盒设计，该公司名为“{{brand}} Matches”。在柔和的晨光下，从上方拍摄，整齐排成 3×2 网格，背景是一块风化的浅蓝色漆木板。每个火柴盒都用海军蓝和信号橙两种平涂油墨印在米白卡纸上，描绘小镇夜晚能听到的一种声音：雾号、船铃、雨打铁皮屋顶、海鸥、渡轮引擎和水壶。每盒都印有结实紧凑的无衬线字体名称“{{brand|upper}}”，以及各自的小标题：\"No. 1 Foghorn\"、\"No. 2 Ship's Bell\"、\"No. 3 Tin Roof Rain\"、\"No. 4 Gulls\"、\"No. 5 Ferry Engine\"、\"No. 6 Kettle\"。盒侧的擦火条上有淡淡的刮擦痕迹，其中一盒半开着，露出红头火柴。两种油墨略有套印偏差，边角磨损，卡纸纹理真实自然。不要其他文字。"
+      },
+      "en": {
+        "title": "Night Sounds of a Harbour Town, on Matchboxes",
+        "prompt": "Six matchbox designs for an imaginary harbour-town match company called \"{{brand}} Matches\", photographed from above on a weathered pale blue painted board in soft morning light, arranged in a neat 3×2 grid. Each box is screen-printed in two flat inks, navy and signal orange, on cream card, and pictures one sound you would hear in the town at night: a foghorn, a ship's bell, rain on a tin roof, gulls, a ferry engine, a kettle. Every box carries the name \"{{brand|upper}}\" in a sturdy condensed sans-serif and its own small caption: \"No. 1 Foghorn\", \"No. 2 Ship's Bell\", \"No. 3 Tin Roof Rain\", \"No. 4 Gulls\", \"No. 5 Ferry Engine\", \"No. 6 Kettle\". The striker strips on the sides show faint scratch marks, and one box is pushed half open to reveal red-tipped matches. Slight misregistration between the two inks, worn corners, true-to-life card texture. No other text."
+      },
+      "image": "matches-cebc3175",
+      "fields": [
+        {
+          "key": "brand",
+          "zh": "Fogbell",
+          "en": "Fogbell"
+        }
+      ]
+    },
+    {
+      "id": "advent",
+      "category": "miniature",
+      "slug": "fp-apartment-advent-calendar",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "一栋公寓楼的降临节日历",
+        "prompt": "一款手工制作的降临节日历，形状像{{building}}，由厚印刷卡纸制成，正面朝向镜头拍摄，背景为深绿色墙面，竖幅。立面上有二十四扇小窗，排成 4×6 网格，每扇都是一扇小门，上面手印着从 1 到 24 的数字，顺序不限。七扇门已经打开，每扇门后都露出一间亮灯小屋里的微缩场景：一只猫睡在暖气片上，有人在烘焙，一棵小树正在装饰，一摞包装好的礼物，一位坐在扶手椅里阅读的人，透过后窗看到的雪人，还有两杯热可可。其他门仍然关着。纸屋顶上有一根小烟囱，顶上铺着棉花雪。色调为砖红、奶油色、森林绿和温暖的窗光。卡纸边缘清晰，可见插舌，柔和的棚拍灯光。"
+      },
+      "en": {
+        "title": "An apartment-block advent calendar",
+        "prompt": "A handmade advent calendar shaped like {{building}}, made of thick printed card and photographed straight on against a dark green wall, portrait format. The facade has twenty-four small windows in a 4×6 grid, each a little door with a hand-printed number from 1 to 24 in no particular order. Seven doors have been opened, each revealing a tiny scene inside a lit room: a cat asleep on a radiator, someone baking, a small tree being decorated, a stack of wrapped presents, a person reading in an armchair, a snowman seen through a back window, two cups of cocoa. The other doors are still closed. A paper roof with a little chimney and cotton snow on top. Palette of brick red, cream, forest green and warm window light. Crisp card edges, visible tabs, soft studio light."
+      },
+      "image": "advent-3aae033f",
+      "fields": [
+        {
+          "key": "building",
+          "zh": "一栋狭长的四层公寓楼",
+          "en": "a narrow four-storey apartment building"
+        }
+      ]
+    },
+    {
+      "id": "vinyl",
+      "category": "design",
+      "slug": "fp-music-for-defrosting",
+      "width": 1200,
+      "height": 1200,
+      "zh": {
+        "title": "给挡风玻璃除霜的音乐",
+        "prompt": "一张12英寸黑胶唱片封套，采用想象中的1960年代瑞士风格专辑设计，平放正方形拍摄，黑色唱片从右侧抽出一半。封面严格采用文字排版和几何图形：米白色背景上，一个冰蓝色大圆被一系列平行的黑色斜条刮开，如同雨刷刮开表层后露出底下的暖橙色。标题\"{{title}}\"在左上角靠左对齐，以黑色新粗无衬线字体排成四行短句；左下角用小号字体写着：“A面：7:42 a.m. · B面：Engine Running”。留白宽阔，网格严谨，封套略有唱片环形磨损痕迹，柔和日光。"
+      },
+      "en": {
+        "title": "Music for defrosting the windshield",
+        "prompt": "A 12-inch vinyl record sleeve for an imaginary 1960s Swiss-style album, photographed flat and square, with the black record half pulled out of the right edge. The cover is strictly typographic and geometric: on an off-white background, a large icy-blue circle is scraped through by a series of parallel diagonal black bars, like the strokes of a windshield scraper revealing warm orange underneath. The title \"{{title}}\" is set flush left in a clean neo-grotesque sans-serif, black, in four short lines at the top left, and at the bottom left in small type: \"Side A: 7:42 a.m. · Side B: Engine Running\". Wide margins, strict grid, slight ring wear on the sleeve, soft daylight."
+      },
+      "image": "vinyl-3f3c0967",
+      "fields": [
+        {
+          "key": "title",
+          "zh": "MUSIC FOR DEFROSTING THE WINDSHIELD",
+          "en": "MUSIC FOR DEFROSTING THE WINDSHIELD"
+        }
+      ]
+    },
+    {
+      "id": "pigeon",
+      "category": "miniature",
+      "slug": "fp-margot-puppet-reference",
+      "width": 1200,
+      "height": 900,
+      "zh": {
+        "title": "送汤的退休信鸽",
+        "prompt": "原创定格动画木偶的制作参考表，在浅灰色无缝背景和柔和均匀的影棚光下拍摄，横幅构图。角色名叫 {{name}}，是一只退休的邮递鸽，如今负责送汤：圆胖的毛毡与羊毛鸽子，内有金属丝骨架，系着一条迷你针织芥末黄围巾，穿着带黄铜纽扣的海军蓝马甲，背着一个装有带盖锡锅的小帆布包。顶排是同一木偶站在小型支架上的四个全身转面视图，标签为 \"FRONT\"、\"3/4\"、\"SIDE\"、\"BACK\"。底排是五张像标本一样排开的可互换替换脸，标签为 \"CALM\"、\"SURPRISED\"、\"PROUD\"、\"SLEEPY\"、\"WORRIED\"。每个标签都用黑色记号笔手写在一条遮蔽胶带上，标题 \"{{name|upper}} · PUPPET REF\" 位于左上角。可见毛毡纤维、缝线，以及黏土鸟喙上的细小指纹。配色为鸽灰、海军蓝、芥末黄和米白色。"
+      },
+      "en": {
+        "title": "The Retired Carrier Pigeon Who Delivers Soup",
+        "prompt": "Production reference sheet for an original stop-motion puppet, photographed on a pale grey seamless backdrop in soft, even studio light, landscape format. The character is {{name}}, a retired postal pigeon who now delivers soup: a plump felt-and-wool pigeon with a wire armature, a tiny knitted mustard scarf, a brass-buttoned navy waistcoat, and a small canvas satchel holding a lidded tin pot. Top row: four full-body turnaround views of the same puppet standing on small rig stands, labelled \"FRONT\", \"3/4\", \"SIDE\", \"BACK\". Bottom row: five interchangeable replacement faces lined up like specimens, labelled \"CALM\", \"SURPRISED\", \"PROUD\", \"SLEEPY\", \"WORRIED\". Every label is hand-lettered in black marker on a strip of masking tape, and the title \"{{name|upper}} · PUPPET REF\" sits at the top left. Visible felt fibres, stitching and tiny fingerprints on the clay beak. Palette of dove grey, navy, mustard and cream."
+      },
+      "image": "pigeon-b70ed935",
+      "fields": [
+        {
+          "key": "name",
+          "zh": "Margot",
+          "en": "Margot"
+        }
+      ]
+    },
+    {
+      "id": "watchmaker",
+      "category": "photo",
+      "slug": "fp-rembrandt-light-watchmaker",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "窗光下的修表老师傅",
+        "prompt": "一张展现伦勃朗布光的灯光研究肖像：{{subject}}坐在工作台前，照片摄于昏暗的工作室，光线只来自左上方高处的一扇小窗。光线掠过他的脸，使背光侧的脸颊处于阴影中，只有眼睛下方有一小块明亮的三角形。他把黄铜制的珠宝放大镜推到额头上，用沉稳而饱经风霜的手指拿着一只打开的小怀表；每只手有五根手指，深深的皱纹和老年斑都呈现出真实的质感。磨旧的绿色工作垫上摆着工具、镊子和细小齿轮，房间其余部分沉入深暗的阴影中。富有绘画感、宁静而庄重。色调为温暖的黄铜色、深棕色和柔和的窗光。画面中不要出现任何文字。"
+      },
+      "en": {
+        "title": "Old watchmaker in window light",
+        "prompt": "A lighting study that shows Rembrandt lighting in one picture: a portrait of {{subject}} at his workbench, photographed in a dark workshop lit by a single small window high to the left. The light falls across his face so that the far cheek is in shadow except for a small bright triangle under the eye. He wears a brass jeweller's loupe pushed up on his forehead and holds a tiny opened pocket watch in steady, weathered fingers, five fingers on each hand, deep wrinkles and age spots rendered with real texture. Tools, tweezers and tiny gears on a worn green bench mat, the rest of the room falls into deep shadow. Painterly, quiet, dignified. Palette of warm brass, deep brown and soft window light. No text anywhere."
+      },
+      "image": "watchmaker-298131fa",
+      "fields": [
+        {
+          "key": "subject",
+          "zh": "一位七十多岁的东亚裔修表师傅",
+          "en": "an East Asian watch repairer in his seventies"
+        }
+      ]
+    },
+    {
+      "id": "cel",
+      "category": "art",
+      "slug": "fp-real-animation-cel",
+      "width": 1200,
+      "height": 900,
+      "zh": {
+        "title": "一张真正的赛璐珞动画原画",
+        "prompt": "Character: {{character}}. Action: juggling three steaming meatballs in a tiny diner kitchen, tongue out in concentration. Cut number: C-112. 一张近景棚拍照片，拍摄的是一张真实的、手绘的动画赛璐珞片，来自1980年代后期。透明醋酸纤维片上用不透明赛璐珞颜料平涂着上述原创角色，墨线轮廓清晰但略显摇晃；赛璐珞片呈现上述动作，放在一张简洁的手绘广告色背景上。美术风格是1980年代后期的鲜明风格周六早间电视动画：粗细均匀的黑色轮廓线、平涂的高饱和色彩和单一硬朗的阴影色调、大块简洁的形状、夸张至极的表情，完全不像动画长片那种柔和细腻的观感。一只手从画面边缘伸入，掀起赛璐珞片的一角，让人看到颜料层的背面（平整但略有斑驳，从背面也能看到轮廓线）、塑料上的光泽反射和轻微卷曲，以及下方透出的背景。顶边有三个动画打孔定位孔；一角用胶带贴着一张小纸标签，上面用软铅笔写着镜头编号。醋酸纤维片上有少许灰尘和一个指纹。柔和的窗边光，浅景深，赛璐珞片占据画面大部分。角色为原创角色，并非来自任何现有作品。唯一的文字是铅笔写的镜头编号。避免：任何现有动画作品或动画工作室中的角色、标志或名称，其他文字，以及数字艺术风格。"
+      },
+      "en": {
+        "title": "An Actual Cel",
+        "prompt": "Character: {{character}}. Action: juggling three steaming meatballs in a tiny diner kitchen, tongue out in concentration. Cut number: C-112. A close-up studio photograph of a real hand-painted animation cel from the late 1980s. A sheet of clear acetate with the original character above painted on it in flat opaque cel paint with crisp, slightly wobbly ink outlines, in the middle of the action above, lies on its own simple hand-painted poster-color background. The art style is a bold late-1980s Saturday-morning TV cartoon: thick even black outlines, flat saturated colors with one hard shadow tone, big simple shapes and a wildly exaggerated expression, nothing like the soft, detailed look of animated feature films. A hand enters from the edge of the frame and lifts one corner of the cel, so you see the back of the paint layer (flat and slightly mottled, the outlines visible from behind), glossy reflections and a soft curl in the plastic, and the background showing through underneath. Along the top edge, the three peg-registration holes of an animation punch; in one corner, a small paper tab taped to the cel with the cut number written in soft pencil. A little dust and a fingerprint on the acetate. Soft window light, shallow depth of field, the cel filling most of the frame. The character is original and not from any existing show. The only text is the pencil cut number. Avoid: characters, logos or names from any existing animation or studio, other text, a digital-art look."
+      },
+      "image": "cel-91c115b1",
+      "fields": [
+        {
+          "key": "character",
+          "zh": "an original lanky alien with three eyes, a bowl haircut and a striped sweater",
+          "en": "an original lanky alien with three eyes, a bowl haircut and a striped sweater"
+        }
+      ]
+    },
+    {
+      "id": "embroidery",
+      "category": "miniature",
+      "slug": "fp-edinburgh-cross-stitch",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "十字绣爱丁堡",
+        "prompt": "一幅手工刺绣的爱丁堡十字绣样图，置于简朴的木质绣花圈中，在柔和的灰墙前正面拍摄，竖幅构图。绣在米白色 Aida 绣布上，可见布面的孔洞网格。顶部用粗大的方块字体绣着“EDINBURGH”。下方是岩石上的城堡、一排带鸦阶山墙的高大公寓楼、一条陡峭狭窄、带台阶的巷道，以及一个撑伞的小人。场景下方绣着一行小字：“{{cover}}”。四周环绕着简洁的平针边框。配色为石板灰、石楠紫、苔绿色和深红色线，在米白底布上呈现。每一针都是清晰的小 X，略有不齐，带着手工痕迹。"
+      },
+      "en": {
+        "title": "Cross-Stitch Edinburgh",
+        "prompt": "A hand-embroidered cross-stitch sampler of Edinburgh, held in a simple wooden hoop and photographed straight on against a soft grey wall, portrait format. Stitched on cream Aida cloth with the grid of holes visible. At the top, the word \"EDINBURGH\" in large blocky cross-stitch capitals. Below it, the castle on its rock, a row of tall tenement houses with crow-stepped gables, a steep narrow close with steps, and a tiny figure under an umbrella. Under the scene, a small stitched line: \"{{cover}}\". A simple running-stitch border around everything. Palette of slate grey, heather purple, moss green and deep red thread on cream. Each stitch a clear tiny X, slightly uneven, made by hand."
+      },
+      "image": "embroidery-9361c3c0",
+      "fields": [
+        {
+          "key": "cover",
+          "zh": "it will rain later",
+          "en": "it will rain later"
+        }
+      ]
+    },
+    {
+      "id": "slow",
+      "category": "photo",
+      "slug": "fp-slow-winter-cover",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "慢杂志冬季封面",
+        "prompt": "一本文风平和的虚构生活杂志冬季刊封面，杂志名为 \"{{magazine}}\"。拍摄一本文字印刷在封面上的杂志，平放在浅色木桌上，竖幅。封面照片是一张东亚裔女子的近距离肖像：她二十多岁后期，在冷蓝色的户外清晨，围着一条厚实的燕麦色羊毛围巾，围巾一直裹到下巴，脸颊冻得粉红，呼出一团清晰可见的白气，目光看向镜头旁边。皮肤自然，纹理细腻，几缕黑发散落，柔和的阴天光线。刊头 \"{{magazine}}\" 以精致的高对比衬线字体用白色大字横跨顶部。左下方用小号简洁无衬线字体排出三行封面文字：\"Winter Issue\", \"{{cover}}\", \"Soup, walks, early nights\"。留白充足，版面克制，色调为冰蓝、燕麦色和白色。"
+      },
+      "en": {
+        "title": "Winter cover for a slow-living magazine",
+        "prompt": "The cover of an imaginary winter issue of a calm lifestyle magazine called \"{{magazine}}\", photographed as a printed magazine lying flat on a pale wooden table, portrait format. The cover photo is a close portrait of an East Asian woman in her late twenties outdoors on a cold blue morning, a chunky oatmeal wool scarf wrapped up to her chin, cheeks pink with cold, breathing out a soft cloud of visible breath, looking just past the camera. Natural skin with fine texture, a few loose strands of black hair, soft overcast light. The masthead \"{{magazine}}\" sits large across the top in a refined high-contrast serif, white. In the lower left, three short cover lines in a small clean sans-serif: \"Winter Issue\", \"{{cover}}\", \"Soup, walks, early nights\". Generous margins, restrained layout, palette of icy blue, oatmeal and white."
+      },
+      "image": "slow-8548339f",
+      "fields": [
+        {
+          "key": "magazine",
+          "zh": "SLOW",
+          "en": "SLOW"
+        },
+        {
+          "key": "cover",
+          "zh": "The art of doing one thing",
+          "en": "The art of doing one thing"
+        }
+      ]
+    },
+    {
+      "id": "harbin",
+      "category": "design",
+      "slug": "fp-two-ink-riso-city-poster",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "两色孔版印刷城市海报",
+        "prompt": "城市：{{city}}。年份：2026。油墨：冰蓝、砖红。取景：{{view}}。一张竖版两色孔版印刷（Risograph）城市海报，印在米白色粗面纸上。画面就是参数区写的取景：这是这座城本地人每天看到的一种日常结构，不是这座城最出名的地标，画面里不出现任何著名地标。构图由取景本身的形状决定，配两到三个只属于这里的细节，再加两三个很小的人，在做这里每天都在做的事。画法：整张图由大块平涂色块构成，最多分四层（前景、中景、视觉中心、远景）；细节只画在视觉中心，远景只用一层剪影；不用细密的排线。油墨：只用参数区写的这两种油墨，不用任何别的颜色；两种油墨叠印的地方自然生成第三种颜色；纸的米白就是画面里的高光和天空；不用渐变。印刷质感：两版之间有约 1 毫米的套色错位，平涂色块里有孔版特有的颗粒和轻微不均，暗部用粗网点，边缘略有毛刺。版式：图像是一个直线裁切的长方形，左、右两边留出等宽的纸白边，约为海报宽度的 6%；图像占海报上部约三分之二，下部三分之一是大片留白和文字。文字只有这四项，全部用两种油墨里较深的那一种：城市中文名，大号宋体，横排；城市英文名，小号全大写，字距拉开；一行不超过十个字的中文短句，小号，写一种只有这里才有的声音、气味或时刻，不用\"生活\"\"从容\"\"城市\"这类泛词，短句末尾不加任何标点；中文名、英文名、短句在图像下方左对齐成一列；年份 2026 单独放在右下角，和短句底边对齐。所有文字逐字准确，全部用简体字。避免：著名地标、明信片机位、细线铜版画、水彩、渐变天空、3D 渲染、贴纸感、卡通人物、招牌和品牌文字、上面四项以外的任何文字、参数区以外的油墨颜色、外框和装饰花边、塞得太满的画面。"
+      },
+      "en": {
+        "title": "Two-Color Risograph City Poster",
+        "prompt": "City: {{city}}. Year: 2026. Inks: 冰蓝、砖红. View: {{view}}. A vertical two-color Risograph city poster printed on rough off-white paper. Show the view specified in the parameters: an everyday urban structure locals see each day, not the city’s most famous landmark. No famous landmarks appear. Let the view’s own shape determine the composition, with two or three details unique to this place and two or three very small people doing everyday local activities. Style: build the entire image from large flat color blocks, using at most four layers (foreground, middle ground, focal point, background). Show detail only at the focal point; use only one silhouette layer in the background. Do not use dense hatching. Inks: use only the two inks specified in the parameters and no other colors. Where they overlap, let them naturally create a third color. Use the paper’s off-white as the highlights and sky; no gradients. Print texture: the two plates are misregistered by about 1 mm; flat color blocks have Risograph’s characteristic grain and slight unevenness, shadows use coarse halftone dots, and edges are slightly ragged. Layout: the image is a straight-edged rectangle, with equal-width blank paper margins on the left and right, each about 6% of the poster width. The image occupies roughly the upper two thirds of the poster; the lower third is mostly blank space with text. There are only four text elements, all in the darker of the two inks: the city’s Chinese name in large Song-style type, horizontally set; the city’s English name in small uppercase letters with increased letter spacing; a short Chinese phrase of no more than ten characters describing a sound, smell, or moment unique to this place, with no punctuation at the end. Left-align the Chinese name, English name, and phrase in a column beneath the image. Put the year 2026 by itself in the lower right, aligned with the bottom of the phrase. Copy all text exactly, using Simplified Chinese throughout. Avoid: famous landmarks; postcard viewpoints; fine-line copperplate engraving; watercolor; gradient skies; 3D rendering; sticker-like effects; cartoon people; text on signs or brands; any text beyond the four items above; inks other than those in the parameters; frames or decorative borders; overcrowded compositions."
+      },
+      "image": "harbin-d3b5ac2b",
+      "fields": [
+        {
+          "key": "city",
+          "zh": "哈尔滨",
+          "en": "哈尔滨"
+        },
+        {
+          "key": "view",
+          "zh": "松花江边冻住的江面和长长的防洪堤，冰面上凿开一个方形冰窟窿",
+          "en": "松花江边冻住的江面和长长的防洪堤，冰面上凿开一个方形冰窟窿"
+        }
+      ]
+    },
+    {
+      "id": "librarian",
+      "category": "art",
+      "slug": "fp-librarian-watercolour-sketch",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "图书管理员水彩速写",
+        "prompt": "一幅松散的水彩肖像速写，画在冷压纸上，竖幅，边缘可见铅笔底稿和未着色的白纸。一名四十多岁的南亚裔男子，是一位学校图书管理员，站在两排高书架之间，胸前抱着一摞归还的书，透过半月形眼镜阅读最上面一本书的书脊。他留着灰白短发和整齐的花白胡须，穿着{{outfit}}，里面是浅蓝色卷袖衬衫，一支铅笔别在耳后。书本和书架用赭色、砖红色和青绿色的快速笔触勾勒，颜色交汇处有柔和的晕染，面部刻画得更细致温暖。轻快明亮，像是在现场画下的速写。不要出现可读的书名或文字。"
+      },
+      "en": {
+        "title": "Watercolour sketch of a librarian",
+        "prompt": "A loose watercolour portrait sketch on cold-press paper, portrait format, with visible pencil underdrawing and unpainted white paper at the edges. A South Asian man in his forties, a school librarian, stands between two tall shelves holding a stack of returned books against his chest, reading the spine of the top one over his half-moon glasses. Short greying hair, a neat salt-and-pepper beard, a {{outfit}} over a pale blue shirt with rolled sleeves, a pencil tucked behind one ear. The books and shelves are suggested in quick washes of ochre, brick red and teal, soft blooms where the colours meet, the face painted with more care and warmth. Light and lively, the kind of sketch done on location. No readable titles or text."
+      },
+      "image": "librarian-97e1deee",
+      "fields": [
+        {
+          "key": "outfit",
+          "zh": "芥末黄色针织马甲",
+          "en": "mustard knitted vest"
+        }
+      ]
+    },
+    {
+      "id": "family",
+      "category": "art",
+      "slug": "fp-cubist-video-call",
+      "width": 1200,
+      "height": 1200,
+      "zh": {
+        "title": "立体主义风格的视频会议",
+        "prompt": "场合：{{occasion}}。人物：nine relatives from a ninety-year-old grandmother to a newborn, a teenager in a red sweater, an uncle frozen mid-sentence, a cousin eating dumplings。调色板：vermilion, gold ochre, ink black and warm grey。一幅描绘视频通话的立体主义油画：画布分为三乘三的通话窗口网格，如同屏幕；每个窗口里都有一位上述人物，以立体主义方式绘制：脸同时呈现正面和侧面，鼻子是侧面视角，而双眼都正对着我们；五官被拆解成彼此重叠的平面几何面，空间被压平，墙壁、椅子和人物处于同一平面。每个窗口的构图各不相同，但整幅画只使用有限的调色板，配以细窄的深色轮廓线和清晰可见的笔触。几何面中仍保留着日常小细节：马克杯、耳机、猫尾巴、书架。网格线是手绘的，不是数字绘制。不要临摹任何现有画作。避免：可读文字、界面图标、标志、数字渲染、照片般的脸、由真实照片拼成的拼贴。"
+      },
+      "en": {
+        "title": "Cubist Video Conference",
+        "prompt": "Occasion: {{occasion}}. People: nine relatives from a ninety-year-old grandmother to a newborn, a teenager in a red sweater, an uncle frozen mid-sentence, a cousin eating dumplings. Palette: vermilion, gold ochre, ink black and warm grey. A Cubist oil painting of a video call: the canvas is divided into a three-by-three grid of call windows, like a screen, and in each window sits one of the people above, painted the Cubist way: the face seen from the front and in profile at the same time, the nose in profile while both eyes face us, features broken into flat overlapping geometric facets, the space flattened so the wall, the chair and the person share one plane. Each window is composed differently, but the whole canvas keeps one restricted palette, with thin dark outlines and visible brushwork. Small everyday details survive inside the facets: a mug, headphones, a cat's tail, a bookshelf. The grid lines are painted by hand, not digital. Not a copy of any existing painting. Avoid: readable text, interface icons, logos, digital rendering, photographic faces, a collage of real photos."
+      },
+      "image": "family-798c9bab",
+      "fields": [
+        {
+          "key": "occasion",
+          "zh": "a Lunar New Year family video call across four countries",
+          "en": "a Lunar New Year family video call across four countries"
+        }
+      ]
+    },
+    {
+      "id": "cyanotype",
+      "category": "design",
+      "slug": "fp-pavement-flora",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "一条街裂缝里的植物",
+        "prompt": "一幅印在厚水彩纸上的蓝晒作品，竖幅构图：一页虚构植物标本集，顶部用大号白色模板字母写着标题“{{title}}”，下方以小号打字机字体印着“{{cover}}”。六种杂草平铺并以日光曝光制成照片图像，因此在深普鲁士蓝底上呈现为边缘柔和半透明的清晰白色剪影：蒲公英、荠菜、车前草、三叶草、一簇草和一株小蕨类。每种植物各自置于一块松散刷涂的感光乳剂矩形区域内，按 2×3 排列，下方贴着一张小小的打字纸标签：\"No. 3 Bus Stop\"、\"No. 8 Bakery Step\"、\"No. 12 Drainpipe\"、\"No. 15 School Gate\"、\"No. 21 Car Park\"、\"No. 30 Post Box\"。乳剂边缘留有刷痕，略有雾化，纸张的白色边缘清晰可见。仅使用普鲁士蓝、白色和标签的米黄色。"
+      },
+      "en": {
+        "title": "Plants in a Sidewalk Crack",
+        "prompt": "A cyanotype print on heavy watercolour paper, portrait format: a page from an imaginary herbarium titled \"{{title}}\" in large white stencil capitals across the top, with \"{{cover}}\" in small typewritten text beneath. Six weeds, each laid flat and printed as a sun-exposed photogram so they appear as crisp white silhouettes with soft translucent edges on deep Prussian blue: a dandelion, shepherd's purse, a plantain, clover, a tuft of grass, and a tiny fern. Each sits in its own loose rectangle of brushed emulsion, arranged in a 2×3 grid, with a small typed paper label glued beneath it: \"No. 3 Bus Stop\", \"No. 8 Bakery Step\", \"No. 12 Drainpipe\", \"No. 15 School Gate\", \"No. 21 Car Park\", \"No. 30 Post Box\". Brush marks at the edges of the emulsion, slight fogging, and the white border of the paper showing. Only Prussian blue, white and the cream of the labels."
+      },
+      "image": "cyanotype-43ce389f",
+      "fields": [
+        {
+          "key": "title",
+          "zh": "PAVEMENT FLORA",
+          "en": "PAVEMENT FLORA"
+        },
+        {
+          "key": "cover",
+          "zh": "plants that grew through the cracks of one street",
+          "en": "plants that grew through the cracks of one street"
+        }
+      ]
+    },
+    {
+      "id": "night-shift",
+      "category": "art",
+      "slug": "fp-van-gogh-night-shift-easel",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "夜班现场的梵高画架",
+        "prompt": "Subject: {{subject}}. Setting: {{place}}. 一张夜间在这个地点拍摄的照片：前景中，一幅仍未干透的油画立在就地架起的木画架上，以文森特·梵高晚期的风格描绘眼前这一幕；画架后方稍微失焦处，真实人物仍在真实地点继续工作，姿势与画中相同。画作占画面约三分之二，是清晰的主体。绘画技法：用蘸满颜料的一英寸扁平刷和调色刀厚涂；短促、有方向的笔触顺着形体，在灯光周围放射，并在地面上平行铺开；凸起的颜料脊线映着光；画布边缘附近露出底布；深蓝紫色的轮廓线；互补色并置，钴蓝配橙色，翠绿配朱红，柠檬黄配紫色。画架托板上放着一块抹有相同颜色的调色板和两支画笔。后方的真实场景是一张色彩自然的普通照片，因此颜料与现实的反差十分明显。不是对任何现有画作的复制。避免：可读文字、品牌标志、星空、向日葵、画家的脸。"
+      },
+      "en": {
+        "title": "Van Gogh’s Easel at the Night Shift",
+        "prompt": "Subject: {{subject}}. Setting: {{place}}. A photo taken inside this place at night: in the foreground, on a wooden easel set up right there, stands a still-wet oil painting of this very scene in the manner of Vincent van Gogh's late period; behind the easel, slightly out of focus, the real person goes on working in the real place, in the same pose as in the painting. The painting fills about two-thirds of the frame and is the sharp subject. Paint handling: thick impasto from a loaded one-inch flat bristle brush and a palette knife; short directional strokes that follow the forms, radiate around the lights and run in parallel ribbons across the floor; raised ridges of paint catching the light; bare canvas showing near the edges; dark blue-violet outlines; complementary colors side by side, cobalt against orange, viridian against vermilion, lemon yellow against violet. A palette smeared with the same colors and two brushes rest on the easel ledge. The real scene behind is an ordinary photo with natural colors, so the contrast between paint and reality is obvious. Not a copy of any existing painting. Avoid: readable text, brand logos, a starry night sky, sunflowers, the painter's face."
+      },
+      "image": "night-shift-ee166401",
+      "fields": [
+        {
+          "key": "subject",
+          "zh": "a baker in his forties shaping loaves of dough on a floured table",
+          "en": "a baker in his forties shaping loaves of dough on a floured table"
+        },
+        {
+          "key": "place",
+          "zh": "a small bakery kitchen at 4 a.m., warm oven glow and a window still dark outside",
+          "en": "a small bakery kitchen at 4 a.m., warm oven glow and a window still dark outside"
+        }
+      ]
+    },
+    {
+      "id": "fitting",
+      "category": "photo",
+      "slug": "fp-fitting-room-three-mirrors",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "试衣间三面镜里的三种心情",
+        "prompt": "人物：{{subject}}。服装：{{outfit}}。一张在小型服装店试衣间里拍摄的照片，镜头位于人物身后不远处，试衣间里有一面三联镜。中间镜面和两侧倾斜的镜面分别在同一时刻从不同角度映出人物，每个倒影的表情都不同：中间的镜中，人物看起来很自信；左侧镜中，人物皱着眉在腰部查看衣服是否合身；右侧镜中，人物努力憋笑。真实人物只以虚焦的肩膀和头发出现在画面底边。三块镜面由细金属铰链连接，占据画面超过80%。温暖的顶灯聚光，一侧的帘子半开，挂钩上挂着几件衣服，一张纸质价签从一只袖子上垂下来。35mm镜头，自然的皮肤纹理，真实的布料。避免：价签或标牌上的可读文字、品牌标志、额外人物、变形的脸、任何倒影中出现不同的服装、暴露身体的姿势。"
+      },
+      "en": {
+        "title": "Three Moods in a Dressing-Room Mirror",
+        "prompt": "Person: {{subject}}. Outfit: {{outfit}}. A photo taken from just behind the person in a small clothing-store fitting room with a three-panel mirror. The center panel and the two angled side panels each show them from a different angle at the same moment, and each reflection has a different expression: in the center mirror they look confident, in the left mirror they are frowning and checking the fit at the waist, in the right mirror they are trying not to laugh. The real person is only a soft, out-of-focus shoulder and hair at the bottom edge of the frame. The three mirror panels, joined by thin metal hinges, fill more than 80% of the frame. Warm overhead spotlight, a curtain half open on one side, a few clothes on a hook, a paper price tag dangling from one sleeve. 35mm lens, natural skin texture, real fabric. Avoid: readable text on tags or signs, brand logos, extra people, a distorted face, a different outfit in any reflection, body-showing poses."
+      },
+      "image": "fitting-b8515b0a",
+      "fields": [
+        {
+          "key": "subject",
+          "zh": "a Korean woman in her mid-twenties with a sleek low bun and small gold hoop earrings",
+          "en": "a Korean woman in her mid-twenties with a sleek low bun and small gold hoop earrings"
+        },
+        {
+          "key": "outfit",
+          "zh": "an oversized camel wool coat over a cream knit dress",
+          "en": "an oversized camel wool coat over a cream knit dress"
+        }
+      ]
+    },
+    {
+      "id": "tea",
+      "category": "art",
+      "slug": "fp-tea-run-four-panel",
+      "width": 675,
+      "height": 1200,
+      "zh": {
+        "title": "茶壶机器人给雪人送茶",
+        "prompt": "一条四格漫画，采用简洁的日式漫画插画风格，四个大小相同的画格从上到下排列，黑色墨线搭配柔和的灰色网点，并以暖橙色作为唯一点缀色。原创角色是一台圆滚滚的小茶壶机器人，腿短短的，壶嘴当鼻子，壶盖上有一个小蒸汽孔。第 1 格：雪天清晨，机器人在厨房台面前给自己装满热茶。第 2 格：它摇摇摆摆走进雪地，壶盖上冒出一团团蒸汽。第 3 格：在公园里，它倒了一杯茶给冻得发抖的雪人。第 4 格：雪人笑了起来，因为开始融化而变矮了一点，机器人则显得担心。第一格上方的小标题框写着 \"{{title}}\"。不要出现其他文字，也不要对话气泡。轮廓清晰，幽默温和，画格间留有宽阔的白色间隔。"
+      },
+      "en": {
+        "title": "Teapot robot brings tea to a snowman",
+        "prompt": "A four-panel comic strip in a clean Japanese manga illustration style, four equal panels stacked vertically, black ink line art with soft grey screentone and one accent colour of warm orange. The original character is a small round teapot robot with stubby legs, a spout for a nose and a little steam vent on its lid. Panel 1: on a snowy morning, the robot fills itself with hot tea at a kitchen counter. Panel 2: it waddles out into the snow, steam puffing from its lid. Panel 3: in a park, it pours a cup of tea for a shivering snowman. Panel 4: the snowman smiles, now a little shorter because it has started to melt, while the robot looks worried. A small title box above the first panel reads \"{{title}}\". No other text and no speech bubbles. Clear silhouettes, gentle humour, generous white gutters."
+      },
+      "image": "tea-5028094c",
+      "fields": [
+        {
+          "key": "title",
+          "zh": "TEA RUN",
+          "en": "TEA RUN"
+        }
+      ]
+    },
+    {
+      "id": "woodcut",
+      "category": "design",
+      "slug": "fp-christmas-linocut-town-card",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "你的城市圣诞木刻贺卡",
+        "prompt": "地点：{{place}}。祝福语：\"{{greeting}}\"。墨色：deep red。一张手工印制的双色木刻圣诞贺卡，印在厚实的奶油色纸上，平铺并铺满整个画面。画面描绘上方的地点在下雪的圣诞夜景象，以粗犷简洁的形状雕刻而成：屋顶、窗户，以及能让人认出此地的轮廓；上方有一轮大月亮或一颗大星星，飘雪则刻成细小的白色缺口。第一种颜色使用上方的墨色，实地印刷，覆盖效果粗粝而略不均匀，带有手工上墨的印版质感；第二种颜色为黑色，用于轮廓和最暗的区域。亮着灯的窗户和雪地都由纸张本身留白呈现。雕刻痕迹本身也是画面的一部分：天空中有平行的凿刻线，每个形状的边缘都带有凿刀切痕，还有细小的意外缺口。画面底部用黑色刻出上方的祝福语，采用粗厚的手工切刻大写字母，字母高度略有参差，拼写必须与原文完全一致且不加引号。细细的雕刻边框环绕整幅图像，其中一个角留有小缺口。避免：任何其他文字、渐变、数码般干净利落的边缘、照片般的细节、闪粉、标志。"
+      },
+      "en": {
+        "title": "Your city's Christmas woodcut card",
+        "prompt": "Place: {{place}}. Greeting: \"{{greeting}}\". Ink: deep red. A hand-printed two-colour linocut Christmas card on thick cream paper, shown flat and filling the whole frame. The picture is the place above on a snowy Christmas night, carved in bold simple shapes: rooftops, windows and the shapes that make this place recognisable, a large moon or star above, falling snow cut as small white chips. The first colour is the ink above, printed solid with the grainy, slightly uneven coverage of a hand-inked block; the second is black for the outlines and the darkest areas. Lit windows and the snow are the bare paper showing through. The carving marks are part of the picture: parallel gouge lines in the sky, chisel-cut edges on every shape, small accidental chips. Along the bottom, the greeting above is carved in chunky hand-cut capital letters in black, slightly uneven in height, spelled exactly as written with no quotation marks. A thin carved border runs around the whole image with a small gap in one corner. Avoid: any other text, gradients, digital clean edges, photographic detail, glitter, logos."
+      },
+      "image": "woodcut-b1611d0c",
+      "fields": [
+        {
+          "key": "place",
+          "zh": "Amsterdam: a canal lined with tall narrow gabled houses and a humped bridge",
+          "en": "Amsterdam: a canal lined with tall narrow gabled houses and a humped bridge"
+        },
+        {
+          "key": "greeting",
+          "zh": "MERRY CHRISTMAS FROM AMSTERDAM",
+          "en": "MERRY CHRISTMAS FROM AMSTERDAM"
+        }
+      ]
+    },
+    {
+      "id": "stamps",
+      "category": "design",
+      "slug": "fp-kitchen-tools-stamps",
+      "width": 900,
+      "height": 1200,
+      "zh": {
+        "title": "厨房共和国的邮票",
+        "prompt": "一张来自虚构国家的六枚邮票小全张，平放在白色卡纸上拍摄。小全张边缘为浅薄荷绿，顶部以精致的雕刻衬线字体印着标题 \"{{title}}\"。六枚带齿孔的邮票按 3×2 排列，每枚都是白底单色精细凹版雕刻插画：酒红色的气球打蛋器、青绿色的滤篮、赭黄色的长柄勺、石板蓝的压蒜器、橄榄绿的擀面杖、李子紫的奶酪刨丝器。每枚邮票右上角都标有面值：“5”、“10”、“20”、“25”、“50”和“100”，底边印着“KITCHEN”。齿孔清晰，雕刻排线细腻，右下方邮票上有一道淡淡的波浪形销票线，不带文字。除给出的文字外，不要出现其他文字。沉静、精致，适合收藏。"
+      },
+      "en": {
+        "title": "Stamps from the Kitchen Republic",
+        "prompt": "A souvenir sheet of six postage stamps from an imaginary country, photographed flat on white card. The sheet has a pale mint border with the title \"{{title}}\" printed across the top in a refined engraved serif. Six perforated stamps in a 3×2 grid, each a finely engraved intaglio illustration in a single ink colour on white: a balloon whisk in burgundy, a colander in teal, a ladle in ochre, a garlic press in slate blue, a rolling pin in olive, a cheese grater in plum. Each stamp shows its value in the top corner, \"5\", \"10\", \"20\", \"25\", \"50\" and \"100\", and the word \"KITCHEN\" along its bottom edge. Crisp perforations, fine engraved hatching, and a faint wavy cancellation line with no lettering crossing the lower right stamp. No text other than the words given. Calm, precise and collectable."
+      },
+      "image": "stamps-34b38361",
+      "fields": [
+        {
+          "key": "title",
+          "zh": "KITCHEN TOOLS OF THE REPUBLIC",
+          "en": "KITCHEN TOOLS OF THE REPUBLIC"
+        }
+      ]
+    }
+  ]
+}

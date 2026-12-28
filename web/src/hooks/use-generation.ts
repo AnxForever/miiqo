@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import type { SubmitTarget } from "@/api/conversation/type";
+import { composerModel } from "@/utils/home/inspiration";
 import { useComposerRefs } from "@/hooks/use-composer-refs";
 import { useConversationSubmit } from "@/hooks/use-conversation-submit";
 import { useComposerModels } from "@/hooks/use-models";
@@ -13,7 +14,7 @@ export function useComposerModel() {
   const mode = useComposerStore((state) => state.mode);
   const modelKey = useComposerStore((state) => state.modelByMode[state.mode]);
   const { models, status, reload } = useComposerModels(mode);
-  const model = models.find((item) => item.key === modelKey) ?? models[0];
+  const model = composerModel(models, mode, modelKey);
   return {
     mode,
     models,

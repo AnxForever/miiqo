@@ -1,65 +1,69 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowUpRight, Clapperboard, Film, Image as ImageIcon, ImageOff, Play } from "lucide-react";
-import type { ShowcaseDto } from "@/api/showcase/type";
+import { ArrowUpRight, Check, Copy, Film, ImageOff, Play, Search } from "lucide-react";
+import { toast } from "sonner";
+
+import type { ShowcaseDto, ShowcaseItemDto } from "@/api/showcase/type";
 import { ApplySample } from "@/components/miiqo/studio-samples";
 import { getParamChoices, parseRatio, ratioField } from "@/components/miiqo/options";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import catalog from "@/content/public-prompts.json";
 import { useComposerModels } from "@/hooks/use-models";
 import { useComposerStore } from "@/store/composer";
-import { exampleIdeas, publicIdeas, selectModel } from "@/utils/home/inspiration";
+import { copyToClipboard } from "@/utils/admin/clipboard";
+import { bestGPTImage, composerModel, fillPrompt, publicIdeas } from "@/utils/home/inspiration";
 import "./inspiration-gallery.css";
 
-type Idea = {
-  id: string;
-  kind: "image" | "video";
-  title: string;
-  prompt: string;
-  model: string;
-  poster: string | null;
-  video?: string;
-  ratio?: number;
-  start?: number;
-};
+type Prompt = (typeof catalog.items)[number];
+type Idea = Prompt | ShowcaseItemDto;
+type Language = "zh" | "en";
+const filters = ["all", "photo", "design", "art", "miniature", "video"] as const;
 
-const filters = ["all", "image", "video"] as const;
+function imagePath(idea: Prompt, full: boolean) {
+  return import.meta.env.BASE_URL + "inspiration/" + idea.image + (full ? ".jpg" : ".webp");
+}
 
-function Artwork({ idea, preview = false }: { idea: Idea; preview?: boolean }) {
+function Artwork({ idea, full = false }: { idea: Idea; full?: boolean }) {
   const { t } = useTranslation("home");
-  const [error, setError] = useState(false);
-  const [posterError, setPosterError] = useState(false);
-  if (preview && idea.video && !error) {
+  const [failed, setFailed] = useState(false);
+  const [fallback, setFallback] = useState(false);
+  const video = "videoUrl" in idea;
+  if (full && video && !failed) {
     return (
       <video
         controls
         playsInline
         preload="metadata"
-        poster={idea.poster ?? undefined}
-        src={idea.video}
+        poster={idea.posterUrl ?? undefined}
+        src={idea.videoUrl}
         onLoadedMetadata={(event) => {
-          const video = event.currentTarget;
-          if (idea.start && idea.start < video.duration) video.currentTime = idea.start;
+          const player = event.currentTarget;
+          if (idea.startSec && idea.startSec < player.duration) player.currentTime = idea.startSec;
         }}
-        onError={() => setError(true)}
+        onError={() => setFailed(true)}
       />
     );
   }
+  const src = video ? idea.posterUrl : imagePath(idea, full && !failed);
   return (
     <>
-      {idea.poster && !posterError ? (
+      {src && !fallback ? (
         <img
-          src={idea.poster}
-          loading={preview ? "eager" : "lazy"}
+          src={src}
           alt=""
-          onError={() => setPosterError(true)}
+          loading={full ? "eager" : "lazy"}
+          width={idea.width ?? undefined}
+          height={idea.height ?? undefined}
+          onError={() => {
+            if (full && !video && !failed) setFailed(true);
+            else setFallback(true);
+          }}
         />
       ) : (
-        <div className="mq-idea-placeholder" aria-hidden>
-          {idea.video ? <Film /> : <ImageOff />}
-        </div>
+        <span className="mq-idea-placeholder">{video ? <Film /> : <ImageOff />}</span>
       )}
-      {error && (
+      {full && (failed || fallback) && (
         <span className="mq-idea-failed" role="status">
           {t("gallery.unavailable")}
         </span>
@@ -68,42 +72,56 @@ function Artwork({ idea, preview = false }: { idea: Idea; preview?: boolean }) {
   );
 }
 
-/** 复用生成框自己的模型清单和草稿。只读公开信息，已有草稿优先保留其模式和参数。 */
-function UseIdea({ idea, onApply }: { idea: Idea; onApply: () => void }) {
+function UseIdea({ idea, prompt, onApply }: { idea: Idea; prompt: string; onApply: () => void }) {
   const { t } = useTranslation("home");
   const text = useComposerStore((s) => s.text);
-  const hasRefs = useComposerStore((s) => s.refs.length > 0);
+  const hasDraft = useComposerStore((s) => !!s.text.trim() || s.refs.length > 0);
   const sending = useComposerStore((s) => s.sending);
-  const mode = useComposerStore((s) => s.mode);
-  const hasDraft = !!text.trim() || hasRefs;
-  const kind = hasDraft ? mode : idea.kind;
+  const kind = "videoUrl" in idea ? "video" : "image";
   const modelKey = useComposerStore((s) => s.modelByMode[kind]);
   const { models, status, reload } = useComposerModels(kind);
-  const model = selectModel(models, modelKey, idea.model, hasDraft);
+  const model =
+    "videoUrl" in idea
+      ? (models.find((item) => item.label === idea.modelLabel) ??
+        composerModel(models, "video", modelKey))
+      : bestGPTImage(models);
 
-  if (status === "error") {
+  if (status === "error")
     return (
       <Button variant="outline" onClick={() => void reload()}>
         {t("gallery.retry")}
       </Button>
     );
-  }
-  if (!model) {
-    return <p role="status">{t(status === "ready" ? "gallery.noModel" : "gallery.loading")}</p>;
-  }
+  if (!model)
+    return (
+      <p role="status">
+        {t(
+          status !== "ready"
+            ? "gallery.loading"
+            : kind === "image"
+              ? "gallery.noGPT"
+              : "gallery.noModel",
+        )}
+      </p>
+    );
 
   function apply(value: string) {
     if (!model) return;
     const store = useComposerStore.getState();
     if (store.sending || store.text !== text) return;
-    if (!hasDraft) {
-      store.setMode(idea.kind);
-      store.setModel(idea.kind, model.key);
-      // 只带入可用的相同画幅，保留枚举原值与用户设定的数量。
+    store.setMode(kind);
+    store.setModel(kind, model.key);
+    if (!hasDraft && idea.width && idea.height) {
       const field = ratioField(model);
       const choices = getParamChoices(model.capabilities.params?.[field]);
-      const match = choices.find((option) => idea.ratio && parseRatio(option) === idea.ratio);
-      if (match !== undefined) store.setParam(model.key, field, match);
+      const ratio = idea.width / idea.height;
+      const matching = choices.find((option) => parseRatio(option) === ratio);
+      const orientation = choices.find((option) => {
+        const aspect = parseRatio(option);
+        return aspect && Math.sign(aspect - 1) === Math.sign(ratio - 1);
+      });
+      const size = matching ?? orientation;
+      if (size !== undefined) store.setParam(model.key, field, size);
     }
     store.fill(value);
     onApply();
@@ -111,77 +129,201 @@ function UseIdea({ idea, onApply }: { idea: Idea; onApply: () => void }) {
 
   return (
     <>
-      <div className="mq-idea-model">{t("gallery.using", { model: model.label })}</div>
+      <p className="mq-idea-model">{t("gallery.using", { model: model.label })}</p>
       <ApplySample
         draft={text}
         limit={model.capabilities.prompt.max_length || 4000}
         disabled={sending}
-        onApply={apply}
-        example={idea.prompt}
+        example={prompt}
         label={t(hasDraft ? "sample.appendPrompt" : "gallery.use")}
+        onApply={apply}
       />
     </>
   );
 }
 
-export function InspirationGallery({ showcase }: { showcase: ShowcaseDto | null }) {
+function IdeaDetail({
+  idea,
+  language,
+  onApply,
+}: {
+  idea: Idea;
+  language: Language;
+  onApply: () => void;
+}) {
   const { t } = useTranslation("home");
+  const [lang, setLang] = useState(language);
+  const [copied, setCopied] = useState("");
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const video = "videoUrl" in idea;
+  const content = video
+    ? { title: idea.modelLabel || t("gallery.video"), prompt: idea.prompt }
+    : idea[lang];
+  const fields = video ? [] : idea.fields;
+  const prompt = fillPrompt(content.prompt, fields, lang, edits);
+  const invalid = fields.some((field) => !(edits[field.key] ?? field[lang]).trim());
+  const source = video
+    ? null
+    : `https://prompix.ai/${lang === "zh" ? "zh/" : ""}prompts/${idea.slug}`;
+  async function copy() {
+    if (await copyToClipboard(prompt)) setCopied(prompt);
+    else toast.error(t("generation:record.copyFailed"));
+  }
+
+  return (
+    <>
+      <div className="mq-idea-art">
+        <Artwork idea={idea} full />
+      </div>
+      <div className="mq-idea-info">
+        <DialogTitle dir="auto">{content.title}</DialogTitle>
+        {source && (
+          <div className="mq-idea-source">
+            <a href={source} target="_blank" rel="noopener noreferrer">
+              {catalog.author}
+              <ArrowUpRight />
+            </a>
+            <span>{catalog.model}</span>
+            <a
+              href={catalog.source.replace("/tree/", "/blob/") + "/LICENSE"}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              CC0
+            </a>
+          </div>
+        )}
+        {fields.length > 0 && (
+          <div className="mq-idea-fields">
+            {fields.map((field) => (
+              <label key={field.key}>
+                <span>{t(`gallery.fields.${field.key}`)}</span>
+                <input
+                  type="text"
+                  dir="auto"
+                  data-field={field.key}
+                  autoComplete="off"
+                  value={edits[field.key] ?? field[lang]}
+                  placeholder={field[lang]}
+                  aria-invalid={!(edits[field.key] ?? field[lang]).trim()}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    setEdits((current) => ({ ...current, [field.key]: value }));
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="mq-idea-tools">
+          <strong>{t("gallery.prompt")}</strong>
+          {Object.keys(edits).length > 0 && (
+            <button type="button" className="mq-idea-reset" onClick={() => setEdits({})}>
+              {t("gallery.restore")}
+            </button>
+          )}
+          {!video && (
+            <div role="group" aria-label={t("gallery.language")}>
+              {(["zh", "en"] as const).map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={value === lang}
+                  onClick={() => setLang(value)}
+                >
+                  {t(`gallery.${value}`)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <DialogDescription className="mq-idea-text" tabIndex={0} dir="auto">
+          {prompt}
+        </DialogDescription>
+        <div className="mq-idea-actions">
+          <Button type="button" variant="outline" disabled={invalid} onClick={() => void copy()}>
+            {copied === prompt ? <Check /> : <Copy />}
+            {t(copied === prompt ? "gallery.copied" : "gallery.copy")}
+          </Button>
+          {invalid ? (
+            <p role="status">{t("gallery.required")}</p>
+          ) : (
+            <UseIdea idea={idea} prompt={prompt} onApply={onApply} />
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** 展示由作者公开授权的原图与对应提示词。视频只使用已有的公开展示接口。 */
+export function InspirationGallery({ showcase }: { showcase: ShowcaseDto | null }) {
+  const { t, i18n } = useTranslation("home");
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
+  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Idea | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const applied = useRef(false);
-  const works: Idea[] = publicIdeas(showcase).map((item) => ({
-    id: "work-" + item.id,
-    title: item.prompt.trim().split("\n")[0],
-    prompt: item.prompt.trim(),
-    kind: "video",
-    video: item.videoUrl,
-    model: item.modelLabel,
-    poster: item.posterUrl,
-    start: item.startSec,
-    ratio: item.width && item.height ? item.width / item.height : undefined,
-  }));
-  const examples: Idea[] = exampleIdeas.map(({ key, file, kind }) => ({
-    id: key,
-    kind,
-    title: t(`gallery.${key}.title`),
-    prompt: t(`gallery.${key}.prompt`),
-    poster: import.meta.env.BASE_URL + "drama-styles/" + file + ".webp",
-    model: "",
-    ratio: kind === "video" ? 16 / 9 : 3 / 2,
-  }));
-  const visible = [...works, ...examples].filter(
-    (item) => filter === "all" || item.kind === filter,
-  );
-
+  const language = i18n.language.startsWith("zh") ? "zh" : "en";
+  const videos = publicIdeas(showcase);
+  const keyword = query.trim().toLowerCase();
+  const all: Idea[] = [...videos, ...catalog.items];
+  const visible = all.filter((idea) => {
+    if ("videoUrl" in idea)
+      return (
+        (filter === "all" || filter === "video") && idea.prompt.toLowerCase().includes(keyword)
+      );
+    if (filter !== "all" && filter !== idea.category) return false;
+    return (
+      !keyword ||
+      [
+        idea.zh.title,
+        idea.zh.prompt,
+        idea.en.title,
+        idea.en.prompt,
+        ...idea.fields.flatMap((field) => [field.zh, field.en]),
+      ].some((value) => value.toLowerCase().includes(keyword))
+    );
+  });
   return (
     <section className="mq-gallery" data-slot="inspiration-gallery" aria-label={t("gallery.title")}>
       <div className="mq-gallery-top">
         <h2>{t("gallery.title")}</h2>
-        <div role="group" aria-label={t("gallery.filter")}>
-          {filters.map((key) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={key === filter}
-              data-filter={key}
-              onClick={() => setFilter(key)}
-            >
-              {t(`gallery.${key}`)}
-            </button>
-          ))}
+        <div className="mq-idea-filters" role="group" aria-label={t("gallery.filter")}>
+          {filters
+            .filter((key) => key !== "video" || videos.length > 0)
+            .map((key) => (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={key === filter}
+                data-filter={key}
+                onClick={() => setFilter(key)}
+              >
+                {t(`gallery.${key}`)}
+              </button>
+            ))}
         </div>
+        <label className="mq-idea-search">
+          <Search aria-hidden />
+          <input
+            type="search"
+            placeholder={t("gallery.search")}
+            aria-label={t("gallery.search")}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
       </div>
+      {!visible.length && (
+        <p role="status" className="mq-idea-empty">
+          {t("gallery.empty")}
+        </p>
+      )}
       <div className="mq-gallery-grid">
         {visible.map((idea) => {
-          const Icon = idea.video ? Play : idea.kind === "video" ? Clapperboard : ImageIcon;
-          const label = t(
-            idea.video
-              ? "gallery.featured"
-              : idea.kind === "video"
-                ? "gallery.storyboard"
-                : "gallery.still",
-          );
+          const video = "videoUrl" in idea;
+          const title = video ? idea.prompt.trim().slice(0, 60) : idea[language].title;
           return (
             <button
               type="button"
@@ -189,6 +331,7 @@ export function InspirationGallery({ showcase }: { showcase: ShowcaseDto | null 
               className="mq-idea-card"
               data-idea={idea.id}
               aria-haspopup="dialog"
+              aria-label={title}
               onClick={(event) => {
                 opener.current = event.currentTarget;
                 applied.current = false;
@@ -196,12 +339,9 @@ export function InspirationGallery({ showcase }: { showcase: ShowcaseDto | null 
               }}
             >
               <Artwork idea={idea} />
-              <span className="mq-idea-type">
-                <Icon aria-hidden />
-                {label}
-              </span>
+              {video && <Play className="mq-idea-play" />}
               <span className="mq-idea-name">
-                <span dir="auto">{idea.title}</span>
+                <span dir="auto">{title}</span>
                 <ArrowUpRight aria-hidden />
               </span>
             </button>
@@ -223,27 +363,14 @@ export function InspirationGallery({ showcase }: { showcase: ShowcaseDto | null 
                 : opener.current
             }
           >
-            <div className="mq-idea-art">
-              <Artwork idea={selected} preview />
-            </div>
-            <div className="mq-idea-info">
-              <p>
-                {selected.video
-                  ? t("gallery.featured")
-                  : t(selected.kind === "image" ? "gallery.still" : "gallery.storyboard")}
-              </p>
-              <DialogTitle dir="auto">
-                {selected.video ? selected.model || t("gallery.video") : selected.title}
-              </DialogTitle>
-              <DialogDescription dir="auto">{selected.prompt}</DialogDescription>
-              <UseIdea
-                idea={selected}
-                onApply={() => {
-                  applied.current = true;
-                  setSelected(null);
-                }}
-              />
-            </div>
+            <IdeaDetail
+              idea={selected}
+              language={language}
+              onApply={() => {
+                applied.current = true;
+                setSelected(null);
+              }}
+            />
           </DialogContent>
         </Dialog>
       )}
