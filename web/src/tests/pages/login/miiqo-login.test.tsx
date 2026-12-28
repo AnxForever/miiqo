@@ -238,7 +238,7 @@ test("游客和登录后共用系列、具体型号、有效尺寸和按张预�
   const estimate = () => field('[data-slot="composer"] .mq-cost')?.textContent;
   const generate = () =>
     document.querySelector<HTMLButtonElement>('[data-slot="composer"] button[type="submit"]')!;
-  expect(trigger()?.textContent).toContain("GPT Image 2");
+  expect(trigger()?.textContent).toContain("GPT Image 2.6");
   expect(trigger()?.querySelector('[aria-label="OpenAI"]')).not.toBeNull();
   await dom.click(trigger());
   expect(button("GPT Image")).toBeDefined();
@@ -311,12 +311,12 @@ test("已登录对话底栏在空草稿、切换参数和清空后都预报下�
   const composer = useComposerStore.getState();
   expect(amount()).toBe("2");
   expect(generate().disabled).toBe(true);
-  await dom.act(() => composer.setParam("gpt-image-2", "count", 4));
+  await dom.act(() => composer.setParam("gpt-image-2.6", "count", 4));
   expect(amount()).toBe("8");
   await dom.type(field(dock + " textarea"), "雨后的湖面");
   expect(generate().disabled).toBe(true);
   expect(amount()).toBe("8");
-  await dom.act(() => composer.setParam("gpt-image-2", "count", 2));
+  await dom.act(() => composer.setParam("gpt-image-2.6", "count", 2));
   expect(generate().disabled).toBe(false);
   expect(amount()).toBe("4");
   await dom.act(() => composer.clearDraft());

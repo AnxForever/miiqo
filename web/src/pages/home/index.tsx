@@ -2,6 +2,9 @@ import { useEffect, type ReactNode } from "react";
 import { useSearchParams, Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Clapperboard, Film, PanelsTopLeft, ShoppingBag, ArrowRight } from "lucide-react";
+import type { ShowcaseDto } from "@/api/showcase/type";
+import { InspirationGallery } from "@/components/home/inspiration-gallery";
+import { useShowcase } from "@/hooks/use-showcase";
 import { CanvasTab } from "@/components/home/canvas-tab";
 import { Composer } from "@/components/home/composer";
 import { DramaTab } from "@/components/home/drama-tab";
@@ -36,10 +39,17 @@ export default function Home({
   onLogin,
   covered,
   showcase,
-}: { onLogin?: () => void; covered?: boolean; showcase?: ReactNode } = {}) {
+  guestShowcase,
+}: {
+  onLogin?: () => void;
+  covered?: boolean;
+  showcase?: ReactNode;
+  guestShowcase?: ShowcaseDto | null;
+} = {}) {
   const { t } = useTranslation("home");
   const [params, setParams] = useSearchParams();
   const active = workspaces.find((item) => item.value === params.get("create"));
+  const memberShowcase = useShowcase(!onLogin && !active);
   const fill = useComposerStore((state) => state.fill);
   useEffect(() => {
     if (onLogin) return;
@@ -100,6 +110,9 @@ export default function Home({
         )}
       </div>
       {showcase}
+      {!active && !covered && (
+        <InspirationGallery showcase={onLogin ? (guestShowcase ?? null) : memberShowcase} />
+      )}
       <PolicyLinks home />
     </Studio>
   );

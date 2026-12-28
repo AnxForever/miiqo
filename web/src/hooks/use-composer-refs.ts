@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { uploadAsset } from "@/api/asset";
 import type { ModelInfo, RefKind } from "@/api/model/type";
+import { composerModel } from "@/utils/home/inspiration";
 import { useComposerStore } from "@/store/composer";
 import type { ComposerRef } from "@/utils/conversation/submission";
 import { useComposerModelsStore } from "@/store/models";
@@ -28,11 +29,11 @@ useComposerStore.subscribe((state, previous) => {
   }
 });
 
-/** 输入卡片此刻选中的模型：记住的那个，已下线或没记过取清单第一个（与输入卡片的取法一致） */
+/** 用同一份选型规则校验上传和引用素材。 */
 export function currentComposerModel(): ModelInfo | undefined {
   const { mode, modelByMode } = useComposerStore.getState();
   const models = useComposerModelsStore.getState().byKind[mode]?.models ?? [];
-  return models.find((item) => item.key === modelByMode[mode]) ?? models[0];
+  return composerModel(models, mode, modelByMode[mode]);
 }
 
 /**
