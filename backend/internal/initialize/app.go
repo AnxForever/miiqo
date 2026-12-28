@@ -471,6 +471,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 		Health:              handler.NewHealthHandler(db, rdb),
 		User:                handler.NewUserHandler(userSvc),
 		Me:                  handler.NewMeHandler(meSvc),
+		Creator:             handler.NewCreatorHandler(service.NewCreatorService(repository.NewCreatorRepository(db), assetSvc)),
 		CanvasProject:       handler.NewCanvasProjectHandler(canvasProjectSvc),
 		ProjectCreditUsage:  handler.NewProjectCreditUsageHandler(service.NewProjectCreditUsageService(repository.NewProjectCreditUsageRepository(db, cfg.Canvas.CollaborationEnabled))),
 		Drama:               handler.NewDramaHandler(dramaSvc),

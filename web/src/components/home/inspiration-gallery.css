@@ -409,3 +409,12 @@
     font-size: 16px;
   }
 }
+
+.mq-author-card .mq-idea-name {
+  opacity: 1;
+}
+.mq-author-card video {
+  display: block;
+  width: 100%;
+  min-height: 140px;
+}

@@ -211,6 +211,12 @@ docker compose logs agent plugin-runner | grep '<编号>'
 | GET                 | /api/v1/me                                            | 个人资料 `{id, username, nickname, email, role, avatar_url, created_at, email_verified_at, locale}`；`locale` 是界面语言 `zh-CN` / `en-US`，空串表示没选过；`avatar_url = /files/<avatar_key>`，没有头像为空串 |
 | PATCH               | /api/v1/me                                            | 改昵称和界面语言 `{nickname?, locale?}`，至少传一个，只更新传了的字段：昵称去首尾空白后 0..32 字符、不含控制字符 / 换行，空串表示清空；`locale` 只能是 `""`、`zh-CN`、`en-US`（空串表示清除），否则 10001 |
 | POST                | /api/v1/me/avatar                                     | 上传头像（multipart `file`，≤2MB）：内容嗅探只允许 png/jpeg/webp/gif（否则 55005），超 2MB 或尺寸 >2048 返回 55006；key 为 `avatars/<uid>/<16 位随机>.<ext>`，不入 assets 表，尽力删除旧头像 |
+| GET / PUT           | /api/v1/me/creator                                    | 读取或按 revision 保存本人的创作者资料与作品集，默认私有 |
+| GET                 | /api/v1/creators/:id                                  | 查看公开主页，隐藏作品和私人信息不返回 |
+| GET / HEAD          | /api/v1/creators/:id/works/:work/media                 | 查看公开作品，支持 Range，撤回后失效 |
+| GET / HEAD          | /api/v1/creators/:id/avatar                           | 展示作者主动公开的头像 |
+| GET                 | /api/v1/creators/featured                             | 读取仍在公开的精选作品 |
+| PUT                 | /api/v1/admin/settings/creators/:id/works/:work/featured | 管理员设置或撤销精选 |
 | DELETE              | /api/v1/me/avatar                                     | 移除头像，尽力删除旧文件 |
 | PUT                 | /api/v1/me/password                                   | 改密码 `{old_password, new_password}` → 与登录同构的 `{token, expire_at, role}`；15 分钟内输错 5 次锁 15 分钟（55004 / 429）；55001 当前密码错误（Msg 带剩余次数）/ 55002 与当前相同 / 55003 过于常见或等于用户名；成功后 token_version+1、断开全部 WS |
 | GET                 | /api/v1/me/stats                                      | `{total, success, failed, last7d, spent_credits, canvas_count}`，口径同后台 TaskStats（排除试跑） |

@@ -12,6 +12,7 @@ import (
 
 // Handlers 汇总所有 handler，新增模块时在这里加字段并注册路由。
 type Handlers struct {
+	Creator       *handler.CreatorHandler
 	Health        *handler.HealthHandler
 	User          *handler.UserHandler
 	Me            *handler.MeHandler // 个人中心：资料、头像、改密码、统计、热力图、积分流水
@@ -118,6 +119,12 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		v1.GET("/cli/install.ps1", h.CLIInstall.Windows)
 		v1.GET("/preview-prices", h.AIModel.PreviewPrices)
 		v1.GET("/preview-models", h.AIModel.PreviewModels)
+		v1.GET("/creators/featured", h.Creator.Featured)
+		v1.GET("/creators/:id", h.Creator.Public)
+		v1.GET("/creators/:id/avatar", h.Creator.Avatar)
+		v1.HEAD("/creators/:id/avatar", h.Creator.Avatar)
+		v1.GET("/creators/:id/works/:work/media", h.Creator.Media)
+		v1.HEAD("/creators/:id/works/:work/media", h.Creator.Media)
 		v1.GET("/showcase", h.Showcase.Public) // 登录页背景轮播：未登录即可读取，只暴露播放所需字段
 		// 画风预览图：后台新上传的图落在平台存储里，<img> 需要直接引用。
 		// 与 /files 一样不鉴权（key 里是 uuid，猜不出来），但归属是预设而不是素材，所以按 preview_key 反查存储
@@ -160,6 +167,8 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		// 个人中心：只操作当前登录用户自己的数据
 		me := auth.Group("/me")
 		me.GET("", h.Me.Get)
+		me.GET("/creator", h.Creator.Mine)
+		me.PUT("/creator", h.Creator.Save)
 		me.PATCH("", h.Me.Patch)
 		me.POST("/avatar", h.Me.UploadAvatar)
 		me.DELETE("/avatar", h.Me.DeleteAvatar)
@@ -628,6 +637,7 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		// 系统设置（注册 / 邮件）：读 = admin 或 super_admin；写 = 仅 super_admin。SMTP 密码只写不读。
 		settings := auth.Group("/admin/settings", middleware.RequireAdmin(h.AdminRole))
 		settings.GET("/register", h.AdminSettings.GetRegister)
+		settings.PUT("/creators/:id/works/:work/featured", h.Creator.SetFeatured)
 		assistant := auth.Group("/admin/assistant", middleware.RequireAdmin(h.AdminRole))
 		assistant.GET("/sessions", agentRoute(h.AgentProxy))
 		assistant.POST("/sessions", agentRoute(h.AgentProxy))

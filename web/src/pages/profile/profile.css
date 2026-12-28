@@ -932,3 +932,61 @@
     pointer-events: none;
   }
 }
+
+.miiqo-profile .profile-bio {
+  width: 100%;
+  color: var(--ink);
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.profile-portfolio,
+.profile-portfolio-actions,
+.profile-portfolio-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.profile-portfolio {
+  margin: 0 var(--profile-gutter);
+  padding: 1rem 0;
+  border-top: 1px solid var(--input);
+  justify-content: space-between;
+}
+.profile-portfolio-title svg {
+  background: #fce4d2;
+  color: #96491a;
+  border-radius: 13px;
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+}
+.profile-portfolio-title div {
+  flex: 1;
+  min-width: 0;
+}
+.profile-portfolio-title h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.profile-portfolio-title p {
+  font-size: 13px;
+  color: var(--faint);
+  margin-top: 3px;
+}
+.profile-portfolio-actions [data-slot="button"] {
+  border-radius: 999px;
+  min-height: 40px;
+}
+@container profile (max-width: 42rem) {
+  .profile-portfolio-actions {
+    width: 100%;
+    gap: 4px;
+  }
+  .profile-portfolio-actions [data-slot="button"] {
+    flex: 1;
+    padding-inline: 7px;
+    min-height: 44px;
+  }
+}

@@ -11,7 +11,7 @@ import (
 var base string
 
 // Version 是系统提示词的版本号，写在 system.md 开头的注释里；改提示词时同步改它，排查问题时能对上是哪一版。
-const Version = 46
+const Version = 47
 
 // 旧 Studio 仍使用连镜名称。仅替换内置说明中的品牌文案，保留后台对米可域名注册规则的描述。
 var studioNames = strings.NewReplacer(
