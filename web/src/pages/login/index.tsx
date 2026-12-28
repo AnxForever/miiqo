@@ -201,6 +201,7 @@ export default function Login() {
       <Home
         covered={cardOpen || featured}
         onLogin={openLogin}
+        guestShowcase={showcase}
         showcase={
           showShowcase ? (
             <button

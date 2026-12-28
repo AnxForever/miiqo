@@ -606,6 +606,46 @@
     "toCanvas": "Open as canvas",
     "canvasHint": "Create a separate canvas from this drama"
   },
+  "gallery": {
+    "title": "Inspiration",
+    "filter": "Filter by format",
+    "all": "All",
+    "image": "Images",
+    "video": "Video",
+    "still": "Image idea",
+    "storyboard": "Video storyboard",
+    "featured": "Featured video",
+    "use": "Use this idea",
+    "using": "Model · {{model}}",
+    "retry": "Reload models",
+    "noModel": "No model is available for this format.",
+    "loading": "Loading models…",
+    "unavailable": "Preview unavailable",
+    "tram": {
+      "title": "The last tram",
+      "prompt": "Hand-drawn 1990s animation. Follow a woman in a white blouse down a hillside street by the sea. She hears a tram bell and glances back. Hold a medium shot as the tram approaches, its lights tracing a golden path on the rain-washed street."
+    },
+    "mist": {
+      "title": "Sword in the mist",
+      "prompt": "A white-robed swordsman stands at the edge of a river, his sleeves lifting in the wind. Frame the foreground with reeds. Draw the figure in dry ink strokes, letting the distant mountains dissolve into pale washes. Leave most of the river blank, with only one corner of a pavilion visible."
+    },
+    "coffee": {
+      "title": "Coffee to go",
+      "prompt": "Clay stop motion. A woman in an orange coat steps outside a tiny café with a hot drink. Track gently sideways past a chalkboard. She pauses to smell the coffee, looks up and smiles. Two curls of steam rise above the cup. Show fingerprints in the clay and warm afternoon light."
+    },
+    "street": {
+      "title": "After the rain",
+      "prompt": "A woman with short hair in a beige trench coat looks back at a city corner at dusk. Eye-level half portrait on 35 mm film. The wet street catches warm reflections from a shop window. Soft headlights in the distance, natural skin tones and a quiet expression."
+    },
+    "inn": {
+      "title": "At the old inn",
+      "prompt": "A continuous martial arts film shot. Tilt up from a wine jug and follow the steam towards a swordsman in a dark green robe. He raises his hand to catch a leaf. A bamboo blind sways above a wooden staircase lit by a red lantern. Stop moving as he looks down at his fingers."
+    },
+    "bridge": {
+      "title": "The garden bridge",
+      "prompt": "A hand-drawn Chinese garden scene. A woman in pale jade silk turns beside a wooden railing. Pick out the embroidery and hairpin in fine glints of light. Frame her with white blossoms and a stone bridge fading into mist. Use ivory, soft greens and delicate lines for ripples on the water."
+    }
+  },
   "miiqo": {
     "formatSettings": "Image format",
     "imageCount_one": "{{count}} image",
