@@ -25,6 +25,7 @@ describe("营销生成框与列表卡渲染", () => {
     expect(out).toContain('aria-label="写脚本"');
     const actions = out.match(/data-slot="marketing-submit"[^>]*>([\s\S]*?)<\/button>/)?.[1];
     expect(actions).toContain('data-slot="credit-mark"');
+    expect(actions).toContain('data-slot="button"');
     expect(actions).toContain('aria-label="写脚本"');
     // 投放平台用品牌图标：抖音是 TikTok 的音符标（simple-icons），不是线性的音符图标
     expect(out).toContain('d="M12.525.02c1.31');

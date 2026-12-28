@@ -21,7 +21,8 @@ export function ApplySample({
   onApply,
   example,
   label,
-}: SampleProps & { example: string; label: string }) {
+  compact = false,
+}: SampleProps & { compact?: boolean; example: string; label: string }) {
   const { t } = useTranslation("home");
   const value = draft.trim() ? draft + "\n\n" + example : example;
   const added = draft.includes(example);
@@ -30,8 +31,9 @@ export function ApplySample({
     <>
       <Button
         type="button"
-        variant="secondary"
-        className="mq-apply-sample"
+        variant={compact ? "outline" : "default"}
+        size={compact ? "sm" : "default"}
+        className={compact ? undefined : "mq-apply-sample"}
         disabled={disabled || added || full}
         onClick={() => onApply(value)}
       >
@@ -114,7 +116,12 @@ export function ProductSamples(props: SampleProps) {
             <div>
               <h3>{t(`sample.${shot}`)}</h3>
               <p>{t(`sample.${shot}Note`)}</p>
-              <ApplySample {...props} example={t(`sample.${shot}Prompt`)} label={t("sample.try")} />
+              <ApplySample
+                compact
+                {...props}
+                example={t(`sample.${shot}Prompt`)}
+                label={t("sample.try")}
+              />
             </div>
           </article>
         ))}

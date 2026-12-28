@@ -17,6 +17,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -113,8 +119,9 @@ function NicknameCard() {
             {t("nicknameDescription")}
           </span>
         </div>
-        <div
-          className="flex min-w-0 items-center gap-2"
+        <InputGroup
+          aria-label={t("nickname")}
+          className="has-disabled:bg-transparent has-disabled:opacity-100 dark:has-disabled:bg-input/30"
           onBlur={(event) => {
             if (
               event.relatedTarget instanceof Node &&
@@ -124,7 +131,7 @@ function NicknameCard() {
             if (value.trim() && !serverError) void save();
           }}
         >
-          <Input
+          <InputGroupInput
             onCompositionStart={() => {
               composing.current = true;
             }}
@@ -143,11 +150,13 @@ function NicknameCard() {
               setServerError("");
             }}
           />
-          <Button type="submit" className="h-10.5" disabled={!canSave}>
-            {saving && <LoaderCircle className="animate-spin" />}
-            {saving ? t("saving") : t("save")}
-          </Button>
-        </div>
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton type="submit" variant="default" disabled={!canSave}>
+              {saving && <LoaderCircle className="animate-spin" />}
+              {saving ? t("saving") : t("save")}
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
         <p
           id="profile-nickname-hint"
           aria-live="polite"
@@ -261,7 +270,8 @@ function AvatarCard() {
           </Button>
           {me.avatarUrl ? (
             <Button
-              variant="destructive"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
               size="sm"
               type="button"
               disabled={removing}

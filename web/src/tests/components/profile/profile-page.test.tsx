@@ -109,6 +109,10 @@ test("从安全页编辑资料，聚焦昵称，只保存去掉首尾空格后�
   const patch = spyOn(service, "patch").mockResolvedValue({ ...account, nickname: "小风" });
   try {
     await dom.type(nickname, "  小风  ");
+    expect(
+      nickname.closest('[data-slot="input-group"]')?.querySelector('button[type="submit"]') ===
+        button("保存"),
+    ).toBe(true);
     await dom.click(button("保存"));
     expect(patch).toHaveBeenCalledWith("/me", { nickname: "小风" });
     expect(page.querySelector("h1")?.textContent).toBe("小风");

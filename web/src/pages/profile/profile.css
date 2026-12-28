@@ -31,7 +31,6 @@
   --mq-panel: rgb(35 34 31 / 86%);
   --mq-highlight: rgb(255 250 223 / 10%);
   --line: rgb(255 255 255 / 18%);
-  --mq-primary-glint: #b33a12;
   --destructive: var(--color-red-200, #ffc9c9);
 }
 
@@ -211,43 +210,6 @@
   outline-offset: 3px;
 }
 
-.miiqo-profile :is(.profile-actions, .profile-settings, .profile-status) [data-slot="button"] {
-  border-radius: 999px;
-  min-height: 2.5rem;
-  padding-inline: 1rem;
-  transition:
-    background-color var(--quick),
-    box-shadow var(--quick),
-    transform var(--quick) var(--ease);
-}
-
-.miiqo-profile .profile-edit,
-.miiqo-profile #profile-upload {
-  background: var(--mq-highlight);
-  border-color: var(--input);
-  color: var(--foreground);
-}
-
-.miiqo-profile .profile-studio,
-.miiqo-profile .profile-settings button[type="submit"]:enabled {
-  background: var(--button);
-  color: var(--button-ink);
-  box-shadow:
-    inset 0 1px 0 var(--mq-highlight),
-    0 4px 10px var(--shadow);
-}
-
-.miiqo-profile .profile-studio svg {
-  stroke-width: 2.5;
-  color: var(--mq-primary-glint);
-}
-
-.miiqo-profile .profile-settings button[type="submit"]:disabled {
-  background: var(--control);
-  color: var(--faint);
-  opacity: 0.72;
-}
-
 .miiqo-profile .profile-tabs {
   width: 100%;
   height: auto;
@@ -297,20 +259,9 @@
   padding: clamp(1.125rem, 2.5cqi, 1.5rem);
 }
 
-.miiqo-profile .profile-settings [data-slot="input"] {
-  height: 2.625rem;
-  border-radius: 12px;
-  background-color: var(--mq-highlight);
-}
-
 .miiqo-profile .profile-settings [data-slot="input"]:read-only {
   background-color: var(--control);
   color: var(--muted-foreground);
-}
-
-.miiqo-profile .profile-settings [data-slot="input"]:focus {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
 }
 
 .miiqo-profile .profile-dropzone {
@@ -337,13 +288,6 @@
 @media (hover: hover) and (pointer: fine) {
   .miiqo-profile .profile-portrait:hover .profile-camera {
     transform: scale(1.08);
-  }
-
-  .miiqo-profile
-    :is(.profile-actions, .profile-settings)
-    [data-slot="button"]:not(:disabled):hover {
-    transform: translateY(-1px);
-    box-shadow: 0 5px 12px var(--shadow);
   }
 
   .miiqo-profile .profile-tabs [role="tab"]:hover {
@@ -378,13 +322,6 @@
     flex: 1 1 auto;
     padding-inline: 0.375rem;
   }
-  .miiqo-profile .profile-settings [data-slot="input"] {
-    font-size: 1rem;
-    min-height: 2.75rem;
-  }
-  .miiqo-profile .profile-settings [data-slot="button"] {
-    min-height: 2.75rem;
-  }
   .miiqo-profile .profile-credits > .grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -397,10 +334,6 @@
 @container profile (max-width: 25rem) {
   .miiqo-profile .profile-tabs svg {
     display: none;
-  }
-  .miiqo-profile .profile-actions [data-slot="button"] {
-    padding-inline: 0.5rem;
-    font-size: 0.8125rem;
   }
   .miiqo-profile .profile-sun {
     right: 15%;
@@ -974,10 +907,6 @@
   font-size: 13px;
   color: var(--faint);
   margin-top: 3px;
-}
-.profile-portfolio-actions [data-slot="button"] {
-  border-radius: 999px;
-  min-height: 40px;
 }
 @container profile (max-width: 42rem) {
   .profile-portfolio-actions {

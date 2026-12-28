@@ -9,13 +9,12 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import { motion } from "motion/react";
+import { Button } from "@/components/ui/button";
 import { ArrowUp, Loader2 } from "lucide-react";
 
 import { CreditAmount } from "@/components/credit-mark";
 import { ModelMenu } from "@/components/drama/video-model-menu";
 import { useMarketingComposer } from "@/hooks/use-marketing-composer";
-import { TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useMarketingComposerStore } from "@/store/marketing-composer";
 import { modelSummary } from "@/utils/drama/video-models";
@@ -33,7 +32,7 @@ const MAX_HEIGHT = 240;
 
 /**
  * 营销生成框：三个上传块（商品 / 模特 / 参考视频）+ 描述 + 参数条（平台、角度、视频模型、参数）+
- * 写脚本预估积分与圆形发送键；不能发送时下方状态行写原因。
+ * 写脚本预估积分与发送键；不能发送时下方状态行写原因。
  * 外观照首页 Composer（半透明大圆角卡片，page 带一圈慢转的光环，dock 不带）；
  * 状态在 store/marketing-composer，列表页和详情页共用一份设置。
  * @param project 详情页传当前项目：商品图固定为项目的，发送在这个项目里开新一轮；列表页不传，发送新建项目
@@ -228,13 +227,15 @@ export function MarketingComposer({ project }: { project?: Project }) {
             data-slot="marketing-submit"
           >
             {composer.quoteFailed ? (
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="link"
                 onClick={composer.retryQuote}
-                className="text-destructive focus-visible:ring-ring rounded-md px-2 py-1 text-xs hover:underline focus-visible:ring-2"
+                className="text-destructive"
               >
                 {t("marketingPage.retryQuote")}
-              </button>
+              </Button>
             ) : (
               <CreditAmount
                 aria-live="polite"
@@ -253,20 +254,19 @@ export function MarketingComposer({ project }: { project?: Project }) {
                 {composer.credits ?? (model ? t("marketingPage.estimating") : "–")}
               </CreditAmount>
             )}
-            <motion.button
+            <Button
               type="submit"
-              whileTap={TAP}
+              size="icon"
               disabled={!state.canSend}
               aria-label={t("marketingPage.writeScript")}
               title={state.hint ?? t("marketingPage.writeScriptShortcut")}
-              className="bg-foreground text-background focus-visible:ring-ring/50 disabled:bg-muted disabled:text-muted-foreground grid size-11 shrink-0 place-items-center md:size-9 rounded-full outline-none transition-colors duration-120 hover:opacity-90 focus-visible:ring-3 disabled:opacity-100"
             >
               {composer.sending ? (
                 <Loader2 className="size-4.5 motion-safe:animate-spin" />
               ) : (
                 <ArrowUp className="size-4.5" />
               )}
-            </motion.button>
+            </Button>
           </div>
         </div>
 

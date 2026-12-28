@@ -99,20 +99,11 @@ export function RecentWorks() {
           <div>
             <h3>{t("studioWorks.empty")}</h3>
             <div className="flex flex-wrap gap-2">
-              <Button
-                nativeButton={false}
-                render={<Link to="/" />}
-                className="profile-studio rounded-full"
-              >
+              <Button nativeButton={false} render={<Link to="/" />}>
                 {t("studioWorks.create")}
                 <ArrowRight />
               </Button>
-              <Button
-                nativeButton={false}
-                variant="ghost"
-                render={<Link to="/drama" />}
-                className="rounded-full"
-              >
+              <Button nativeButton={false} variant="ghost" render={<Link to="/drama" />}>
                 {t("studioWorks.script")}
               </Button>
             </div>

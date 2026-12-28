@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import i18n from "i18next";
 import type { ComponentType, ReactNode } from "react";
-import { motion } from "motion/react";
+import { Button } from "@/components/ui/button";
 import { Check, ChevronDown, Copy, Globe, Lightbulb, Package } from "lucide-react";
 
 import type {
@@ -21,7 +21,6 @@ import {
   XiaohongshuIcon,
 } from "@/components/marketing/platform-icons";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
   durationOptions,
@@ -31,10 +30,6 @@ import {
   resolutionOptions,
   type ComposerDraft,
 } from "@/utils/marketing/composer";
-
-/** 工具条按钮的公共样式 */
-export const BAR_BUTTON =
-  "text-foreground hover:bg-muted focus-visible:ring-ring/50 inline-flex h-8 max-w-56 items-center gap-1.5 rounded-[10px] px-2.5 text-[13px] outline-none focus-visible:ring-3 disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0";
 
 /** 平台图标：有官方品牌图标的用品牌图标（抖音与 TikTok 同一个音符标），亚马逊（已下线，只给旧轮次显示）与通用用线性图标 */
 export const PLATFORM_ICON: Record<MarketingPlatform, ComponentType<{ className?: string }>> = {
@@ -66,9 +61,9 @@ function BarPopover({
   return (
     <Popover>
       <PopoverTrigger
-        render={<motion.button type="button" whileTap={TAP} />}
+        render={<Button type="button" variant="ghost" size="sm" />}
         aria-label={ariaLabel}
-        className={cn(BAR_BUTTON, "group/bar", className)}
+        className={cn("group/bar max-w-56", className)}
       >
         {label}
         <ChevronDown className="size-3.5 transition-transform duration-120 group-data-popup-open/bar:rotate-180" />

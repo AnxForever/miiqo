@@ -1,10 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { useRef, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { Button } from "@/components/ui/button";
 import { Clapperboard, Loader2, PackagePlus, Play, RotateCw, UserRoundPlus, X } from "lucide-react";
 
 import type { MarketingSlot } from "@/store/marketing-composer";
-import { TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import { ProductStack } from "./product-stack";
@@ -15,7 +14,7 @@ const MAX_PRODUCTS = 4;
 /** 一个上传块的尺寸：64×80，和原型一致 */
 const TILE = "relative h-20 w-16 shrink-0";
 
-/** 空的上传块：虚线描边的半透明块，图标在上、文字在下 */
+/** 空的上传块与已选素材等宽等高。 */
 function AddTile({
   icon,
   label,
@@ -30,22 +29,18 @@ function AddTile({
   onClick: () => void;
 }) {
   return (
-    <motion.button
+    <Button
       type="button"
-      whileTap={disabled ? undefined : TAP}
+      variant="outline"
       disabled={disabled}
       title={title}
       aria-label={title}
       onClick={onClick}
-      className={cn(
-        TILE,
-        "bg-chrome-hover text-muted-foreground flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[color-mix(in_oklch,var(--foreground)_18%,transparent)] text-xs outline-none transition-colors duration-150",
-        "hover:text-foreground focus-visible:ring-ring/50 focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:text-muted-foreground [&_svg]:size-5",
-      )}
+      className={cn(TILE, "flex-col px-1 text-xs")}
     >
       {icon}
       {label}
-    </motion.button>
+    </Button>
   );
 }
 

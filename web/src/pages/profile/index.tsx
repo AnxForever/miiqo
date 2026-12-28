@@ -162,16 +162,12 @@ function IdentityCard({
         )}
         <div className="profile-actions">
           {me && (
-            <Button
-              variant="outline"
-              className="profile-edit"
-              onClick={() => onEdit("profile-nickname")}
-            >
+            <Button variant="outline" onClick={() => onEdit("profile-nickname")}>
               <PenLine />
               {t("editProfile")}
             </Button>
           )}
-          <Button nativeButton={false} render={<Link to="/" />} className="profile-studio">
+          <Button nativeButton={false} render={<Link to="/" />}>
             {t("backToStudio")}
             <ArrowRight />
           </Button>
@@ -201,7 +197,7 @@ function IdentityCard({
               <Eye />
               {t("creator.preview")}
             </Button>
-            <Button nativeButton={false} render={<Link to="/profile/creator" />}>
+            <Button variant="outline" nativeButton={false} render={<Link to="/profile/creator" />}>
               <PenLine />
               {t("creator.edit")}
             </Button>
