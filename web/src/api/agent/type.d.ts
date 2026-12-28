@@ -781,3 +781,86 @@ export interface SetAgentFeedbackReq {
   /** 补充说明，可不传，最多 500 字 */
   comment?: string;
 }
+
+/** 手册按本人和当前可访问的普通画布读取。跨画布证据只给出摘要。 */
+export type GrowthTopic =
+  | "story"
+  | "camera"
+  | "visual"
+  | "performance"
+  | "rhythm"
+  | "sound"
+  | "workflow";
+export type GrowthScope = "personal" | "canvas";
+export interface GrowthPreference {
+  topic: GrowthTopic;
+  scope: GrowthScope;
+  value: string;
+  source: "manual" | "chat";
+  updatedAt: number;
+}
+export interface GrowthMethod {
+  key: string;
+  name: string;
+  active: boolean;
+  wins: number;
+  losses: number;
+  ties: number;
+  examples: Array<{
+    title: string;
+    nodeId?: string;
+    observation: string;
+    when: string;
+    boundary: string;
+    variable?: string;
+    result: "win" | "loss" | "tie";
+  }>;
+  scores: Array<{
+    key: "story" | "composition" | "emotion" | "pace" | "overall";
+    win: number;
+    loss: number;
+    tie: number;
+    abstain: number;
+  }>;
+}
+/** 画面查看证据，来源为已结束的生成任务和后续工具回执。 */
+export interface GrowthOutput {
+  /** 生成时的媒体类别 */
+  kind: "image" | "video";
+  /** 可定位的本画布节点 */
+  nodeId?: string;
+  /** 生成时的标题 */
+  label: string;
+  /** 已查看仅表示工具读取成功 */
+  state: "pending" | "viewed" | "superseded" | "failed" | "expired" | "canceled" | "missing";
+  /** 收到生成结果的毫秒时间戳 */
+  settledAt: number;
+  /** 首次有效查看的毫秒时间戳 */
+  viewedAt?: number;
+}
+/** 兼容早期仅有计数的复盘。 */
+export interface GrowthReport {
+  /** 运行结束时间（毫秒） */
+  endedAt?: number;
+  /** 按生成通知顺序排列的画面 */
+  outputs?: GrowthOutput[];
+  status: string;
+  rating: number;
+  undone: boolean;
+  failures: number;
+  completed: number;
+  generated: number;
+  generationErrors: number;
+  visualTargets: number;
+  inspected: number;
+}
+export interface GrowthBook {
+  revision: string;
+  preferences: GrowthPreference[];
+  methods: GrowthMethod[];
+  recent: GrowthReport[];
+}
+export type GrowthUpdate =
+  | { action: "save"; topic: GrowthTopic; scope: GrowthScope; value: string }
+  | { action: "forget"; topic: GrowthTopic; scope: GrowthScope }
+  | { action: "forget_method"; method: string };

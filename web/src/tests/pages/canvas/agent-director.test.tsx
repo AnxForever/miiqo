@@ -223,6 +223,60 @@ const panelController = (timeline: unknown[], extra: Record<string, unknown> = {
   }) as unknown as AgentController;
 const panelProps = { models: [], selection: [], nodes: [], refNodes: [] };
 
+test("创作和短剧助手按当前模型与上下文显示单次预估，后台助手不计费", async () => {
+  const dom = await installStaticMotionDom();
+  const { AgentPanel } = await import("@/pages/canvas/agent/agent-panel");
+  const { useModelsStore } = await import("@/store/models");
+  const { defaultCapabilities } = await import("@/utils/admin/model-template");
+  const saved = useModelsStore.getState();
+  const capabilities = { ...defaultCapabilities("agent"), context: { window: 1000, output: 3 } };
+  const models = [{ key: "model", name: "Test", vision: true, context_window: 1000 }];
+  useModelsStore.setState({
+    byKind: {
+      agent: {
+        status: "ready",
+        loadedAt: Date.now(),
+        models: [
+          {
+            key: "model",
+            label: "Test",
+            kind: "agent",
+            capabilities,
+            pricing: { billing: "token", token: { in: 1000000, out: 2000000 } },
+          },
+        ],
+      },
+    },
+  });
+  const ctl = panelController([]);
+  const view = await dom.mount(
+    <>
+      <AgentPanel {...panelProps} models={models} ctl={ctl} />
+      <AgentPanel
+        {...panelProps}
+        models={models}
+        ctl={{ ...ctl, currentMode: "drama", context: { tokens: 6, window: 1000 } }}
+        variant="embedded"
+      />
+      <AgentPanel
+        {...panelProps}
+        models={models}
+        ctl={{ ...ctl, scope: "admin", currentMode: "admin" }}
+        variant="embedded"
+      />
+    </>,
+  );
+  try {
+    const amounts = [...view.container.querySelectorAll('[data-slot="agent-cost"]')];
+    expect(amounts.map((item) => item.textContent)).toEqual(["约7/次", "约12/次"]);
+  } finally {
+    await view.unmount();
+    await dom.flush(25);
+    useModelsStore.setState(saved, true);
+    dom.restore();
+  }
+});
+
 test("引用回复使用渲染后的正文，来源变动时不会错跳，返回时保留草稿", async () => {
   const dom = await installStaticMotionDom();
   const { AgentPanel } = await import("@/pages/canvas/agent/agent-panel");
@@ -407,15 +461,62 @@ test("记忆回执只在服务端确认时报告范围，仅本次和遗忘的�
   }
 });
 
+test("预算用尽只能追加后续跑，提交期间禁止连点", async () => {
+  const dom = await installStaticMotionDom();
+  const { AgentPanel } = await import("@/pages/canvas/agent/agent-panel");
+  let finish = () => {};
+  const resume = mock(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const ctl = panelController(
+    [{ type: "status", status: "budget_exhausted", runId: "r", key: "t" }],
+    {
+      state: { runs: { r: { status: "budget_exhausted" } }, events: [] },
+      resume,
+    },
+  );
+  const view = await dom.mount(<AgentPanel ctl={ctl} {...panelProps} />);
+  try {
+    const buttons = Array.from(view.container.querySelectorAll("button"));
+    expect(buttons.some((b) => b.textContent === "继续")).toBe(false);
+    const add = buttons.find((b) => b.textContent?.includes("追加 20 根胡萝卜"))!;
+    await dom.click(add);
+    expect(resume).toHaveBeenCalledWith("r", 20);
+    expect(add.disabled).toBe(true);
+    await dom.act(async () => finish());
+    expect(add.disabled).toBe(false);
+  } finally {
+    finish();
+    await view.unmount();
+    await dom.flush(25);
+    dom.restore();
+  }
+});
+
 test("普通画布的超时只允许重新编辑，短剧和嵌入界面沿用各自入口", async () => {
   const dom = await installStaticMotionDom();
   const { AgentPanel } = await import("@/pages/canvas/agent/agent-panel");
-  const ctl = panelController([{ type: "status", status: "timeout", runId: "r", key: "t" }], {
-    state: {
-      runs: { r: { status: "timeout" } },
-      events: [{ type: "message.user", run_id: "r", data: { text: "写一个镜头" } }],
+  const ctl = panelController(
+    [
+      {
+        type: "status",
+        status: "timeout",
+        runId: "r",
+        key: "t",
+        title: "运行超时",
+        hint: "可以继续，或换个说法重试",
+      },
+    ],
+    {
+      state: {
+        runs: { r: { status: "timeout" } },
+        events: [{ type: "message.user", run_id: "r", data: { text: "写一个镜头" } }],
+      },
     },
-  });
+  );
   const view = await dom.mount(
     <>
       <AgentPanel ctl={ctl} {...panelProps} />
@@ -426,6 +527,8 @@ test("普通画布的超时只允许重新编辑，短剧和嵌入界面沿用�
   try {
     const root = view.container;
     expect(root.querySelectorAll('[aria-label="阅读设置"]')).toHaveLength(1);
+    expect(root.textContent).not.toContain("可以继续，或换个说法重试");
+    expect(root.textContent).toContain("可编辑原消息后重试");
     const buttons = Array.from(root.querySelectorAll("button"));
     expect(buttons.some((b) => b.textContent === "继续")).toBe(false);
     await dom.click(buttons.find((b) => b.textContent === "重新编辑"));

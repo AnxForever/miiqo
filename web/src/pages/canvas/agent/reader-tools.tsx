@@ -153,11 +153,13 @@ const shortcuts = [
 
 /** 仅准备可修改的提示。记忆和经验的内容、确认结果均由真实工具返回。 */
 export function CreativeMenu({
+  onJournal,
   pendingId,
   approvals,
   onPrompt,
   disabled,
 }: {
+  onJournal?: () => void;
   pendingId?: string;
   approvals: Record<string, AgentApprovalDto>;
   onPrompt: (text: string) => void;
@@ -209,6 +211,19 @@ export function CreativeMenu({
         )}
       >
         <PopoverTitle className="sr-only">{t("reader.creative")}</PopoverTitle>
+        {onJournal && (
+          <button
+            type="button"
+            className="text-foreground bg-chrome-hover hover:bg-foreground/10 focus-visible:ring-node-ring/60 mb-1 flex min-h-11 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium outline-none focus-visible:ring-2"
+            onClick={() => {
+              setOpen(false);
+              onJournal();
+            }}
+          >
+            <BookOpen className="size-4" />
+            {t("growth.open")}
+          </button>
+        )}
         {shortcuts.map(([key, Icon]) => (
           <button
             type="button"

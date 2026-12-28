@@ -151,7 +151,9 @@ docker compose logs agent plugin-runner | grep '<编号>'
 | PATCH/DELETE        | /api/v1/agent/sessions/:sid                           | 重命名 `{title ≤40}` / 删除（会话占着画布时 409 / 60001）；会话不存在或不属于自己 404 / 60011 |
 | GET                 | /api/v1/agent/sessions/:sid/events?after=&limit=      | 回放事件（`seq > after`，limit ≤200），断线重连后对账用；实时推送是 WebSocket 的 `agent.event`，走用户频道，消息里带 `canvas_id` 供前端过滤 |
 | POST                | /api/v1/agent/sessions/:sid/runs                      | 发起一轮运行 `{message, mode?, selection?, viewport?, budget_credits?, agent_model_key?}` → **202**；预算默认 50（0 合法）；同一画布同时只能有一个活跃运行（409 / 60001）；没有已发布的 Agent 模型 400 / 60002；运行时不可用 503 / 60005 |
-| POST                | /api/v1/agent/runs/:rid/interject                     | 运行中插话 `{message}`，仅 running（409 / 60003） |
+| GET/PUT             | /api/v1/canvas/:id/agent/growth                       | 米可个人成长手册，返回偏好、导演经验和最近六轮本画布复盘。编辑使用 `{revision, action: save\|forget\|forget_method, ...}`，版本冲突返回 409 并要求重新核对。 |
+| POST                | /api/v1/agent/runs/:rid/interject                     | 插话 `{message,attachments?}`，支持 running 和 waiting_approval。排队后由事件通知读取结果。 |
+| DELETE              | /api/v1/agent/runs/:rid/interject/:mid                | 撤回米可普通画布中的一条未读插话，返回 `{id,withdrawn:true}`，同一条重复撤回可重试。已读或已丢弃时返回 409。 |
 | POST                | /api/v1/agent/runs/:rid/cancel                        | 停止运行：已完成的画布改动保留，待处理的审批失效；已结束 409 / 60003 |
 | POST                | /api/v1/agent/runs/:rid/resume                        | 继续 interrupted / budget_exhausted / step_limit 的运行 `{add_budget?}`；预算用尽必须追加（400 / 10001） |
 | POST                | /api/v1/agent/runs/:rid/undo                          | 撤销本轮对画布的改动 → `{reverted, skipped:[{kind,node_id,field,reason}], revision}`；字段只有仍是 Agent 写入的值才恢复，用户改过的保留并列出；运行中 409 / 60003，已撤销 409 / 60007 |

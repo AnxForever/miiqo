@@ -439,7 +439,7 @@ const blocked = (hint: string | null, tone: MarketingSendState["tone"]): Marketi
  * 发送前的全部判断。原因按用户最该先处理的顺序：
  * 发送中 / 没有视频模型（静默）→ 项目正在写脚本 → 文本模型 → 素材上传中 → 上传失败 → 没有商品图（静默）
  * → 参考视频 → 图片参考张数 → 余额。
- * 余额只在预估和余额都拿到时才拦，拿不到交给后端 40001 兜底。
+ * 等当前设置的报价就绪再允许发送。余额未知时由后端校验。
  */
 export function evaluateMarketingSend(
   args: MarketingSendArgs,
@@ -472,7 +472,8 @@ export function evaluateMarketingSend(
       "bad",
     );
 
-  if (args.credits !== null && args.available !== null && args.credits > args.available) {
+  if (args.credits === null) return blocked(null, null);
+  if (args.available !== null && args.credits > args.available) {
     return blocked(
       i18n.t("home:marketingPage.creditsMissing", { count: args.credits - args.available }),
       "bad",

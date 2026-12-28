@@ -290,6 +290,8 @@
     "pagePlaceholder": "商品名、卖点、想要的感觉，也可以不写",
     "renderModel": "写完脚本后出片用的视频模型",
     "estimatedCredits": "写脚本预估胡萝卜（各环节之和），出片另计",
+    "estimating": "估算中…",
+    "retryQuote": "重新估价",
     "estimatedCreditsAvailable": "写脚本预估胡萝卜（各环节之和），出片另计；可用 {{available}}",
     "writeScript": "写脚本",
     "writeScriptShortcut": "写脚本（Enter，Shift+Enter 换行）",

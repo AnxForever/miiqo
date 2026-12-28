@@ -22,6 +22,7 @@ import type { AgentModelDto } from "@/api/agent/type";
 import { GLASS_POPUP } from "@/components/admin-ui/glass";
 import { useTranslation } from "react-i18next";
 import type { AgentController } from "@/hooks/use-agent-controller";
+import { useRemoteModels } from "@/hooks/use-models";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DURATION, EASE_OUT, EASE_OUT_CSS, ms } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -33,6 +34,7 @@ import { toAttachmentsPayload } from "@/utils/agent/attachments";
 
 import { toast } from "sonner";
 import { quoteMessage, type AgentQuote } from "@/utils/agent/reader";
+import { quote as quoteCall } from "@/utils/pricing/quote";
 import { QuoteLine } from "./reply-reader";
 import type { ReadingHandle, ReadingPosition } from "./use-conversation-scroll";
 import "./creative-panel.css";
@@ -117,6 +119,10 @@ function usePanelDrafts(draftKey: string) {
   const [quotes, setQuotes] = useState(new Map<string, AgentQuote>());
   const [drafts, setDrafts] = useState(new Map<string, string>());
   const revision = useRef(0);
+  const activeKey = useRef(draftKey);
+  useEffect(() => {
+    activeKey.current = draftKey;
+  }, [draftKey]);
   const editor = useRef<AgentEditorHandle>(null);
   const setQuote = (value?: AgentQuote) => {
     setQuotes((previous) => {
@@ -137,7 +143,17 @@ function usePanelDrafts(draftKey: string) {
       return next;
     });
   };
-  return { positions, quotes, setQuotes, text, setText, setQuote, revision, editor };
+  const restore = (message: string) => {
+    const append = (current: string) =>
+      current.trim() ? current.trimEnd() + "\n" + message : message;
+    const handle = editor.current;
+    if (handle && activeKey.current === draftKey) {
+      handle.setText(append(handle.getText()));
+      return;
+    }
+    setDrafts((prev) => new Map(prev).set(draftKey, append(prev.get(draftKey) ?? "")));
+  };
+  return { positions, quotes, setQuotes, text, setText, setQuote, revision, editor, restore };
 }
 
 export function AgentPanel({ open = true, ...props }: AgentPanelProps & { open?: boolean }) {
@@ -206,6 +222,23 @@ function AgentPanelFrame({
   const readerRef = useRef<ReadingHandle>(null);
   const { positions, quotes, setQuotes, text, setText, setQuote, revision, editor } = state;
   const quote = creative ? quotes.get(draftKey) : undefined;
+  const message = quote && text.trim() ? quoteMessage(quote, text) : text;
+  /** 助手按调用计费，输入取已知上下文和当前草稿，输出按模型上限预估。后台助手免扣费。 */
+  const billable = ctl.scope === "canvas" && ctl.currentMode !== "admin" && models.length > 0;
+  const catalog = useRemoteModels("agent", billable);
+  const selectedModel = billable
+    ? catalog.models.find((model) => model.key === ctl.modelKey)
+    : undefined;
+  const callCredits =
+    selectedModel?.pricing?.billing === "token" &&
+    selectedModel.pricing.token &&
+    selectedModel.capabilities.context
+      ? quoteCall(selectedModel.pricing, selectedModel.capabilities, {
+          params: {},
+          refVideo: false,
+          promptChars: ctl.context.tokens + Array.from(message.trim()).length,
+        })
+      : undefined;
   const attachments = useAgentAttachments(draftKey);
   /** 当前模型能不能看图；没选模型时按会话默认（清单第一个）算 */
   const vision = (models.find((m) => m.key === ctl.modelKey) ?? models[0])?.vision ?? true;
@@ -280,8 +313,7 @@ function AgentPanelFrame({
     editor.current.setText(next);
     editor.current.focus();
   };
-  const send = async (message: string) => {
-    if (quote && message.trim()) message = quoteMessage(quote, message);
+  const send = async () => {
     if (Array.from(message).length > 20000) {
       toast.error(t("agent:reader.limit"));
       return false;
@@ -322,7 +354,14 @@ function AgentPanelFrame({
   /** 还没被 Agent 读到的插话，排在输入框顶部 */
   const steerQueue = ctl.timeline.flatMap((item) =>
     item.type === "user" && item.queued === "waiting"
-      ? [{ key: item.key, text: item.text, images: item.attachments.length }]
+      ? [
+          {
+            key: item.key,
+            text: item.text,
+            images: item.attachments.length,
+            ...(creative && { id: item.steerId, runId: item.runId }),
+          },
+        ]
       : [],
   );
   const enter = reduce
@@ -402,7 +441,7 @@ function AgentPanelFrame({
                 <RunStrip key={ctl.strip.runId} strip={ctl.strip} onHide={ctl.hidePlan} />
               )}
             </AnimatePresence>
-            <SteerTray items={steerQueue} />
+            <SteerTray items={steerQueue} onEdit={state.restore} />
             {quote && (
               <QuoteLine
                 quote={quote}
@@ -416,7 +455,8 @@ function AgentPanelFrame({
               onTextChange={setText}
               mode={creative && ctl.chooseMode ? ctl.currentMode : undefined}
               onMode={creative ? ctl.chooseMode : undefined}
-              onSend={() => void send(text)}
+              onSend={() => void send()}
+              callCredits={callCredits}
               onStop={() => void ctl.stop()}
               busy={ctl.busy}
               sending={ctl.sending || loading}

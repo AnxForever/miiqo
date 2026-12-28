@@ -1,10 +1,11 @@
 import i18n from "i18next";
 
 import type { ModelInfo, RefKind } from "@/api/model/type";
-import { fanoutCount, quote } from "@/utils/pricing/quote";
+import { quoteBatch } from "@/utils/pricing/quote";
 import {
   acceptableRefKinds,
   buildTaskInput,
+  currentOp,
   OP_LABEL,
   priceSpecOf,
   REF_KEYS,
@@ -86,20 +87,9 @@ const blocked = (
  */
 export function evaluateSend(args: SendArgs): SendState {
   const { model, text, params, refs, available, sending } = args;
-  if (sending) return blocked(null, null);
-
-  // 1. 模型：清单没回来、加载失败、没有可用模型都不能发；
-  //    输入卡片的模型按钮已经写明原因（加载模型… / 模型加载失败 / 暂无可用模型），这里不再重复提示
   if (!model) return blocked(null, null);
 
-  // 2. 参考图：上传中要等，失败要处理
-  if (refs.some((ref) => ref.status === "local" || ref.status === "uploading"))
-    return blocked(i18n.t("generation:send.waitUpload"), "warn");
-  if (refs.some((ref) => ref.status === "error"))
-    return blocked(i18n.t("generation:send.uploadFailed"), "bad");
-
-  // 3. 按模型能力组装 input 并校验：提示词、生成方式、参数、参考素材数量——直接用画布同一个 buildTaskInput，
-  //    参考素材当作「手动添加的素材」放进 images / videos / audios，生成方式取用户设的（没设按模型规则）
+  /** 空草稿也通过画布的输入组装解析模型默认参数，只有真实素材 ID 进入提交内容。 */
   const ids = refIdsByKind(refs);
   const built = buildTaskInput(model.capabilities, {
     ...params,
@@ -108,29 +98,43 @@ export function evaluateSend(args: SendArgs): SendState {
     videos: ids.video,
     audios: ids.audio,
   });
-  // 3.1 先查有没有参考素材被丢：它比「全能参考需要至少 1 个参考素材」这类连带错误更接近根因。
+  const spec = priceSpecOf(model.capabilities, built.input);
+  const uploading = refs.some((ref) => ref.status === "local" || ref.status === "uploading");
+  const failed = refs.some((ref) => ref.status === "error");
+  if (uploading || failed) {
+    /** 素材还没有 ID 时，按所选素材预报图生图和参考视频档位。 */
+    spec.op = currentOp(
+      model.capabilities,
+      params,
+      refs.some((ref) => ref.kind === "image"),
+    );
+    spec.refVideo = refs.some((ref) => ref.kind === "video");
+  }
+  const { count, one, total: creditsTotal } = quoteBatch(model.pricing, model.capabilities, spec);
+  const estimate = { count, creditsEach: one, creditsTotal };
+
+  if (sending) return blocked(null, null, estimate);
+  if (uploading) return blocked(i18n.t("generation:send.waitUpload"), "warn", estimate);
+  if (failed) return blocked(i18n.t("generation:send.uploadFailed"), "bad", estimate);
+
+  // 先查有没有参考素材被丢：它比「全能参考需要至少 1 个参考素材」这类连带错误更接近根因。
   //     有参考素材却没进 input：当前生成方式或模型不收这种素材，buildTaskInput 会把它们丢掉。
   //     不能悄悄丢：用户以为参考生效了，结果却没用上
   const dropped = REF_KEYS.find(
     (ref) => ids[ref.kind].length > 0 && !Array.isArray(built.input[ref.key]),
   );
-  if (dropped) return blocked(droppedHint(model, dropped.kind, built.input.op), "warn");
+  if (dropped) return blocked(droppedHint(model, dropped.kind, built.input.op), "warn", estimate);
 
   const first = Object.entries(built.errors)[0];
   if (first) {
     // 提示词为空时只禁用按钮：刚打开页面就满屏红字没有意义
     const silent = first[0] === "prompt" && text.trim() === "";
-    return blocked(silent ? null : first[1], "warn");
+    return blocked(silent ? null : first[1], "warn", estimate);
   }
 
-  // 4. 计价：每个任务的积分 × 生成数量；只用于显示，下单以后端算的为准
-  const spec = priceSpecOf(model.capabilities, built.input);
-  const creditsEach = quote(model.pricing, model.capabilities, spec);
-  const count = fanoutCount(model.capabilities, spec.params);
-  const creditsTotal = creditsEach * count;
-  const result = { input: built.input, count, creditsEach, creditsTotal };
+  const result = { input: built.input, ...estimate };
 
-  // 5. 余额：拿到了余额又不够才拦；还没拿到时交给后端兜底
+  /** 余额未到时由后端校验；余额不足时仍然显示完整报价。 */
   if (available !== null && creditsTotal > available)
     return blocked(
       i18n.t("generation:send.insufficient", { need: creditsTotal, available }),

@@ -44,7 +44,7 @@
     "adminRole": "管理员",
     "profile": "个人中心",
     "adminConsole": "管理后台",
-    "cli": "$t(brand.name) CLI",
+    "cli": "连接外部 AI 助手",
     "logout": "退出登录",
     "avatarAlt": "{{name}}的头像",
     "canvasSettings": "画布设置",

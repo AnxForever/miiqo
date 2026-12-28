@@ -30,6 +30,9 @@ describe("米可 CLI 弹窗", () => {
     for (const agent of CLI_AGENTS) {
       expect(body().querySelector(`[aria-label="${agent.name}"]`)).not.toBeNull();
     }
+    await dom.click(body().querySelector('[aria-label="Codex"]'));
+    expect(body().querySelector('[aria-label="Codex"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(body().textContent).toContain("Codex");
     expect(CLI_AGENTS.length).toBeGreaterThanOrEqual(5);
     expect(CLI_AGENTS.map((a) => a.name)).toContain("Claude Code");
     await unmount();

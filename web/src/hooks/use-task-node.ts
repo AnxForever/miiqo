@@ -56,7 +56,7 @@ import {
 import { segmentVideoPreview } from "@/utils/drama/segment-video";
 import { deriveVideoNodeView } from "@/utils/tasks/node-view";
 import { cancelableCanvasNodeTaskIds } from "@/utils/tasks/status";
-import { fanoutCount, quote } from "@/utils/pricing/quote";
+import { quoteBatch } from "@/utils/pricing/quote";
 
 /** 节点的连接点：左进右出各一个 */
 const SINGLE_HANDLES: NodeCardHandle[] = [
@@ -344,13 +344,9 @@ export function useTaskNode(
   const price = useMemo(() => {
     if (!model) return null;
     const spec = priceSpecOf(caps, built.input);
-    const one = quote(model.pricing, caps, spec);
-    const count = fanoutCount(caps, spec.params);
     const billing = model.pricing?.billing;
     return {
-      one,
-      count,
-      total: one * count,
+      ...quoteBatch(model.pricing, caps, spec),
       isMax: billing === "token",
       billing,
       duration: spec.params.duration,

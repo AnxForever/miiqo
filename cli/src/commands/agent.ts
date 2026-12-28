@@ -4,7 +4,7 @@ import { APIError, request } from "../client.ts";
 import { retryNotice, withRetry } from "../retry.ts";
 import { boolFlag, intFlag, listFlag, stringFlag, toInt } from "./args.ts";
 import { CollaborationError, tryCollaboration } from "./collaboration.ts";
-import { askYes, baseOf, emit, requireToken } from "./shared.ts";
+import { askYes, baseOf, emit, requireToken, readJSONFile } from "./shared.ts";
 import type { Args, Ctx } from "../types.ts";
 import { encodeWireVersion } from "./collaboration-version.ts";
 
@@ -35,11 +35,18 @@ const AGENT_USAGE =
   'agent run <画布编号> --message "<要它做什么>" [--selection id,id] [--budget 积分] ' +
   "[--session 会话编号] [--watch] [--interval 2] [--timeout 600]\n" +
   "      agent events <会话编号> [--after 序号]\n" +
-  "      agent approve <审批编号> [--session 会话编号] [--items 0,1] [--reject] [--answer 文本]\n" +
+  "      agent approve <审批编号> [--session 会话编号] [--items 0,1] [--reject] [--answer 文本 | --answers JSON或@文件]\n" +
   "      agent cancel <运行编号>";
 
 /** 米可兔事件里的审批条目：一行一条，approval.created 的展示与 approve 前的摘要共用。 */
 function describeApprovalItems(payload: Record<string, unknown>): string[] {
+  if (Array.isArray(payload.questions))
+    return payload.questions.map((q) => {
+      const choices = Array.isArray(q.options)
+        ? q.options.map((o: { label: string }) => o.label).join(" / ")
+        : "";
+      return "[" + q.id + "] " + q.question + (choices ? " · " + choices : "");
+    });
   const items = Array.isArray(payload.items) ? payload.items : [];
   return items.map((raw, i) => {
     const item = (raw ?? {}) as Record<string, unknown>;
@@ -144,7 +151,19 @@ function formatAgentEvent(e: AgentEventView): string {
       // 带上 --session：批准前才能把条目内容再摊开给人看一遍
       const at = e.session_id ? ` --session ${e.session_id}` : "";
       const all = items.map((_, i) => i).join(",");
-      lines.push(`  全部批准：vc agent approve ${id}${at}${items.length ? ` --items ${all}` : ""}`);
+      if (data.kind === "ask")
+        lines.push(
+          "  回答：vc agent approve " +
+            id +
+            at +
+            (Array.isArray(payload.questions) && payload.questions.length > 1
+              ? " --answers @answers.json"
+              : " --answer <回答>"),
+        );
+      else
+        lines.push(
+          `  全部批准：vc agent approve ${id}${at}${items.length ? ` --items ${all}` : ""}`,
+        );
       if (items.length > 1) lines.push(`  只批一条：vc agent approve ${id}${at} --items 0`);
       lines.push(`  全部驳回：vc agent approve ${id} --reject`);
     }
@@ -165,6 +184,16 @@ function formatAgentEvent(e: AgentEventView): string {
   if (e.type === "run.usage") {
     const spent = typeof data.spent_credits === "number" ? data.spent_credits : 0;
     return spent > 0 ? `  · 本轮花费 ${spent} 积分` : "";
+  }
+  if (e.type === "message.user" && data.steer && typeof data.id === "string")
+    return `  · 运行 ${e.run_id ?? "—"} · 插话 ${data.id} · ${text}`;
+  if (e.type === "steer.withdrawn" || e.type === "steer.read" || e.type === "steer.dropped") {
+    const state = {
+      "steer.withdrawn": "已撤回",
+      "steer.read": "已读取",
+      "steer.dropped": "未读取",
+    }[e.type];
+    return "  · 插话" + state + " " + (Array.isArray(data.ids) ? data.ids.join(", ") : "");
   }
   if (e.type === "run.status" || e.type === "message.user") return "";
   const name = typeof data.name === "string" ? data.name : "";
@@ -396,7 +425,12 @@ export async function agentApprove(ctx: Ctx, args: Args): Promise<void> {
   if (!reject && items.length) {
     body.items = items.map((index) => ({ index, approve: true }));
   }
-  if (typeof args.flags.answer === "string") body.answer = args.flags.answer;
+  if (args.flags.answers !== undefined) {
+    if (reject || args.flags.answer !== undefined || args.flags.items !== undefined)
+      throw new APIError(-1, "--answers 不能同时用于 --answer、--reject 或 --items", 2);
+    body.answers = answerList(stringFlag(args.flags, "answers", AGENT_USAGE));
+  }
+  if (args.flags.answer !== undefined) body.answer = stringFlag(args.flags, "answer", AGENT_USAGE);
 
   const token = requireToken(ctx);
   if (!reject) {
@@ -518,4 +552,101 @@ export async function agentControl(
     result ?? {},
     `${messages[action]}：${rid}${result ? `\n${JSON.stringify(result, null, 2)}` : ""}`,
   );
+}
+
+/** 同一题保留原始标签，服务端按题号校验并判定盲投方向。 */
+function answerList(raw: string) {
+  let parsed: unknown;
+  if (raw.startsWith("@")) parsed = readJSONFile(raw.slice(1));
+  else {
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new APIError(-1, "--answers 需要 JSON 对象或 @文件", 2);
+    }
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new APIError(-1, "--answers 需要题号到答案的 JSON 对象", 2);
+  const pairs = Object.entries(parsed);
+  if (!pairs.length || pairs.length > 5) throw new APIError(-1, "--answers 需要 1 到 5 个回答", 2);
+  return pairs.map(([id, value]) => {
+    const choices = Array.isArray(value) ? value : [value];
+    if (
+      !id.trim() ||
+      Array.from(id).length > 64 ||
+      !choices.length ||
+      choices.some((v) => typeof v !== "string" || !v.trim() || Array.from(v).length > 2000)
+    )
+      throw new APIError(-1, "--answers 的题号或回答不合法，回答应为文字或文字列表", 2);
+    return { id, value };
+  });
+}
+
+/** 只读手册与同一画布的网页共用数据，输出不包含模型调用或新审批。 */
+export async function agentGrowth(ctx: Ctx, args: Args) {
+  const [canvas] = args.positional;
+  if (!canvas || args.positional.length !== 1)
+    throw new APIError(-1, "用法：vc agent growth <画布编号>", 2);
+  const book = await request<{
+    preferences: { scope: string; topic: string; value: string }[];
+    methods: { name: string; active: boolean; wins: number; losses: number; ties: number }[];
+    recent: {
+      status: string;
+      undone: boolean;
+      inspected: number;
+      visualTargets: number;
+      generationErrors: number;
+      failures: number;
+      outputs?: { state: string }[];
+    }[];
+  }>({
+    base: baseOf(ctx),
+    token: requireToken(ctx),
+    path: "/canvas/" + encodeURIComponent(canvas) + "/agent/growth",
+    fetchImpl: ctx.fetchImpl,
+  });
+  const lines = [
+    "创作偏好 · " + book.preferences.length,
+    ...book.preferences.map((p) =>
+      [p.scope === "canvas" ? "本画布" : "全部画布", p.topic, p.value].join(" · "),
+    ),
+    "导演经验 · " + book.methods.length,
+    ...book.methods.map((m) =>
+      [
+        m.active ? "个人技能" : "积累中",
+        m.name,
+        m.wins + " 认可",
+        m.losses + " 反例",
+        m.ties + " 相当",
+      ].join(" · "),
+    ),
+    "近期复盘 · " + book.recent.length,
+    ...book.recent.map((run, i) => {
+      const label = i ? "往前第 " + i + " 轮" : "最近一轮";
+      if (run.undone) return label + " · 已撤销";
+      const summary = [label, run.status];
+      if (run.visualTargets) summary.push(`已查看 ${run.inspected}/${run.visualTargets}`);
+      const pending = run.outputs?.filter((output) => output.state === "pending").length;
+      if (pending) summary.push("待查看 " + pending);
+      const errors = run.generationErrors + run.failures;
+      if (errors) summary.push("异常 " + errors);
+      return summary.join(" · ");
+    }),
+  ];
+  emit(ctx, book, lines.join("\n"));
+}
+
+export async function agentWithdraw(ctx: Ctx, args: Args) {
+  const [run, id] = args.positional;
+  if (!run || !id || args.positional.length !== 2)
+    throw new APIError(-1, "用法：vc agent withdraw <运行编号> <插话编号>", 2);
+  const result = await request<{ id: string; withdrawn: boolean }>({
+    method: "DELETE",
+    base: baseOf(ctx),
+    token: requireToken(ctx),
+    path: "/agent/runs/" + encodeURIComponent(run) + "/interject/" + encodeURIComponent(id),
+    fetchImpl: ctx.fetchImpl,
+  });
+  if (!result?.withdrawn || result.id !== id) throw new APIError(-1, "未收到插话撤回确认", 1);
+  emit(ctx, result, "已撤回插话 " + id);
 }

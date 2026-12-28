@@ -8,7 +8,7 @@ export const CLI_NPM_PACKAGE = "video-canvas-cli";
 
 /** 最新安装包：每次发版挂在 GitHub Release 上，文件名固定，latest 永远指向最新一版 */
 export const CLI_PACKAGE_URL =
-  "https://github.com/zaylora/video-canvas/releases/latest/download/video-canvas-cli.tgz";
+  "https://github.com/AnxForever/miiqo/releases/latest/download/video-canvas-cli.tgz";
 
 /** 手动安装 / 升级命令：一键脚本之外的备选（脚本会额外校验 sha256 并装好技能） */
 export const CLI_INSTALL_COMMAND = `npm i -g ${CLI_PACKAGE_URL}`;
@@ -41,9 +41,9 @@ export function cliInstallCommands(apiBase: string): CLIInstallCommands {
  * 生成「交给 Agent」的整段提示：用户把它粘进 Claude Code、Codex 这类终端助手，
  * 由助手按系统挑一条命令装好 CLI 与技能，再带着用户走完登录授权。
  */
-export function buildCLIAgentPrompt(apiBase: string): string {
+export function buildCLIAgentPrompt(apiBase: string, assistant?: string): string {
   const cmds = cliInstallCommands(apiBase);
-  return `请帮我安装米可（video-canvas）CLI 与配套 Skill，根据当前系统执行对应命令（需要 Node.js 22.18 及以上）：
+  return `${assistant ? assistant + "，" : ""}请帮我安装米可（video-canvas）CLI 与配套 Skill，根据当前系统执行对应命令（需要 Node.js 22.18 及以上）：
 
 macOS / Linux: ${cmds.unix}
 Windows PowerShell: ${cmds.powershell}
@@ -51,7 +51,7 @@ Windows CMD: ${cmds.cmd}
 
 登录本站时使用：vc login --base ${apiBase}
 
-安装后请阅读 Skill，引导我完成可用性验证、登录和授权。`;
+安装后请阅读 Skill，引导我完成可用性验证、登录和授权。授权前请等我核对浏览器里的设备码。完成后只运行 vc status 和 vc doctor，付费生成、投票与删除操作由我确认。`;
 }
 
 /** 当前页面对应的接口地址，与应用实际请求一致（见 api-base.ts） */
@@ -80,8 +80,9 @@ const defaultDeps: CopyCLIDeps = {
 export async function copyCLIAgentPrompt(
   apiBase: string = currentCLIApiBase(),
   deps: CopyCLIDeps = defaultDeps,
+  assistant?: string,
 ): Promise<boolean> {
-  const ok = await deps.copy(buildCLIAgentPrompt(apiBase));
+  const ok = await deps.copy(buildCLIAgentPrompt(apiBase, assistant));
   if (ok) deps.success("已复制，粘贴给你的 Agent 即可");
   else deps.failure("复制失败，请到「命令行（CLI）」页手动复制");
   return ok;

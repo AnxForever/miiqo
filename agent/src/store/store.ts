@@ -1,7 +1,17 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { normalizeEpoch } from "../collaboration-epoch.ts";
-import type { CreativeContext, CreativePreference } from "../creative-memory.ts";
+import {
+  compileMethods,
+  shortLabel,
+  type VisualOutput,
+  type DirectorContext,
+  type Retrospective,
+  type RecordedStudy,
+  type Verdict,
+} from "../director-learning.ts";
+import type { CreativeContext, CreativePreference, GrowthChange } from "../creative-memory.ts";
 import { SNOWFLAKE_EPOCH_MS, createSnowflake, parseDecimal, type Snowflake } from "../ids.ts";
 import { DuplicateError, NotFoundError, StateConflictError } from "./errors.ts";
 import { MIGRATIONS, migrate } from "./migrations.ts";
@@ -750,6 +760,106 @@ export class AgentStore {
     );
   }
 
+  /** 有效偏好由聊天确认和手动更正共用，先排名再去掉已忘记的条目。 */
+  #preferenceRows(user: bigint, canvas: bigint) {
+    return this.#all(
+      `WITH choices AS (
+        SELECT id,session_id,decided_at,json_extract(decision,'$.creative_memory') AS pref
+        FROM agent_approvals WHERE user_id=? AND kind='ask' AND status='approved'
+          AND json_type(decision,'$.creative_memory')='object'
+          AND (canvas_id=? OR json_extract(decision,'$.creative_memory.scope')='personal')
+        UNION ALL
+        SELECT id,NULL,changed_at,json_object('topic',name,'scope',CASE WHEN canvas_id=0 THEN 'personal' ELSE 'canvas' END,'value',value)
+        FROM agent_growth_edits WHERE user_id=? AND kind='preference' AND canvas_id IN (0,?)
+      ), ranked AS (
+        SELECT *,row_number() OVER (
+          PARTITION BY json_extract(pref,'$.scope'),json_extract(pref,'$.topic')
+          ORDER BY decided_at DESC,id DESC
+        ) AS position FROM choices
+      )
+      SELECT r.pref,r.decided_at,r.session_id,r.id FROM ranked r LEFT JOIN agent_sessions s ON s.id=r.session_id
+      WHERE position=1 AND (r.session_id IS NULL OR (s.id IS NOT NULL AND s.deleted_at IS NULL))
+        AND json_type(pref,'$.value')='text'
+      ORDER BY json_extract(pref,'$.scope'),json_extract(pref,'$.topic')`,
+      user,
+      canvas,
+      user,
+      canvas,
+    ).map((row) => ({
+      preference: JSON.parse(String(row.pref)) as CreativePreference,
+      source: row.session_id === null ? "manual" : "chat",
+      updatedAt: num(row.decided_at),
+      version: id(row.id),
+    }));
+  }
+
+  /** 仅向本人返回有效学习记录。跨画布经验保留证据摘要，定位只允许当前画布。 */
+  growth(userId: string, canvasId: string) {
+    const rows = this.#preferenceRows(dec(userId), dec(canvasId));
+    const director = this.directorContext(userId, canvasId);
+    const methods = director.methods.map(
+      ({ name, key, wins, losses, ties, active, scores, works }) => ({
+        name,
+        key,
+        wins,
+        losses,
+        ties,
+        active,
+        scores,
+        examples: works.map(({ canvasId: origin, lesson }) => ({
+          title: lesson.source.title,
+          ...(origin === canvasId && { nodeId: lesson.source.nodeId }),
+          when: lesson.when,
+          observation: lesson.observation,
+          boundary: lesson.boundary,
+          result: lesson.result,
+          ...(lesson.kind === "experiment" && { variable: lesson.variable }),
+        })),
+      }),
+    );
+    const revision = createHash("sha256")
+      .update(JSON.stringify([rows, methods]))
+      .digest("hex");
+    return {
+      revision,
+      preferences: rows.map(({ preference, source, updatedAt }) => ({
+        ...preference,
+        source,
+        updatedAt,
+      })),
+      methods,
+      recent: director.recent,
+    };
+  }
+
+  /** 只保留每个手动覆盖的最新值。空值代表明确遗忘，后续新确认仍可重新学习。 */
+  changeGrowth(userId: string, canvasId: string, change: GrowthChange) {
+    return this.#tx(() => {
+      const current = this.growth(userId, canvasId);
+      if (current.revision !== change.revision) throw new StateConflictError();
+      const method = change.action === "forget_method";
+      const name = method
+        ? current.methods.find((m) => m.key === change.method)?.name
+        : change.topic;
+      if (!name) throw new StateConflictError();
+      const owner = method || change.scope === "personal" ? 0n : dec(canvasId);
+      this.#run(
+        `INSERT INTO agent_growth_edits(id,user_id,canvas_id,kind,name,value,changed_at)
+         VALUES(?,?,?,?,?,?,?)
+         ON CONFLICT(user_id,canvas_id,kind,name) DO UPDATE
+           SET id=excluded.id,value=excluded.value,changed_at=excluded.changed_at`,
+        this.#newId(),
+        dec(userId),
+        owner,
+        method ? "method" : "preference",
+        name,
+        change.action === "save" ? change.value : null,
+        this.#now(),
+      );
+      return this.growth(userId, canvasId);
+    });
+  }
+
   /**
    * 从已确认的提问决定还原创作记忆。先按范围和主题取最后一次决定，再过滤忘记操作和已删除会话，
    * 避免删除最新偏好时把旧版重新带回来。历史中没有创作记忆标记的普通提问自动跳过。
@@ -757,25 +867,7 @@ export class AgentStore {
   creativeContext(userId: string, canvasId: string): CreativeContext {
     const user = dec(userId);
     const canvas = dec(canvasId);
-    const preferences = this.#all(
-      `WITH choices AS (
-         SELECT id, session_id, decided_at, json_extract(decision,'$.creative_memory') AS pref
-         FROM agent_approvals
-         WHERE user_id=? AND kind='ask' AND status='approved'
-           AND json_type(decision,'$.creative_memory')='object'
-           AND (canvas_id=? OR json_extract(decision,'$.creative_memory.scope')='personal')
-       ), ranked AS (
-         SELECT session_id, pref, row_number() OVER (
-           PARTITION BY json_extract(pref,'$.scope'), json_extract(pref,'$.topic')
-           ORDER BY decided_at DESC, id DESC
-         ) AS position FROM choices
-       )
-       SELECT pref FROM ranked JOIN agent_sessions s ON s.id=ranked.session_id
-       WHERE position=1 AND s.deleted_at IS NULL AND json_type(pref,'$.value')='text'
-       ORDER BY json_extract(pref,'$.scope'), json_extract(pref,'$.topic')`,
-      user,
-      canvas,
-    ).map((row) => JSON.parse(String(row.pref)) as CreativePreference);
+    const preferences = this.#preferenceRows(user, canvas).map((row) => row.preference);
 
     // 评价以当前有效记录为准。只读最近五次评价的原因标签，保留点赞占位。
     const feedback = this.#all(
@@ -793,6 +885,181 @@ export class AgentStore {
       canvas,
     ).map((row) => (num(row.rating) === -1 ? (JSON.parse(String(row.reasons)) as string[]) : []));
     return { preferences, feedback };
+  }
+
+  /**
+   * 用有用户决定的复盘构建个人方法库。同一方法每张画布只贡献最近一次有效评价；
+   * 删除、撤销和遗忘在去重之后处理，旧评价不能被恢复。普通问答和模型自评不参与。
+   */
+  directorContext(userId: string, canvasId: string): DirectorContext {
+    const user = dec(userId);
+    const rows = this.#all(
+      `WITH studies AS (
+         SELECT id,run_id,session_id,canvas_id,decided_at,
+                json_extract(decision,'$.director_lesson') AS lesson
+         FROM agent_approvals
+         WHERE user_id=? AND status='approved' AND kind='ask' AND canvas_id>0
+           AND json_type(decision,'$.director_lesson')='object'
+           AND NOT EXISTS (
+             SELECT 1 FROM agent_growth_edits g
+             WHERE g.user_id=agent_approvals.user_id AND g.canvas_id=0 AND g.kind='method'
+               AND g.name=json_extract(decision,'$.director_lesson.method')
+               AND (g.changed_at,g.id)>=(agent_approvals.decided_at,agent_approvals.id)
+           )
+       ), ranked AS (
+         SELECT *,
+           row_number() OVER (PARTITION BY json_extract(lesson,'$.method'),canvas_id
+                              ORDER BY decided_at DESC,id DESC) AS pos,
+           row_number() OVER (PARTITION BY json_extract(lesson,'$.method'),canvas_id,json_extract(lesson,'$.kind')
+                              ORDER BY decided_at DESC,id DESC) AS kind_pos,
+           sum(json_extract(lesson,'$.kind')='forget') OVER (
+             PARTITION BY json_extract(lesson,'$.method') ORDER BY decided_at DESC,id DESC
+           ) AS forgotten
+         FROM studies
+       )
+       SELECT a.canvas_id,a.lesson,a.pos FROM ranked a
+       JOIN agent_sessions s ON s.id=a.session_id
+       WHERE (pos=1 OR (kind_pos=1 AND json_extract(lesson,'$.kind')='experiment'))
+         AND forgotten=0 AND s.deleted_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM agent_events e WHERE e.session_id=a.session_id
+                         AND e.run_id=a.run_id AND e.type='run.undone')
+       ORDER BY a.decided_at DESC,a.id DESC`,
+      user,
+    );
+    // 同一作品的复评能更新总体结论；分项票仍以该作品最近一次实际对照试验为准。
+    const records = new Map<string, RecordedStudy>();
+    for (const row of rows) {
+      const lesson = JSON.parse(String(row.lesson)) as Verdict;
+      const canvas = id(row.canvas_id);
+      const key = canvas + ":" + lesson.method;
+      if (num(row.pos) === 1) records.set(key, { canvasId: canvas, lesson, trial: lesson.votes });
+      else {
+        const current = records.get(key);
+        if (current) current.trial = lesson.votes;
+      }
+    }
+    return {
+      methods: compileMethods([...records.values()]),
+      recent: this.#directorHistory(user, dec(canvasId)),
+      evidence: new Map(),
+    };
+  }
+
+  /** 运行成败、撤销和生成结果与作者评价分开计算，复盘只读取结构化事件，不重放对话正文。 */
+  #directorHistory(user: bigint, canvas: bigint): Retrospective[] {
+    const rows = this.#all(
+      `WITH recent AS (
+        SELECT r.id,r.session_id,r.status,r.ended_at,f.rating
+        FROM agent_sessions s JOIN agent_runs r ON r.session_id=s.id
+        LEFT JOIN agent_feedback f ON f.run_id=r.id AND f.user_id=r.user_id
+        WHERE s.user_id=? AND s.canvas_id=? AND s.deleted_at IS NULL
+          AND r.canvas_id=s.canvas_id AND r.user_id=s.user_id AND r.ended_at IS NOT NULL
+          AND r.mode IN ('all','script','storyboard','prompt')
+          AND (SELECT json_extract(ev.payload,'$.site') FROM agent_events ev
+            WHERE ev.session_id=r.session_id AND ev.run_id=r.id
+              AND ev.type IN ('message.user','tasks.settled') ORDER BY ev.seq LIMIT 1)='miiqo'
+        ORDER BY r.ended_at DESC,r.id DESC LIMIT 6
+      )
+      SELECT r.id,r.status,r.rating,r.ended_at,e.type,e.created_at,
+        CASE WHEN e.type='tasks.settled' THEN json_extract(e.payload,'$.tasks') END AS tasks,
+        CASE WHEN e.type='tool.end' THEN json_extract(e.payload,'$.name') END AS tool,
+        CASE WHEN e.type='tool.end' THEN json_extract(e.payload,'$.is_error') END AS failed,
+        CASE WHEN e.type='tool.end' THEN json_extract(e.payload,'$.inspected_nodes') END AS inspected
+      FROM recent r JOIN agent_events e ON e.session_id=r.session_id AND e.run_id=r.id
+      WHERE e.type IN ('tool.end','run.undone','tasks.settled','run.status')
+      ORDER BY e.id`,
+      user,
+      canvas,
+    );
+    /** 后续轮次可以补看同一画布的素材，按事件写入顺序回放，展示时再按轮次倒排。 */
+    const reports = new Map<string, Retrospective>();
+    const delivered = new Set<string>();
+    const pending = new Map<string, { report: Retrospective; output: VisualOutput }>();
+    for (const row of rows) {
+      const runId = id(row.id);
+      let report = reports.get(runId);
+      if (!report) {
+        report = {
+          endedAt: num(row.ended_at),
+          outputs: [],
+          status: String(row.status),
+          rating: num(row.rating),
+          undone: false,
+          failures: 0,
+          completed: 0,
+          generated: 0,
+          generationErrors: 0,
+          visualTargets: 0,
+          inspected: 0,
+        };
+        reports.set(runId, report);
+      }
+      if (row.type === "run.undone") report.undone = true;
+      if (row.type === "tasks.settled") {
+        const tasks = JSON.parse(String(row.tasks));
+        if (!Array.isArray(tasks)) continue;
+        for (const task of tasks) {
+          if (!task || typeof task !== "object") continue;
+          if (task.task_id && delivered.has(task.task_id)) continue;
+          if (task.task_id) delivered.add(task.task_id);
+          const status = task.task_status;
+          if (status === "succeeded") report.generated++;
+          else report.generationErrors++;
+          if (task.kind !== "image" && task.kind !== "video") continue;
+
+          const output: VisualOutput = {
+            kind: task.kind,
+            label: typeof task.label === "string" ? shortLabel(task.label).trim() : "",
+            nodeId: typeof task.node_id === "string" && task.node_id ? task.node_id : undefined,
+            state:
+              status === "succeeded"
+                ? "pending"
+                : ["failed", "expired", "canceled"].includes(status)
+                  ? status
+                  : "missing",
+            settledAt: num(row.created_at),
+          };
+          report.outputs.push(output);
+          if (output.state !== "pending") continue;
+          report.visualTargets++;
+          if (!output.nodeId) continue;
+          const key = output.kind + ":" + output.nodeId;
+          const older = pending.get(key);
+          if (older) older.output.state = "superseded";
+          pending.set(key, { report, output });
+        }
+      }
+      if (row.type !== "tool.end") continue;
+      if (row.failed) {
+        report.failures++;
+        continue;
+      }
+      report.completed++;
+      // 只认可通知之后查看的同类节点。旧版事件没有 inspected_nodes，不凭调用名称推断已看见。
+      if (
+        row.inspected &&
+        (row.tool === "canvas_inspect_image" || row.tool === "canvas_inspect_video")
+      ) {
+        const kind = row.tool === "canvas_inspect_image" ? "image" : "video";
+        const nodes = JSON.parse(String(row.inspected));
+        if (!Array.isArray(nodes)) continue;
+        for (const node of nodes) {
+          const key = kind + ":" + node;
+          const target = pending.get(key);
+          if (!target || target.report.undone) continue;
+          target.output.state = "viewed";
+          target.output.viewedAt = num(row.created_at);
+          target.report.inspected++;
+          pending.delete(key);
+        }
+      }
+    }
+    return [...reports.entries()]
+      .sort(
+        ([a, first], [b, second]) =>
+          second.endedAt - first.endedAt || (BigInt(a) > BigInt(b) ? -1 : 1),
+      )
+      .map(([, report]) => report);
   }
 
   // ---- 评价 ----
@@ -860,7 +1127,7 @@ export class AgentStore {
 function newestIdTimestamp(db: DatabaseSync): number {
   const st = db.prepare(`SELECT MAX(m) AS m FROM (
     SELECT MAX(id) AS m FROM agent_sessions UNION ALL SELECT MAX(id) FROM agent_runs
-    UNION ALL SELECT MAX(id) FROM agent_events UNION ALL SELECT MAX(id) FROM agent_approvals)`);
+    UNION ALL SELECT MAX(id) FROM agent_events UNION ALL SELECT MAX(id) FROM agent_approvals UNION ALL SELECT MAX(id) FROM agent_growth_edits)`);
   st.setReadBigInts(true);
   const row = st.get() as { m: bigint | null };
   return row.m === null ? 0 : Number(row.m >> 22n) + SNOWFLAKE_EPOCH_MS;

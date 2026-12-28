@@ -60,6 +60,7 @@ const TEXT_FLAGS = new Set<string>([
   "label",
   "message",
   "answer",
+  "answers",
   "title",
   "name",
   "keyword",

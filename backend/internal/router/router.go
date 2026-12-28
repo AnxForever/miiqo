@@ -239,6 +239,8 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		canvas.GET("/:id/storyboard/split/active", h.Storyboard.ActiveJob) // 按 node_id 补查进行中的任务（弹窗打开 / 刷新页面）
 		canvas.GET("/:id/storyboard/split/:jobId", h.Storyboard.Job)       // 按 id 读任务当前状态（断线对账）
 		fwd := agentRoute(h.AgentProxy)
+		canvas.GET("/:id/agent/growth", fwd)
+		canvas.PUT("/:id/agent/growth", fwd)
 		canvas.GET("/:id/agent/sessions", fwd)
 		canvas.POST("/:id/agent/sessions", fwd)
 
@@ -264,6 +266,7 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		agent.GET("/sessions/:sid/watches", fwd)         // 后台等待生成的批（进行中的）
 		agent.POST("/sessions/:sid/watches/cancel", fwd) // 不用等了：只取消 Agent 的跟进，生成照常完成
 		agent.POST("/runs/:rid/interject", fwd)
+		agent.DELETE("/runs/:rid/interject/:mid", fwd)
 		agent.POST("/runs/:rid/cancel", fwd)
 		agent.POST("/runs/:rid/resume", fwd)
 		agent.POST("/runs/:rid/undo", fwd)

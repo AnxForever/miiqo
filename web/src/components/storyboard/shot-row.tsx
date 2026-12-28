@@ -167,6 +167,7 @@ function TextCell({
  */
 export const ShotRow = memo(function ShotRow({
   shot,
+  imageCredits,
   number,
   autoFocus,
   highlight,
@@ -175,6 +176,8 @@ export const ShotRow = memo(function ShotRow({
   draftScope,
 }: {
   shot: StoryboardShot;
+  /** 本镜头按当前图片节点配置生成一次的总价。 */
+  imageCredits?: number;
   number: number;
   autoFocus: boolean;
   /** 这一行正在上传分镜图的进度；没在上传为 undefined */
@@ -251,6 +254,7 @@ export const ShotRow = memo(function ShotRow({
       <div className={STICKY_CELLS[2]}>
         <ShotImageCell
           shot={shot}
+          credits={imageCredits}
           number={number}
           uploading={uploading}
           dragging={fileOver}
@@ -298,6 +302,7 @@ export const ShotRow = memo(function ShotRow({
       <div className="flex h-9 items-center justify-center">
         <ShotRowMenu
           number={number}
+          imageCredits={imageCredits}
           onInsert={(side) => actions.onInsert(shot.id, side)}
           onDuplicate={() => actions.onDuplicate(shot.id)}
           onRemove={() => actions.onRemove(shot.id)}

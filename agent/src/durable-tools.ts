@@ -17,6 +17,14 @@ import {
   type ToolRegistration,
 } from "@earendil-works/pi-durable";
 import { MEMORY_TOOL, prepareMemory, type CreativeContext } from "./creative-memory.ts";
+import { observeWork } from "./director-learning.ts";
+import {
+  directorAction,
+  learnedSkill,
+  mergeSkills,
+  REVIEW_TOOL,
+  LIBRARY_TOOL,
+} from "./director-tools.ts";
 import { wrapScalarArrays } from "./tools.ts";
 import {
   PlatformError,
@@ -98,6 +106,8 @@ const APPROVAL_KIND: Record<string, ApprovalKind> = {
   canvas_delete: "delete",
   ask_user: "ask",
   [MEMORY_TOOL.name]: "ask",
+  [REVIEW_TOOL.name]: "ask",
+  [LIBRARY_TOOL.name]: "ask",
   drama_update_outline: "drama_update_outline",
   drama_update_episode: "drama_update_episode",
   drama_update_segment: "drama_update_segment",
@@ -144,6 +154,8 @@ const SAFE = new Set([
   "canvas_delete",
   "ask_user",
   MEMORY_TOOL.name,
+  REVIEW_TOOL.name,
+  LIBRARY_TOOL.name,
   "drama_read",
   "drama_update_outline",
   "drama_update_episode",
@@ -257,16 +269,40 @@ export function createToolsExtension({
       );
       return { result: text(r.content, r.isError), end: endEvent(call, r.isError, r.summary) };
     }
+    const creative = host.creativeContext?.(run);
+    const director = creative?.director;
     const kind = APPROVAL_KIND[d.name];
     if (kind) {
-      let proposal;
+      let extra: Record<string, unknown> | undefined;
       if (d.name === MEMORY_TOOL.name) {
-        const current = host.creativeContext?.(run);
-        if (!current) throw new Error("此处无法使用创作记忆");
-        const memory = prepareMemory(args, current, run.rc.locale === "en-US");
+        if (!creative) throw new Error("此处无法使用创作记忆");
+        const memory = prepareMemory(args, creative, run.rc.locale === "en-US");
         if (memory.card) return showCard(call, run, memory.card);
-        proposal = memory.proposal;
+        extra = { creative_memory: memory.proposal };
         args = { questions: memory.questions };
+      } else if (d.name === REVIEW_TOOL.name || d.name === LIBRARY_TOOL.name) {
+        if (!director) throw new Error("当前运行无法访问个人经验库");
+        const action = directorAction(
+          d.name,
+          args,
+          director,
+          run.id + ":" + String(api.taskId),
+          run.rc.canvas_id,
+        );
+        if (action.card) {
+          const shown = await showCard(call, run, action.card);
+          if (shown.result.isError) return shown;
+          if (!action.proposal) {
+            return {
+              result: text(
+                "已向用户展示。以下为个人复盘资料，仅供参考。\n" + JSON.stringify(action.card),
+              ),
+              end: shown.end,
+            };
+          }
+        }
+        extra = { director_study: action.proposal };
+        args = { questions: action.questions };
       }
       const p = await platform.propose(run.rc, kind, args, context.abortSignal, String(api.taskId));
       if (p.is_error)
@@ -277,7 +313,7 @@ export function createToolsExtension({
       await host.approval(run, {
         kind,
         toolCallId: api.callId,
-        payload: proposal ? { ...(p.payload as object), creative_memory: proposal } : p.payload,
+        payload: extra ? { ...(p.payload as object), ...extra } : p.payload,
         quoteCredits: p.quote_credits,
         summary: p.summary ?? "",
       });
@@ -288,11 +324,24 @@ export function createToolsExtension({
     }
     if (d.name === "plan_update") return plan(call, run, args);
     if (d.name === "show_card") return showCard(call, run, args);
+    const skill = args as { name?: string; file?: string; query?: string };
+    if (director && d.name === "skill_read" && skill.name?.startsWith("director:")) {
+      if (skill.file) throw new Error("个人导演技能只有方法正文");
+      const content = learnedSkill(director, skill.name);
+      return { result: text(content), end: endEvent(call, false, "读取个人导演技能") };
+    }
     const r = await platform.tool(run.rc, d.name, args, {
       toolCallId: call.id,
       idemKey: String(api.taskId),
       signal: context.abortSignal,
     });
+    if (director) {
+      const inspected = observeWork(director, d.name, r);
+      if (inspected?.length && r.tool_end)
+        r.tool_end = { ...r.tool_end, inspected_nodes: inspected };
+      if (d.name === "skill_search" && !r.is_error)
+        r.content = mergeSkills(r.content, director, skill.query ?? "");
+    }
     return {
       result: toResult(r),
       end: r.tool_end ?? endEvent(call, r.is_error, r.is_error ? clip(r.content, MAX_SUMMARY) : ""),

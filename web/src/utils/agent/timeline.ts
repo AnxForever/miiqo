@@ -349,6 +349,9 @@ export function buildTimeline(
           items.push(steerItem(id, p));
         }
         break;
+      case "steer.withdrawn":
+        for (const id of strs(d.ids)) pending.delete(id);
+        break;
       case "steer.dropped":
         for (const id of strs(d.ids)) {
           const p = pending.get(id);

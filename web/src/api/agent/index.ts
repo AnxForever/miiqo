@@ -1,6 +1,8 @@
 import service from "@/utils/requests/service";
 import type {
   AgentApprovalDto,
+  GrowthBook,
+  GrowthUpdate,
   AgentAttachmentReq,
   AgentEventDto,
   AgentFeedbackDto,
@@ -210,3 +212,15 @@ export const cancelAgentWatches = async (sessionId: string): Promise<AgentWatchB
       undefined,
     )
   )?.items ?? [];
+
+/** 每次打开时读取最新偏好、导演手法和当前画布的复盘。 */
+export const getGrowthBook = (canvasId: string) =>
+  service.get<GrowthBook>(`/canvas/${canvasId}/agent/growth`, undefined, { silent: true });
+/** 修改必须提交用户刚看到的手册版本。 */
+export const updateGrowthBook = (canvasId: string, change: GrowthUpdate & { revision: string }) =>
+  service.put<GrowthBook>(`/canvas/${canvasId}/agent/growth`, change);
+/** 只有服务端确认仍未读取时才能撤回。 */
+export const withdrawAgentInterjection = (runId: string, id: string) =>
+  service.delete<{ id: string; withdrawn: boolean }>(
+    `/agent/runs/${runId}/interject/${encodeURIComponent(id)}`,
+  );

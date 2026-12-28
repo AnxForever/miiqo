@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Clock, ImageIcon } from "lucide-react";
+import { toast } from "sonner";
+import { withdrawAgentInterjection } from "@/api/agent";
+import { AGENT_ICON_BTN } from "./styles";
+import { Clock, ImageIcon, PencilLine } from "lucide-react";
 
 import { DURATION, EASE_OUT } from "@/lib/motion";
 import { parseMessage } from "@/utils/agent/chips";
@@ -11,6 +14,8 @@ const MAX_SHOWN = 3;
 
 export type SteerTrayItem = {
   key: string;
+  id?: string;
+  runId?: string;
   text: string;
   /** 带了几张图片附件；没带或不传就不显示 */
   images?: number;
@@ -39,7 +44,13 @@ const plain = (text: string) =>
  * 插话队列：还没被 Agent 读到的插话，收在输入框顶部的托盘里，一条一行。
  * 读到之后由消息流接手（从这里消失，对话里出现实线气泡）。
  */
-export function SteerTray({ items }: { items: readonly SteerTrayItem[] }) {
+export function SteerTray({
+  items,
+  onEdit,
+}: {
+  items: readonly SteerTrayItem[];
+  onEdit?: (text: string) => void;
+}) {
   const { t } = useTranslation("agent");
   const [expanded, setExpanded] = useState(false);
   const reduce = useReducedMotion();
@@ -61,7 +72,7 @@ export function SteerTray({ items }: { items: readonly SteerTrayItem[] }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, transition: { duration: DURATION.exit } }}
               transition={{ duration: DURATION.base, ease: EASE_OUT }}
-              className="text-foreground/80 flex h-7.5 shrink-0 items-center gap-2 overflow-hidden rounded-lg px-2 text-[12.5px]"
+              className="text-foreground/80 flex min-h-9 shrink-0 items-center gap-2 overflow-hidden rounded-lg px-2 text-[12.5px]"
             >
               <Clock className="text-status-running size-3 shrink-0" />
               <span className="min-w-0 flex-1 truncate">{text}</span>
@@ -71,6 +82,7 @@ export function SteerTray({ items }: { items: readonly SteerTrayItem[] }) {
                   {t("run.images", { count: item.images })}
                 </span>
               ) : null}
+              <QueueAction item={item} onEdit={onEdit} />
             </motion.div>
           );
         })}
@@ -86,5 +98,61 @@ export function SteerTray({ items }: { items: readonly SteerTrayItem[] }) {
         </button>
       )}
     </div>
+  );
+}
+
+function QueueAction({ item, onEdit }: { item: SteerTrayItem; onEdit?: (text: string) => void }) {
+  const { t } = useTranslation("agent");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const saving = useRef(false);
+  if (!item.runId || !item.id) return null;
+  if (done)
+    return (
+      <span role="status" className="text-muted-foreground text-xs">
+        {t("growth.withdrawn")}
+      </span>
+    );
+  const withdraw = async (edit: boolean) => {
+    if (saving.current || !item.runId || !item.id) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      const result = await withdrawAgentInterjection(item.runId, item.id);
+      if (result.withdrawn && result.id === item.id) {
+        if (edit) onEdit?.(item.text);
+        setDone(true);
+        toast.success(t("growth.withdrawn"));
+      }
+    } catch {
+      // 请求层显示错误。失败时保留仍在队列中的内容。
+    } finally {
+      setBusy(false);
+      saving.current = false;
+    }
+  };
+  return (
+    <>
+      {onEdit && !item.images && (
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={t("growth.revise")}
+          title={t("growth.revise")}
+          className={AGENT_ICON_BTN}
+          onClick={() => void withdraw(true)}
+        >
+          <PencilLine />
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={busy}
+        className="hover:bg-chrome-hover text-muted-foreground hover:text-foreground min-h-8 shrink-0 rounded-lg px-1.5 text-xs"
+        onClick={() => void withdraw(false)}
+      >
+        {t(busy ? "growth.working" : "growth.withdraw")}
+      </button>
+    </>
   );
 }
