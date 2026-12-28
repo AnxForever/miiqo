@@ -258,6 +258,8 @@
   },
   "composer": {
     "model": "助手模型",
+    "callEstimate": "约{{count}}/次",
+    "callEstimateHint": "单次调用预计消耗 {{count}} 根胡萝卜，按当前上下文、输入和最大输出估算。一轮可能调用多次，按实际 Token 用量结算。",
     "locked": "运行中不能换模型",
     "unselected": "未选",
     "noVision": "不能看图",

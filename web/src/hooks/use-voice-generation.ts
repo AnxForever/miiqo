@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 
 import type { ModelInfo } from "@/api/model/type";
@@ -11,6 +11,7 @@ import { withVoiceModel } from "@/utils/characters/voice-history";
 import {
   buildVoiceInput,
   pickVoiceModel,
+  voiceCredits,
   voiceNodeId,
   voiceTaskView,
 } from "@/utils/characters/voice-task";
@@ -36,6 +37,10 @@ export function useVoiceGeneration(id: string, data: CanvasNodeData) {
   const lockRef = useRef(false);
 
   const model: ModelInfo | undefined = pickVoiceModel(remote.models, data.character?.voiceModel);
+  const credits = useMemo(
+    () => voiceCredits(model, data.character?.voicePrompt ?? "", data.assetId),
+    [model, data.character?.voicePrompt, data.assetId],
+  );
   const snapshot = useTask(data.voiceTaskId);
   const task = data.voiceError
     ? ({ phase: "failed", reason: data.voiceError } as const)
@@ -125,6 +130,7 @@ export function useVoiceGeneration(id: string, data: CanvasNodeData) {
     options: remote.options,
     modelsStatus: remote.status,
     model,
+    credits,
     unavailable,
     selectModel,
     task,

@@ -2,7 +2,8 @@ import type { TaskView } from "@/api/generation-task/type";
 import type { Capabilities, ModelInfo } from "@/api/model/type";
 import type { CanvasNodeData, NodeCharacter } from "@/types";
 import { isGenerating } from "@/utils/canvas/outputs";
-import { buildTaskInput, toAssetNumber } from "@/utils/tasks/capabilities";
+import { quoteBatch } from "@/utils/pricing/quote";
+import { buildTaskInput, priceSpecOf, toAssetNumber } from "@/utils/tasks/capabilities";
 import { canceledRefunded, isTerminalStatus } from "@/utils/tasks/status";
 
 import { applyVoiceAudio } from "./node-character";
@@ -93,6 +94,18 @@ export function buildVoiceInput(
   const built = buildTaskInput(caps, params);
   const error = Object.values(built.errors)[0] ?? null;
   return { input: built.input, error };
+}
+
+/** 角色音色与「生成含音色」共用音频模型的实际默认参数和规格价。 */
+export function voiceCredits(
+  model: Pick<ModelInfo, "capabilities" | "pricing"> | undefined,
+  prompt: string,
+  imageAssetId?: string,
+) {
+  if (!model?.pricing || model.pricing.pending) return undefined;
+  const { input } = buildVoiceInput(model.capabilities, prompt, imageAssetId);
+  const spec = priceSpecOf(model.capabilities, input);
+  return quoteBatch(model.pricing, model.capabilities, spec).total;
 }
 
 /** 「生成（含音色）」出图后的下一步：接着等、用新主图生成音色、或放弃 */

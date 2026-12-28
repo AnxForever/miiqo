@@ -46,7 +46,6 @@ import {
   MAX_EXTRAS,
 } from "@/utils/characters/node-character";
 import { characterNodeAspect, characterNodeView, voiceCell } from "@/utils/characters/node-view";
-import { lowestUnit } from "@/utils/pricing/quote";
 
 import { CharacterDetailDialog } from "./character-detail-dialog";
 import { useRegisterNodeActions } from "./node-actions";
@@ -191,7 +190,7 @@ function EditableCharacterNode({
   const withVoice: SecondarySubmit = {
     label: t("characterUi.withVoice"),
     blockedReason: vm.blockedReason ?? voiceBlocked,
-    extraCredits: lowestUnit(voiceGen.model?.pricing),
+    extraCredits: voiceGen.credits,
     onSubmit: () => void submitWithVoice(),
   };
   const multiSelected = useMultiSelected();

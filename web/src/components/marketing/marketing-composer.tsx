@@ -227,19 +227,32 @@ export function MarketingComposer({ project }: { project?: Project }) {
             className="ml-auto inline-flex shrink-0 items-center gap-1.5"
             data-slot="marketing-submit"
           >
-            <CreditAmount
-              title={
-                composer.available === null
-                  ? t("marketingPage.estimatedCredits")
-                  : t("marketingPage.estimatedCreditsAvailable", { available: composer.available })
-              }
-              className={cn(
-                "mr-1 gap-1 text-[13px]",
-                insufficient ? "text-destructive font-medium" : "text-muted-foreground",
-              )}
-            >
-              {composer.credits ?? "–"}
-            </CreditAmount>
+            {composer.quoteFailed ? (
+              <button
+                type="button"
+                onClick={composer.retryQuote}
+                className="text-destructive focus-visible:ring-ring rounded-md px-2 py-1 text-xs hover:underline focus-visible:ring-2"
+              >
+                {t("marketingPage.retryQuote")}
+              </button>
+            ) : (
+              <CreditAmount
+                aria-live="polite"
+                title={
+                  composer.available === null
+                    ? t("marketingPage.estimatedCredits")
+                    : t("marketingPage.estimatedCreditsAvailable", {
+                        available: composer.available,
+                      })
+                }
+                className={cn(
+                  "mr-1 gap-1 text-[13px]",
+                  insufficient ? "text-destructive font-medium" : "text-muted-foreground",
+                )}
+              >
+                {composer.credits ?? (model ? t("marketingPage.estimating") : "–")}
+              </CreditAmount>
+            )}
             <motion.button
               type="submit"
               whileTap={TAP}

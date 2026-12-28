@@ -33,8 +33,6 @@ import { CREATION_MODES } from "@/constants/creation";
 import { useGeneration } from "@/hooks/use-generation";
 import { TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { quote, fanoutCount } from "@/utils/pricing/quote";
-import { currentOp, priceSpecOf } from "@/utils/tasks/capabilities";
 
 /** 输入框最多长到多高（px），再长就在框里滚动 */
 const MAX_HEIGHT = 240;
@@ -107,29 +105,8 @@ export function Composer({
   const seenFill = useRef(fillSeq);
   const current = CREATION_MODES.find((item) => item.id === mode) ?? CREATION_MODES[0];
 
-  const pricing = model?.pricing;
-  /** 空白时也给出默认规格的预估。可以提交时优先使用原有任务校验得到的合计。 */
-  const estimate = () => {
-    if (!pricing || sending) return undefined;
-    if (state.creditsTotal > 0) return state.creditsTotal;
-    const caps = model?.capabilities;
-    const spec = priceSpecOf(caps, {
-      ...params,
-      op: currentOp(
-        caps,
-        params,
-        refs.some((item) => item.kind === "image"),
-      ),
-      prompt: text.trim(),
-      videos: refs.filter((item) => item.kind === "video"),
-    });
-    return quote(pricing, caps, spec) * fanoutCount(caps, spec.params);
-  };
-  const total = page
-    ? estimate()
-    : model && state.creditsTotal > 0
-      ? state.creditsTotal
-      : undefined;
+  const total = model?.pricing && !model.pricing.pending ? state.creditsTotal : undefined;
+  const costLabel = total === undefined ? undefined : t("miiqo.cost", { count: total });
   const insufficient = total !== undefined && available !== null && total > available;
   const hint =
     guest && insufficient && (text.trim() || refs.length)
@@ -137,6 +114,10 @@ export function Composer({
       : state.hint;
   const cost = total !== undefined && (
     <CreditAmount
+      data-slot="composer-cost"
+      aria-live="polite"
+      aria-atomic="true"
+      aria-label={costLabel}
       monochrome={page}
       title={
         available === null
@@ -145,7 +126,7 @@ export function Composer({
       }
       className={cn(
         "gap-1 text-[13px] whitespace-nowrap",
-        page ? "mq-cost" : "mr-1 text-muted-foreground",
+        page ? "mq-cost" : "text-muted-foreground font-medium",
         insufficient && !guest && "text-destructive font-medium",
       )}
     >
@@ -263,7 +244,10 @@ export function Composer({
       </div>
 
       <div
-        className="col-span-full flex items-center gap-0.5"
+        className={cn(
+          "col-span-full flex min-w-0 items-center gap-0.5",
+          !page && "flex-wrap gap-y-1",
+        )}
         data-slot="composer-tools"
         data-mode={page ? mode : undefined}
       >
@@ -353,17 +337,14 @@ export function Composer({
             />
           ))}
 
-        {!page && <div className="flex-1" />}
-        <div className={page ? "mq-actions" : "contents"}>
+        <div className={page ? "mq-actions" : "ml-auto flex shrink-0 items-center gap-2"}>
           {cost}
           <motion.button
             type="submit"
             whileTap={TAP}
             disabled={disabled}
             aria-label={page ? actionLabel : t("composer.submit")}
-            aria-description={
-              page && total !== undefined ? t("miiqo.cost", { count: total }) : undefined
-            }
+            aria-description={costLabel}
             aria-busy={sending || undefined}
             title={hint ?? t("composer.submitHint")}
             className="bg-foreground text-background focus-visible:ring-ring/50 disabled:bg-muted disabled:text-muted-foreground grid size-9 shrink-0 place-items-center rounded-full outline-none transition-colors duration-120 hover:opacity-90 focus-visible:ring-3 disabled:opacity-100"

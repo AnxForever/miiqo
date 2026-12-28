@@ -56,8 +56,8 @@ export type SecondarySubmit = {
   label: string;
   /** 此刻不能点的原因；可以点为 null */
   blockedReason: string | null;
-  /** 比发送键多花的积分（最低单价），加进这个按钮显示的积分里 */
-  extraCredits: number;
+  /** 附加任务的预估费用，模型未就绪时合计也暂时未知。 */
+  extraCredits: number | undefined;
   onSubmit: () => void;
 };
 
@@ -222,7 +222,11 @@ function PromptFooter({
           {secondarySubmit && (
             <SubmitPill
               label={secondarySubmit.label}
-              credits={credits === undefined ? undefined : credits + secondarySubmit.extraCredits}
+              credits={
+                credits === undefined || secondarySubmit.extraCredits === undefined
+                  ? undefined
+                  : credits + secondarySubmit.extraCredits
+              }
               creditsIsMax={creditsIsMax}
               title={
                 busy
@@ -230,7 +234,7 @@ function PromptFooter({
                   : (secondarySubmit.blockedReason ??
                     t("mediaNode.voiceCost", {
                       image: credits ?? "—",
-                      voice: secondarySubmit.extraCredits,
+                      voice: secondarySubmit.extraCredits ?? "—",
                     }))
               }
               blocked={busy || !!secondarySubmit.blockedReason}

@@ -24,15 +24,24 @@ type Plan = { targets: string[]; missingScene: number };
  */
 export function BatchImageButton({
   plan,
+  prices,
   onConfirm,
 }: {
   plan: () => Plan;
+  /** 只合计确认框准备提交的行；有未就绪的行时省略合计。 */
+  prices: ReadonlyMap<string, { total: number; count: number }>;
   onConfirm: (shotIds: string[]) => void;
 }) {
   const { t } = useTranslation("storyboard");
   const [open, setOpen] = useState(false);
   // 关闭动画期间文案还要在，所以计划单独存一份，不随 open 清空
   const [current, setCurrent] = useState<Plan>({ targets: [], missingScene: 0 });
+  const selected = current.targets.map((id) => prices.get(id));
+  const ready = selected.length > 0 && selected.every((price) => price !== undefined);
+  const count = ready
+    ? selected.reduce((sum, price) => sum + price.count, 0)
+    : current.targets.length;
+  const total = ready ? selected.reduce((sum, price) => sum + price.total, 0) : undefined;
 
   return (
     <>
@@ -58,13 +67,19 @@ export function BatchImageButton({
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("batch.confirmTitle", { count: current.targets.length })}
-            </AlertDialogTitle>
+            <AlertDialogTitle>{t("batch.confirmTitle", { count })}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("batch.confirmDescription")}
               {current.missingScene > 0 &&
                 t("batch.skipMissingScene", { count: current.missingScene })}
+              {total !== undefined && (
+                <span
+                  className="text-foreground mt-2 block font-medium tabular-nums"
+                  aria-live="polite"
+                >
+                  {t("home:miiqo.cost", { count: total })}
+                </span>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

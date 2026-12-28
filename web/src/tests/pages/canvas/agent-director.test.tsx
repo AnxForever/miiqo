@@ -223,6 +223,60 @@ const panelController = (timeline: unknown[], extra: Record<string, unknown> = {
   }) as unknown as AgentController;
 const panelProps = { models: [], selection: [], nodes: [], refNodes: [] };
 
+test("创作和短剧助手按当前模型与上下文显示单次预估，后台助手不计费", async () => {
+  const dom = await installStaticMotionDom();
+  const { AgentPanel } = await import("@/pages/canvas/agent/agent-panel");
+  const { useModelsStore } = await import("@/store/models");
+  const { defaultCapabilities } = await import("@/utils/admin/model-template");
+  const saved = useModelsStore.getState();
+  const capabilities = { ...defaultCapabilities("agent"), context: { window: 1000, output: 3 } };
+  const models = [{ key: "model", name: "Test", vision: true, context_window: 1000 }];
+  useModelsStore.setState({
+    byKind: {
+      agent: {
+        status: "ready",
+        loadedAt: Date.now(),
+        models: [
+          {
+            key: "model",
+            label: "Test",
+            kind: "agent",
+            capabilities,
+            pricing: { billing: "token", token: { in: 1000000, out: 2000000 } },
+          },
+        ],
+      },
+    },
+  });
+  const ctl = panelController([]);
+  const view = await dom.mount(
+    <>
+      <AgentPanel {...panelProps} models={models} ctl={ctl} />
+      <AgentPanel
+        {...panelProps}
+        models={models}
+        ctl={{ ...ctl, currentMode: "drama", context: { tokens: 6, window: 1000 } }}
+        variant="embedded"
+      />
+      <AgentPanel
+        {...panelProps}
+        models={models}
+        ctl={{ ...ctl, scope: "admin", currentMode: "admin" }}
+        variant="embedded"
+      />
+    </>,
+  );
+  try {
+    const amounts = [...view.container.querySelectorAll('[data-slot="agent-cost"]')];
+    expect(amounts.map((item) => item.textContent)).toEqual(["约7/次", "约12/次"]);
+  } finally {
+    await view.unmount();
+    await dom.flush(25);
+    useModelsStore.setState(saved, true);
+    dom.restore();
+  }
+});
+
 test("引用回复使用渲染后的正文，来源变动时不会错跳，返回时保留草稿", async () => {
   const dom = await installStaticMotionDom();
   const { AgentPanel } = await import("@/pages/canvas/agent/agent-panel");
