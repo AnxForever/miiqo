@@ -97,6 +97,12 @@ func (r *PaymentRepository) AddCredit(ctx context.Context, userID uint64, dBalan
 
 // InsertLedger 写一条积分流水（ON CONFLICT DO NOTHING）。(payment_order_id, type) 唯一索引命中时 inserted=false。
 func (r *PaymentRepository) InsertLedger(ctx context.Context, entry *model.CreditLedger) (bool, error) {
+	// 与冻结、结算共用账户行锁，确保充值流水编号顺序和可用余额的变更顺序一致。
+	if entry.Type == model.LedgerRecharge {
+		if _, err := r.credits().LockCredit(ctx, entry.UserID); err != nil {
+			return false, err
+		}
+	}
 	return r.credits().InsertLedger(ctx, entry)
 }
 

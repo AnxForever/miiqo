@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 
-import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
 import { ModelLogo } from "@/components/model-logo";
 import {
   DropdownMenu,
@@ -61,7 +60,12 @@ export function ModelMenu({
       >
         {/* 当前模型的品牌 logo；模型有问题（警示色）时不放，免得看着像正常可用 */}
         {model && !invalid && (
-          <ModelLogo vendor={model.vendor} name={model.label} className="size-4 rounded-[5px]" />
+          <ModelLogo
+            modelKey={model.id}
+            vendor={model.vendor}
+            name={model.label}
+            className="size-4 rounded-[5px]"
+          />
         )}
         <span className="min-w-0 truncate">
           {label ?? model?.label ?? placeholder ?? t("mediaNode.loading")}
@@ -84,10 +88,10 @@ export function ModelMenu({
           >
             {models.map((item) => (
               <DropdownMenuRadioItem key={item.id} value={item.id}>
-                <VendorAvatar
+                <ModelLogo
                   vendor={item.vendor}
                   name={item.label}
-                  seed={item.id}
+                  modelKey={item.id}
                   className="size-7 rounded-md text-xs"
                 />
                 <span className="flex min-w-0 flex-1 flex-col">

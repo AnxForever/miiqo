@@ -6,6 +6,7 @@ import {
   MODEL_LIBRARY,
   NODE_LIBRARY,
 } from "@/constants/canvas";
+import { modelVendor } from "@/constants/vendors";
 import type { CustomModel } from "@/store";
 import type { ModelOption, NodeKind } from "@/types";
 
@@ -45,6 +46,7 @@ function toOption(model: CustomModel): ModelOption {
     label: model.label,
     credits: model.credits,
     hint: model.modelId,
+    vendor: modelVendor({ key: model.modelId, label: model.label }),
   };
 }
 

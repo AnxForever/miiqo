@@ -1,4 +1,5 @@
 {
+  "errors.auth.personalEmail": "Sign up with your original QQ, 163, 126, Gmail, Outlook or Hotmail address without a plus alias.",
   "test.greeting": "Hello, {{name}}",
   "errors.10000": "Internal server error",
   "errors.10001": "Invalid parameters",

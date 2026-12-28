@@ -11,7 +11,8 @@ import {
   FilterPopoverTrigger,
 } from "@/components/admin-ui/filter-popover";
 import { ListSearch } from "@/components/admin-ui/list-search";
-import { OptionSelect } from "@/components/admin-ui/option-select";
+import { OptionSelect, type SelectOption } from "@/components/admin-ui/option-select";
+import { ModelLogo } from "@/components/model-logo";
 import { Segmented, SegmentedItem } from "@/components/admin-ui/segmented";
 import { ToggleChip } from "@/components/admin-ui/toggle-chip";
 import { Switch } from "@/components/ui/switch";
@@ -28,13 +29,29 @@ import {
 /** 模型下拉的选项：全部模型 + 已有模型（值是模型 key，文字取展示名） */
 function useModelOptions() {
   const { t } = useTranslation("admin");
-  const [options, setOptions] = useState<ReadonlyArray<readonly [string, string]>>([]);
+  const [options, setOptions] = useState<SelectOption[]>([]);
   useEffect(() => {
     let alive = true;
     listModelOptions()
       .then((models) => {
         if (!alive) return;
-        setOptions([...models.map((m) => [m.key, m.label || m.name || m.key] as const)]);
+        setOptions(
+          models.map((model) => {
+            const label = model.label || model.name || model.key;
+            return {
+              value: model.key,
+              label,
+              icon: (
+                <ModelLogo
+                  modelKey={model.key}
+                  vendor={model.vendor}
+                  name={label}
+                  className="size-4 rounded-[5px]"
+                />
+              ),
+            };
+          }),
+        );
       })
       // 模型列表拿不到不影响看记录，保留“全部模型”
       .catch(() => undefined);
@@ -42,7 +59,7 @@ function useModelOptions() {
       alive = false;
     };
   }, []);
-  return [["", t("screens.allModels")], ...options] as const;
+  return [{ value: "", label: t("screens.allModels") }, ...options];
 }
 
 /** 状态分段的选项：取消、超时从概览卡进入 */
@@ -128,7 +145,7 @@ function UsageFilterBar({
                   className="w-full text-xs"
                   value={filters.model}
                   onValueChange={(model) => onChange({ model })}
-                  options={modelOptions.map(([value, label]) => ({ value, label }))}
+                  options={modelOptions}
                 />
               </FilterPopoverField>
               <label className="flex items-center gap-2 text-xs">

@@ -32,9 +32,15 @@ export function validateEmail(value: string): string | null {
 }
 
 /** 注册发码和提交共用服务端声明的域名限制，其他邮箱表单只校验格式。 */
-export function validateRegisterEmail(value: string, domain?: string): string | null {
+export function validateRegisterEmail(value: string, domain?: string | string[]): string | null {
   const error = validateEmail(value);
   if (error || !domain) return error;
+  if (Array.isArray(domain)) {
+    const [name, host] = value.trim().toLowerCase().split("@");
+    return name && !name.includes("+") && host && domain.includes(host)
+      ? null
+      : i18n.t("auth:rules.personalEmail");
+  }
   return value.trim().toLowerCase().endsWith(`@${domain}`)
     ? null
     : i18n.t("auth:rules.registerEmailDomain", { domain });
@@ -100,7 +106,7 @@ export function validateConfirm(password: string, confirm: string): string | nul
 export function validateRegisterForm(
   values: RegisterValues,
   needCode: boolean,
-  emailDomain?: string,
+  emailDomain?: string | string[],
 ): RegisterErrors {
   const errors: RegisterErrors = {};
   const email = validateRegisterEmail(values.email, emailDomain);

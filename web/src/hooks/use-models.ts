@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo } from "react";
 
 import type { Capabilities, ModelInfo } from "@/api/model/type";
-import { useComposerModelsStore, useModelsStore, type ModelsEntry } from "@/store/models";
+import {
+  useComposerModelsStore,
+  useModelsStore,
+  watchModels,
+  type ModelsEntry,
+} from "@/store/models";
 import type { ModelOption } from "@/types";
 import { lowestUnit, priceLabel } from "@/utils/pricing/quote";
 
@@ -46,8 +51,8 @@ function useModelList(
   const load = useStore((state) => state.load);
 
   useEffect(() => {
-    if (enabled) void load(kind);
-  }, [enabled, kind, load]);
+    if (enabled) return watchModels(useStore, kind);
+  }, [enabled, kind, useStore]);
 
   const reload = useCallback(() => load(kind, true), [kind, load]);
   const models = useMemo(

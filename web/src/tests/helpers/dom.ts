@@ -38,6 +38,13 @@ const GLOBALS = [
   "cancelAnimationFrame",
 ];
 
+/** 匹配按钮文案时忽略装饰图标（含 SVG 标题和模型首字头像）。 */
+export function buttonText(button: Element) {
+  const copy = button.cloneNode(true) as Element;
+  copy.querySelectorAll('[aria-hidden="true"]').forEach((icon) => icon.remove());
+  return (copy.textContent ?? "").trim();
+}
+
 /** 装好的 DOM 环境 */
 export interface DomEnv {
   /** jsdom 的 window */

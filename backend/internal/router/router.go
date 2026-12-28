@@ -28,6 +28,7 @@ type Handlers struct {
 	// （路径、方法、信封不变）；技能目录等仍由 Go 自己处理。为 nil 表示没有启用 Agent，这些接口统一返回「Agent 暂不可用」。
 	AgentProxy      *agenthandler.AgentProxyHandler
 	PricingSettings *handler.PricingSettingsHandler
+	RelayPrice      *handler.RelayPriceHandler
 	AgentSkill      *agenthandler.SkillHandler // Agent 技能：用户端目录 + 管理端导入 / 版本 / 启停
 
 	// 命令行设备授权：CLI 申请短码 → 用户在网页确认 → 轮询换 JWT
@@ -632,6 +633,8 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		assistant.POST("/sessions", agentRoute(h.AgentProxy))
 		settings.GET("/pricing", h.PricingSettings.Get)
 		settings.PUT("/pricing", h.PricingSettings.Update)
+		settings.GET("/pricing/sync", h.RelayPrice.Status)
+		settings.POST("/pricing/sync", h.RelayPrice.Sync)
 		settings.PUT("/register", superOnly, h.AdminSettings.UpdateRegister)
 		settings.GET("/smtp", h.AdminSettings.GetSMTP)
 		settings.PUT("/smtp", superOnly, h.AdminSettings.UpdateSMTP)

@@ -38,6 +38,7 @@ import (
 	"video-canvas/internal/provider/plugin"
 	"video-canvas/internal/provider/pluginrunner"
 	"video-canvas/internal/provider/queue"
+	"video-canvas/internal/provider/relayprice"
 	"video-canvas/internal/release"
 	"video-canvas/internal/repository"
 	"video-canvas/internal/router"
@@ -50,11 +51,12 @@ import (
 )
 
 type App struct {
-	fx     *fx.Service
-	cfg    *config.Config
-	db     *gorm.DB
-	rdb    *redis.Client
-	server *http.Server
+	relayPrices *service.RelayPriceService
+	fx          *fx.Service
+	cfg         *config.Config
+	db          *gorm.DB
+	rdb         *redis.Client
+	server      *http.Server
 
 	hub                 *ws.Hub // WebSocket 连接管理，退出时需要显式关闭（Shutdown 不会等已劫持的连接）
 	canvasBus           *ws.CanvasCollaborationBus
@@ -141,6 +143,10 @@ func NewApp(cfg *config.Config) (*App, error) {
 	aiChannelRepo := repository.NewAIChannelRepository(db)
 	aiPluginRepo := repository.NewAIPluginRepository(db)
 	aiCfgSvc := service.NewAIConfigService(aiConfigRepo, aiChannelRepo, aiPluginRepo, cfg.AI.SecretKey)
+	var relayPrices *service.RelayPriceService
+	if cfg.Server.MiiqoHost == "miiqo.cn" {
+		relayPrices = service.NewRelayPriceService(aiCfgSvc, aiConfigRepo, relayprice.New(outboundIPPolicy(cfg)))
+	}
 	if cfg.AI.SecretKey == "" {
 		logger.Warn("未配置 ai.secret_key（环境变量 APP_AI_SECRET_KEY），管理端无法设置或读取平台凭证，生成任务将无法提交")
 	}
@@ -208,15 +214,16 @@ func NewApp(cfg *config.Config) (*App, error) {
 	// 生成任务：提交 / 对账 / 取消 / 积分事务
 	taskRepo := repository.NewGenerationTaskRepository(db)
 	taskSvc := service.NewGenerationTaskService(service.GenerationTaskDeps{
-		FiledAssets: filedAssets,
-		Repo:        taskRepo,
-		Registry:    aiCfgSvc,
-		Executor:    executor,
-		Assets:      assetSvc,
-		Broadcaster: hub,
-		Config:      cfg.AI,
-		Limits:      service.NewTaskLimitService(settingsSvc, userRepo), // 初始积分 / 并发上限：单用户覆盖 > 系统设置 > config
-		Covers:      canvasProjectRepo,                                  // 任务成功时把第一张图写成画布封面
+		PaidMuseVideo: cfg.Server.MiiqoHost == "miiqo.cn",
+		FiledAssets:   filedAssets,
+		Repo:          taskRepo,
+		Registry:      aiCfgSvc,
+		Executor:      executor,
+		Assets:        assetSvc,
+		Broadcaster:   hub,
+		Config:        cfg.AI,
+		Limits:        service.NewTaskLimitService(settingsSvc, userRepo), // 初始积分 / 并发上限：单用户覆盖 > 系统设置 > config
+		Covers:        canvasProjectRepo,                                  // 任务成功时把第一张图写成画布封面
 	})
 
 	// 短剧流水线的文本步骤用后台的 Agent 模型（经 LLM 网关直接请求渠道）与账户计价；拆解写画布与角色卡由同一事务提交。
@@ -459,6 +466,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 	}
 	engineHTTP := router.New(cfg.Server.Mode, cfg.JWT.Secret, router.Handlers{
 		PricingSettings:     handler.NewPricingSettingsHandler(pricingSvc),
+		RelayPrice:          handler.NewRelayPriceHandler(relayPrices),
 		AgentProxy:          agentProxy,
 		Health:              handler.NewHealthHandler(db, rdb),
 		User:                handler.NewUserHandler(userSvc),
@@ -539,6 +547,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 
 	return &App{
 		fx:                  fx.New(pricingRepo, outboundIPPolicy(cfg)),
+		relayPrices:         relayPrices,
 		cfg:                 cfg,
 		db:                  db,
 		rdb:                 rdb,
@@ -677,6 +686,13 @@ func (a *App) Run(ctx context.Context) error {
 		}
 	}()
 	defer func() { fxCancel(); <-fxDone }()
+	relayCtx, relayCancel := context.WithCancel(ctx)
+	relayDone := make(chan struct{})
+	go func() {
+		defer close(relayDone)
+		a.relayPrices.Run(relayCtx)
+	}()
+	defer func() { relayCancel(); <-relayDone }()
 
 	// 生成任务队列：状态全在 DB 里，重启后自然接着处理（对账会把没有 job 的任务补上）；退出时先停 HTTP 再等在途任务处理完，最后才关库
 	queueCtx, queueCancel := context.WithCancel(context.Background())

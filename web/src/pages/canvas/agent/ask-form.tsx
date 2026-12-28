@@ -3,6 +3,7 @@ import { MessageCircleQuestion } from "lucide-react";
 
 import type { AgentApprovalDto, AgentAskPayload, AgentAskQuestion } from "@/api/agent/type";
 import type { AgentController } from "@/hooks/use-agent-controller";
+import { ModelLogo } from "@/components/model-logo";
 import { cn } from "@/lib/utils";
 import {
   CUSTOM,
@@ -187,6 +188,9 @@ function QuestionBlock({
                   >
                     {letter(ci)}
                   </span>
+                  {q.kind === "model" && (
+                    <ModelLogo modelKey={c.key} name={c.label} className="size-5 rounded-md" />
+                  )}
                   <span className="min-w-0 leading-5 wrap-anywhere">{c.label}</span>
                   {c.sub && (
                     <span className="text-muted-foreground min-w-0 text-xs leading-5 wrap-anywhere">

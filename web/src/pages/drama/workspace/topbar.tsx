@@ -131,6 +131,7 @@ function ProjectSettings({ onSettings }: { onSettings: () => void }) {
         <span className={item}>
           {agent.model && !agent.stale && (
             <ModelLogo
+              modelKey={agent.model.key}
               vendor={agent.model.vendor}
               name={agent.label}
               className="size-4 rounded-[5px]"

@@ -86,3 +86,24 @@ export interface PricingSettingsView {
   /** 当前生效的汇率 */
   usd_cny: PricingUsdCny;
 }
+
+/** 最近一次同步，金额单位为胡萝卜。 */
+export interface RelayPriceReport {
+  enabled: boolean;
+  interval_minutes: number;
+  checked_at: string | null;
+  trigger: "manual" | "auto" | "";
+  items: RelayPriceItem[];
+}
+
+export interface RelayPriceItem {
+  key: string;
+  label: string;
+  source: string;
+  billing: string;
+  before: number;
+  amount: number;
+  input?: number;
+  output?: number;
+  status: "updated" | "unchanged" | "manual" | "invalid" | "missing" | "source_error";
+}

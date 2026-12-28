@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { runStatusText } from "@/constants/agent";
 import type { AgentController } from "@/hooks/use-agent-controller";
 import { DURATION, EASE_OUT, SPRING } from "@/lib/motion";
+import { ModelLogo } from "@/components/model-logo";
 import { cn } from "@/lib/utils";
 import { describePageContext } from "@/utils/admin/assistant/page-context";
 import { parseMessage } from "@/utils/agent/chips";
@@ -109,6 +110,13 @@ export function MessageText({ text }: { text: string }) {
             )}
             title={`${part.chip.type}:${part.chip.id}`}
           >
+            {part.chip.type === "model" && (
+              <ModelLogo
+                modelKey={part.chip.id}
+                name={part.chip.name}
+                className="mr-1 size-4 rounded-[5px]"
+              />
+            )}
             <span className="truncate">{part.chip.name}</span>
           </span>
         ),

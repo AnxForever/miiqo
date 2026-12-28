@@ -2,6 +2,7 @@ import service from "@/utils/requests/service";
 import type {
   PricingSettingsReq,
   PricingSettingsView,
+  RelayPriceReport,
   RegisterSettings,
   SmtpSettings,
   SmtpUpdateRequest,
@@ -64,3 +65,11 @@ export const getPricingSettings = () =>
  */
 export const updatePricingSettings = (body: PricingSettingsReq) =>
   service.put<PricingSettingsView>("/admin/settings/pricing", body);
+
+/** 只读上次核价结果，定时刷新失败由页面就地提示。 */
+export const getRelayPriceReport = () =>
+  service.get<RelayPriceReport>("/admin/settings/pricing/sync", undefined, { silent: true });
+
+/** 由服务端取价并保存，浏览器只发起操作。 */
+export const syncRelayPrices = () =>
+  service.post<RelayPriceReport>("/admin/settings/pricing/sync", undefined, { silent: true });

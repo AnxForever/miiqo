@@ -44,6 +44,10 @@ func (s *UserService) sendLoginMail(ctx context.Context, email, signupKey string
 		if key == "" {
 			return
 		}
+		// 换点号或别名不能再领注册凭据；响应与其他不存在的账号一致。
+		if exists, checkErr := s.Repo.EmailExists(ctx, email); checkErr != nil || exists {
+			return
+		}
 	case err != nil:
 		logger.Warn("登录发码查询失败")
 		return

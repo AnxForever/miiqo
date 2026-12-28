@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
+import { ModelLogo } from "@/components/model-logo";
 import { Notice } from "@/components/admin-ui/notice";
 import { ReasonTooltip } from "@/components/admin-ui/reason-tooltip";
 import { StatusDot } from "@/components/admin-ui/status-dot";
@@ -171,10 +171,10 @@ export function ModelDialog({
     <div className="flex min-h-0 flex-1 flex-col">
       {/* 顶部：头像、标题与上线状态、渠道 · 上游 ID、关闭 */}
       <div className="flex items-start gap-4 border-b px-6 py-4">
-        <VendorAvatar
+        <ModelLogo
           vendor={body ? readModelString(body, "vendor") : (seed?.vendor ?? "")}
           name={label || "?"}
-          seed={ws.modelKey}
+          modelKey={ws.modelKey}
           className="size-10 text-base"
         />
         <div className="min-w-0 flex-1">

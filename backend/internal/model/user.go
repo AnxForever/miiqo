@@ -82,12 +82,13 @@ type GoogleLoginReq struct {
 
 // AuthConfigView 是 GET /auth/config 的响应。
 type AuthConfigView struct {
-	EmailEntryEnabled   bool   `json:"email_entry_enabled"`             // 验证邮箱后再分流到登录或创建账号
-	GoogleClientID      string `json:"google_client_id,omitempty"`      // 仅启用 Google 快捷登录的站点提供
-	EmailLoginEnabled   bool   `json:"email_login_enabled"`             // 已验证邮箱的账号可通过登录码进入
-	RegisterEnabled     bool   `json:"register_enabled"`                // 当前是否开放注册
-	EmailVerifyRequired bool   `json:"email_verify_required"`           // 注册是否需要邮箱验证码
-	RegisterEmailDomain string `json:"register_email_domain,omitempty"` // 注册邮箱限定域名，省略表示不限
+	EmailEntryEnabled    bool     `json:"email_entry_enabled"`              // 验证邮箱后再分流到登录或创建账号
+	GoogleClientID       string   `json:"google_client_id,omitempty"`       // 仅启用 Google 快捷登录的站点提供
+	EmailLoginEnabled    bool     `json:"email_login_enabled"`              // 已验证邮箱的账号可通过登录码进入
+	RegisterEnabled      bool     `json:"register_enabled"`                 // 当前是否开放注册
+	EmailVerifyRequired  bool     `json:"email_verify_required"`            // 注册是否需要邮箱验证码
+	RegisterEmailDomain  string   `json:"register_email_domain,omitempty"`  // 兼容单域名注册限制
+	RegisterEmailDomains []string `json:"register_email_domains,omitempty"` // 允许新注册的个人邮箱域名
 }
 
 // EmailEntryView 验证成功返回已有会话或待注册的临时凭据，二者互斥。

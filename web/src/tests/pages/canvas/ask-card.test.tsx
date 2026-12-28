@@ -187,11 +187,10 @@ const choice = (container: HTMLElement, question: string, label: string) =>
     ...container.querySelectorAll(
       `[role=group][aria-label="${question}"] [role=radio], [role=group][aria-label="${question}"] [role=checkbox]`,
     ),
-  ].find((b) =>
-    (b.textContent ?? "")
-      .replace(/^[A-Z]/, "")
-      .trim()
-      .startsWith(label),
+  ].find((button) =>
+    [...button.children].some(
+      (part) => !part.hasAttribute("aria-hidden") && part.textContent === label,
+    ),
   );
 const field = (container: HTMLElement, label: string) =>
   container.querySelector(`input[aria-label="${label}"]`);
@@ -293,7 +292,9 @@ describe("多题提问卡", () => {
       },
     ];
     const m = await mount("card", multi(qs));
-    await click(choice(m.container, "用哪个模型？", "Seedream"));
+    const seedream = choice(m.container, "用哪个模型？", "Seedream");
+    expect(seedream?.querySelector('[data-vendor="jimeng"] svg')).toBeTruthy();
+    await click(seedream);
     await type(field(m.container, "几秒？"), "abc");
     expect(field(m.container, "几秒？")?.getAttribute("aria-invalid")).toBe("true");
     expect(submitButton(m.container)?.disabled).toBe(true);

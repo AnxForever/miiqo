@@ -26,6 +26,7 @@ import {
 import { useAliveRef } from "../use-admin";
 import { SettingsError, SettingsSkeleton } from "./settings-state";
 import { usePricingSettings } from "./use-settings";
+import { RelayPriceSync } from "./relay-price-sync";
 
 /**
  * 当前生效的美元汇率：汇率、来源、日期，实时值过期时标出来。
@@ -172,7 +173,10 @@ export default function PricingSettingsPage() {
         {status === "loading" && <SettingsSkeleton />}
         {status === "error" && <SettingsError onRetry={() => void reload()} />}
         {status === "ready" && data && (
-          <PricingForm key={version} settings={data} onSaved={setData} />
+          <div className="flex flex-col gap-5">
+            <RelayPriceSync />
+            <PricingForm key={version} settings={data} onSaved={setData} />
+          </div>
         )}
       </main>
     </div>

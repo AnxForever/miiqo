@@ -5,7 +5,7 @@ import { listModels } from "@/api/admin/ai";
 import type { ModelListItem } from "@/api/admin/ai/type.d";
 import type { Capabilities, Pricing } from "@/api/model/type.d";
 import { Tag } from "@/components/admin-ui/tag";
-import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
+import { ModelLogo } from "@/components/model-logo";
 import { cn } from "@/lib/utils";
 import { MODEL_KIND_LABEL } from "@/utils/admin/model-body";
 import { matchTier, quote, type PriceSpec } from "@/utils/pricing/quote";
@@ -58,7 +58,7 @@ function PickerRow({
         active ? "bg-accent ring-foreground/20 ring-1" : "opacity-45",
       )}
     >
-      <VendorAvatar vendor={vendor} name={name} seed={seed} />
+      <ModelLogo vendor={vendor} name={name} modelKey={seed} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="truncate text-sm font-medium">{name || "未命名模型"}</span>

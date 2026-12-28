@@ -41,6 +41,24 @@ test("画布生成面板的模型菜单向上展开，贴着屏幕底部时不�
   );
   expect(side).toBe("top");
 });
+test("画布的当前模型和菜单选项都能从带前缀的模型标识恢复品牌", async () => {
+  const { ModelMenu } = await import("@/components/canvas/model-menu");
+  const model = { id: "channel/muse-video-2", label: "视频模型", credits: 3 };
+  const view = await dom.mount(
+    <ModelMenu models={[model]} model={model} onModelChange={() => {}} />,
+  );
+  try {
+    const trigger = view.container.querySelector('[aria-label="选择模型"]');
+    expect(trigger?.querySelector('[data-vendor="muse"] img')).toBeTruthy();
+    await dom.click(trigger);
+    await dom.flush();
+    expect(
+      document.querySelector('[role="menuitemradio"] [data-vendor="muse"] img'),
+    ).not.toBeNull();
+  } finally {
+    await view.unmount();
+  }
+});
 
 test("模型菜单不指定方向时仍向下展开，给角色详情等其它位置用", async () => {
   const { ModelMenu } = await import("@/components/canvas/model-menu");

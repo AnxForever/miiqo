@@ -65,7 +65,12 @@ export function ModelMenu({
       size={size}
       icon={
         shown && (
-          <ModelLogo vendor={shown.vendor} name={shown.label} className="size-5 rounded-md" />
+          <ModelLogo
+            modelKey={shown.key}
+            vendor={shown.vendor}
+            name={shown.label}
+            className="size-5 rounded-md"
+          />
         )
       }
       label={prefix ? `${prefix} · ${name}` : name}
@@ -83,6 +88,14 @@ export function ModelMenu({
                 onPick("");
               }}
             >
+              {fallback && (
+                <ModelLogo
+                  modelKey={fallback.key}
+                  vendor={fallback.vendor}
+                  name={fallback.label}
+                  className="size-5"
+                />
+              )}
               <span className="min-w-0 flex-1 truncate">{defaultLabel}</span>
             </OptionRow>
           )}
@@ -108,7 +121,12 @@ export function ModelMenu({
                   onPick(info.key);
                 }}
               >
-                <ModelLogo vendor={info.vendor} name={info.label} className="size-5" />
+                <ModelLogo
+                  modelKey={info.key}
+                  vendor={info.vendor}
+                  name={info.label}
+                  className="size-5"
+                />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{info.label}</span>
                   {note && (

@@ -275,7 +275,9 @@ export function EmailEntry({
             {config.register_enabled
               ? config.register_email_domain
                 ? t("entry.restricted", { domain: config.register_email_domain })
-                : t("entry.newUser")
+                : config.register_email_domains?.length
+                  ? t("entry.personal")
+                  : t("entry.newUser")
               : t("entry.existing")}
           </p>
         </div>

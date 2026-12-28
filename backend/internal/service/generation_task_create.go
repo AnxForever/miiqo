@@ -495,6 +495,9 @@ func (s *GenerationTaskService) insertAndFreeze(ctx context.Context, task *model
 		}
 		// 4. 插入任务。即使前面的复查漏掉了（理论上不会），(user_id, idempotency_key) 唯一索引也会拦住：
 		//    inserted=false 时回滚整个事务（此时还没动积分），由外层去取已存在的任务
+		if err := s.routeMuseVideo(ctx, tx, task); err != nil {
+			return err
+		}
 		inserted, err := tx.InsertTask(ctx, task)
 		if err != nil {
 			return err

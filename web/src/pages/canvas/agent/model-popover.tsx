@@ -3,7 +3,7 @@ import { useState } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Layers3, Plus } from "lucide-react";
 
-import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
+import { ModelLogo } from "@/components/model-logo";
 import { ChromeTooltip } from "@/components/canvas/chrome/chrome";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { useRemoteModels } from "@/hooks/use-models";
@@ -69,10 +69,10 @@ function ModelList({
             onClick={() => onPick({ type: "model", id: m.id, name: m.label })}
             className={cn(AGENT_PICKER_ROW, "min-h-11")}
           >
-            <VendorAvatar
+            <ModelLogo
               vendor={m.vendor}
               name={m.label}
-              seed={m.id}
+              modelKey={m.id}
               className="size-7 rounded-lg text-xs"
             />
             <span className="min-w-0 flex-1">
