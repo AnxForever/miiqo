@@ -293,7 +293,15 @@ describe("多题提问卡", () => {
     ];
     const m = await mount("card", multi(qs));
     const seedream = choice(m.container, "用哪个模型？", "Seedream");
-    expect(seedream?.querySelector('[data-vendor="jimeng"] svg')).toBeTruthy();
+    /** 首次使用扩展厂商时，等异步图标替换首字占位。 */
+    const icon = () => seedream?.querySelector('[data-vendor="jimeng"] svg');
+    const deadline = Date.now() + 2000;
+    while (!icon() && Date.now() < deadline) {
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    }
+    expect(icon()).toBeTruthy();
     await click(seedream);
     await type(field(m.container, "几秒？"), "abc");
     expect(field(m.container, "几秒？")?.getAttribute("aria-invalid")).toBe("true");
