@@ -124,7 +124,9 @@ export function CollaborationWorkbench({
   const nodeIds = useCanvasEditorNodes(useShallow((nodes) => nodes.map((node) => node.id)));
   const historyLabels = useCanvasEditorNodes(
     useShallow((nodes) =>
-      historyOpen ? new Map(nodes.map((node) => [node.id, node.data.label])) : undefined,
+      historyOpen || conflictsOpen || suggestionsOpen || connection.conflicts.undoResult
+        ? new Map(nodes.map((node) => [node.id, node.data.label]))
+        : undefined,
     ),
   );
   const collaborationSurface = useMemo(
@@ -318,6 +320,8 @@ export function CollaborationWorkbench({
           <CollaborationAgentSuggestions
             canvasId={editor.canvasId}
             epoch={epoch}
+            labels={historyLabels}
+            locate={editor.locateNode}
             open={suggestionsOpen}
             setOpen={setSuggestionsOpen}
             onApply={() => void connection.retrySync()}

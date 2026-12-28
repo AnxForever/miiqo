@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { AutomationPanel } from "./automation-panel";
 import { BookOpen, Terminal } from "lucide-react";
 import { Link } from "react-router";
 
@@ -35,6 +37,7 @@ import {
  * 页面里的命令与参数都对着 cli/src/cli.ts 的 USAGE 写，改 CLI 时这里要一起改。
  */
 export default function CLIPage() {
+  const { t } = useTranslation("agent");
   // 站点与接口地址都在运行时算：换域名、换端口、把 API 挂在别的域上都自动跟着变，
   // 不写死任何一个域名，也不假设页面地址就是接口地址。
   const apiBase = cliApiBase(import.meta.env.VITE_API_BASE_URL);
@@ -72,7 +75,10 @@ vc canvas save <画布编号> --payload 画布.json --revision 3
 
 # 复杂操作交给画布里的 Agent：它挑模型、接参考图，要花钱或不可逆时停下来等你确认
 vc agent run <画布编号> --message "把 S03 重做成 10 秒视频" --watch
-vc agent approve <审批编号> --items 0,1`;
+vc agent approve <审批编号> --items 0,1
+vc agent growth <画布编号> --json
+vc agent approve <审批编号> --session <会话编号> --answers @answers.json
+vc agent withdraw <运行编号> <插话编号>`;
 
   const tasks = `vc task get <任务ID>                  # 查一次生成任务
 vc task wait <任务ID> --timeout 600   # 阻塞到出结果；超时是退出码 3，任务仍在跑`;
@@ -98,8 +104,8 @@ vc skill install --to <技能目录>`;
             </Badge>
           </PageHeaderTitle>
           <p className="text-muted-foreground mt-1 max-w-3xl text-sm">
-            在终端或脚本里读写你名下的画布：登录、生成、导出。凭据是你自己的登录态，不涉及 MCP
-            令牌。
+            用终端或外部 AI
+            助手读写画布、生成和导出作品。个人登录使用你的账号权限，协作脚本可单独限定画布、有效期和生成预算。
           </p>
           <p className="text-muted-foreground mt-1 max-w-3xl text-xs">
             当前是 <strong>beta</strong>{" "}
@@ -194,6 +200,9 @@ vc skill install --to <技能目录>`;
         </p>
       </Panel>
 
+      <Panel title={t("automation.title")}>
+        <AutomationPanel />
+      </Panel>
       <Panel title="常用命令" className="mb-4">
         <CopyBlock>
           <CopyBlockHeader>

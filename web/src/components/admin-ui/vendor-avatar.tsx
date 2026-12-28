@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { Suspense, type ComponentProps } from "react";
 
 import { InitialAvatar } from "@/components/admin-ui/initial-avatar";
 import { vendorOf } from "@/constants/vendors";
@@ -33,7 +33,9 @@ function VendorAvatar({
       )}
       {...props}
     >
-      <Icon size="68%" />
+      <Suspense fallback={entry.name.slice(0, 1)}>
+        <Icon size="68%" />
+      </Suspense>
     </span>
   );
 }

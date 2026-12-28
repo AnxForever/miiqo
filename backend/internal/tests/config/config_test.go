@@ -27,11 +27,15 @@ func TestDefaultConfig_NoRemovedKeys(t *testing.T) {
 }
 
 func TestLoad_SiteHosts(t *testing.T) {
+	t.Setenv("APP_SERVER_GOOGLE_CLIENT_ID", "client.apps.googleusercontent.com")
 	t.Setenv("APP_SERVER_MIIQO_HOST", " APP.Example.com. ")
 	t.Setenv("APP_SERVER_STUDIO_HOST", "Studio.Example.com")
 	cfg, err := Load("../../../configs/config.yaml")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if cfg.Server.GoogleClientID != "client.apps.googleusercontent.com" {
+		t.Fatal("缺少 Google 登录配置")
 	}
 	if cfg.Server.MiiqoHost != "app.example.com" || cfg.Server.StudioHost != "studio.example.com" {
 		t.Fatal("入口域名应从环境变量加载并统一大小写、空白和末尾的点")

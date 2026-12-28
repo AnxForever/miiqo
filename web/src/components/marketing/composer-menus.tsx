@@ -12,6 +12,7 @@ import type {
   PlatformOption,
 } from "@/api/marketing/type";
 import type { ModelInfo } from "@/api/model/type";
+import { ModelLogo } from "@/components/model-logo";
 import { RatioIcon } from "@/components/ratio-icon";
 import {
   InstagramIcon,
@@ -453,8 +454,14 @@ export function ParamsMenu({
                 active={draft.textModel === item.key}
                 onClick={() => onChange({ textModel: item.key })}
               >
-                <span className="grid gap-0.5">
-                  <span className="text-[13px]">{item.label}</span>
+                <ModelLogo
+                  modelKey={item.key}
+                  vendor={item.vendor}
+                  name={item.label}
+                  className="size-5 rounded-md"
+                />
+                <span className="grid min-w-0 gap-0.5">
+                  <span className="truncate text-[13px]">{item.label}</span>
                   <span className="text-muted-foreground text-xs">
                     {item.capabilities.video
                       ? t("marketingPage.visionAndVideo")

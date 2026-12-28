@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { NodeToolbar, Position, useStore } from "@xyflow/react";
@@ -101,23 +102,21 @@ export function NodeOverlays({
   children?: (width: number) => ReactNode;
 }) {
   const previewNode = useNodePreview();
+  const { t } = useTranslation("editor");
   const library = useCanvasSessionLibrary(personalCanvasLibrary);
   const { toolbarExtra, toolbarVisible, readOnly } = useNodeExtensions();
   /** 面板元素：量实际高度，供上下翻转判断 */
   const [panelEl, setPanelEl] = useState<HTMLDivElement | null>(null);
   const [panelHeight, setPanelHeight] = useState(0);
   useEffect(() => {
-    if (!panelEl) {
-      setPanelHeight(0);
-      return;
-    }
+    if (!panelEl) return;
     const measure = () => setPanelHeight(panelEl.getBoundingClientRect().height);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(panelEl);
     return () => observer.disconnect();
   }, [panelEl]);
-  const { width, shift, placement } = usePanelPlacement(id, panelHeight);
+  const { width, shift, placement } = usePanelPlacement(id, panelEl ? panelHeight : 0);
   const panelAbove = placement === "top";
   const paneBusy = usePaneBusy();
   const nodeDragging = useNodeDragging(id);
@@ -154,7 +153,7 @@ export function NodeOverlays({
   const summaries = filing?.imageSummaries;
   const summary =
     filingImage && summaries !== "unavailable" ? summaries?.get(filingImage) : undefined;
-  const filingStatus = summary ? IMAGE_FILING_SUMMARY_LABELS[summary] : "";
+  const filingStatus = summary ? t(IMAGE_FILING_SUMMARY_LABELS[summary]) : "";
 
   const config = NODE_TOOLBAR[data.kind];
   const gate = toolbarGate(
@@ -270,7 +269,7 @@ export function NodeOverlays({
   const confirmAddToLibrary = async (folderId: string | null, name?: string) => {
     if (!library) throw new Error("Canvas library is unavailable");
     await library.add(id, mediaData, folderId, name);
-    toast.success("已加入资产库");
+    toast.success(t("assetsUi.added"));
   };
 
   const fade = {
@@ -330,9 +329,13 @@ export function NodeOverlays({
               extra={
                 filing && filingImage ? (
                   <>
-                    <ChromeTooltip label={filingStatus ? "查看人像备案" : "备案虚拟人像"}>
+                    <ChromeTooltip label={t(filingStatus ? "filing.viewFiling" : "filing.fileOne")}>
                       <ChromeButton
-                        aria-label={filingStatus ? `查看人像备案，${filingStatus}` : "备案虚拟人像"}
+                        aria-label={
+                          filingStatus
+                            ? t("filing.viewStatus", { status: filingStatus })
+                            : t("filing.fileOne")
+                        }
                         aria-haspopup="dialog"
                         onClick={() =>
                           filingStatus
@@ -366,8 +369,8 @@ export function NodeOverlays({
       <FolderPickerDialog
         open={pickingFolder}
         onOpenChange={setPickingFolder}
-        title="加入资产库"
-        confirmLabel="加入"
+        title={t("assetsUi.addTitle")}
+        confirmLabel={t("assetsUi.add")}
         assetName={data.fileName ?? ""}
         onConfirm={confirmAddToLibrary}
       />
@@ -387,7 +390,7 @@ export function NodeOverlays({
           offset={PANEL_OFFSET}
         >
           <motion.div
-            ref={(element) => setPanelEl(element)}
+            ref={setPanelEl}
             initial={{ opacity: 0, y: panelAbove ? 6 : -6, scale: 0.985 }}
             animate={{ opacity: fade.opacity, y: 0, scale: 1 }}
             exit={exit}

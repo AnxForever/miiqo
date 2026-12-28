@@ -1,12 +1,17 @@
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 
 import "./rabbit-mark.css";
 
+/** 登录弹窗盖住侧栏时暂停背景的 WebGL 图标，直达登录页也无需下载 Three.js。 */
+export const RabbitMotionPaused = createContext(false);
+
 /** 同一模型的正面渲染图用作首帧和静态图标，只有能播放动画时才加载 Three.js。 */
 export function RabbitMark() {
+  const paused = useContext(RabbitMotionPaused);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (paused) return;
     const canvas = canvasRef.current;
     const trigger = canvas?.closest<HTMLElement>("a, button");
     if (!canvas || !trigger || typeof WebGL2RenderingContext === "undefined") return;
@@ -36,7 +41,7 @@ export function RabbitMark() {
       reduced.removeEventListener("change", sync);
       stop?.();
     };
-  }, []);
+  }, [paused]);
 
   return (
     <span

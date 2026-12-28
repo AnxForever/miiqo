@@ -1,15 +1,27 @@
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { useSearchParams, Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Clapperboard, Film, PanelsTopLeft, ShoppingBag, ArrowRight } from "lucide-react";
-import { CanvasTab } from "@/components/home/canvas-tab";
+import type { ShowcaseDto } from "@/api/showcase/type";
+import { InspirationGallery } from "@/components/home/inspiration-gallery";
+import { useShowcase } from "@/hooks/use-showcase";
 import { Composer } from "@/components/home/composer";
-import { DramaTab } from "@/components/home/drama-tab";
-import { MarketingTab } from "@/components/home/marketing-tab";
 import { Segmented } from "@/components/home/segmented";
 import { Studio } from "@/components/miiqo/studio";
+import { PolicyLinks } from "@/components/miiqo/policy-links";
 import { useComposerStore } from "@/store/composer";
 import { takeCarry } from "@/utils/home/carry";
+
+/** 访客的项目页签只有登录入口，登录后选中对应页签才需要最近项目和新建流程。 */
+const CanvasTab = lazy(() =>
+  import("@/components/home/canvas-tab").then(({ CanvasTab }) => ({ default: CanvasTab })),
+);
+const DramaTab = lazy(() =>
+  import("@/components/home/drama-tab").then(({ DramaTab }) => ({ default: DramaTab })),
+);
+const MarketingTab = lazy(() =>
+  import("@/components/home/marketing-tab").then(({ MarketingTab }) => ({ default: MarketingTab })),
+);
 
 const workspaces = [
   {
@@ -35,10 +47,17 @@ export default function Home({
   onLogin,
   covered,
   showcase,
-}: { onLogin?: () => void; covered?: boolean; showcase?: ReactNode } = {}) {
+  guestShowcase,
+}: {
+  onLogin?: () => void;
+  covered?: boolean;
+  showcase?: ReactNode;
+  guestShowcase?: ShowcaseDto | null;
+} = {}) {
   const { t } = useTranslation("home");
   const [params, setParams] = useSearchParams();
   const active = workspaces.find((item) => item.value === params.get("create"));
+  const memberShowcase = useShowcase(!onLogin && !active);
   const fill = useComposerStore((state) => state.fill);
   useEffect(() => {
     if (onLogin) return;
@@ -95,10 +114,17 @@ export default function Home({
             </Link>
           </div>
         ) : (
-          <active.content />
+          <Suspense fallback={<div className="mq-projects" role="status" aria-busy="true" />}>
+            <active.content />
+          </Suspense>
         )}
       </div>
       {showcase}
+      {/* 弹窗期间保留画廊的筛选、滚动位置和页面高度。 */}
+      {!active && (
+        <InspirationGallery showcase={onLogin ? (guestShowcase ?? null) : memberShowcase} />
+      )}
+      <PolicyLinks home />
     </Studio>
   );
 }

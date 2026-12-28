@@ -6,17 +6,17 @@ function secondsLeft(deadline = 0) {
 }
 
 /** 同一表单中每个邮箱单独计时。关闭弹窗或切换地址后，晚到的结果只记录原地址的冷却。 */
-export function useEmailCode(email: string) {
+export function useEmailCode(email: string, savedDeadlines?: Map<string, number>) {
   const address = email.trim().toLowerCase();
   const emailInput = useRef<HTMLInputElement>(null);
   const pending = useRef(new Set<string>());
-  const deadlines = useRef(new Map<string, number>());
+  const [deadlines] = useState(() => savedDeadlines ?? new Map<string, number>());
   const [sending, setSending] = useState(false);
-  const [remaining, setRemaining] = useState(0);
+  const [remaining, setRemaining] = useState(() => secondsLeft(deadlines.get(address)));
   const coolingDown = remaining > 0;
   useEffect(() => {
     if (!coolingDown) return;
-    const update = () => setRemaining(secondsLeft(deadlines.current.get(address)));
+    const update = () => setRemaining(secondsLeft(deadlines.get(address)));
     const timer = window.setInterval(update, 1000);
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
@@ -25,13 +25,13 @@ export function useEmailCode(email: string) {
       window.removeEventListener("focus", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, [address, coolingDown]);
+  }, [address, coolingDown, deadlines]);
 
   const switchAddress = (next: string) => {
     const key = next.trim().toLowerCase();
     if (key === address) return false;
     setSending(pending.current.has(key));
-    setRemaining(secondsLeft(deadlines.current.get(key)));
+    setRemaining(secondsLeft(deadlines.get(key)));
     return true;
   };
   const isCurrent = () => {
@@ -47,12 +47,12 @@ export function useEmailCode(email: string) {
     sent: () => void,
     failed: (error: unknown) => void,
   ) => {
-    if (isPending() || secondsLeft(deadlines.current.get(address)) > 0) return;
+    if (isPending() || secondsLeft(deadlines.get(address)) > 0) return;
     pending.current.add(address);
     setSending(true);
     try {
       await request();
-      deadlines.current.set(address, Date.now() + CODE_COOLDOWN_SECONDS * 1000);
+      deadlines.set(address, Date.now() + CODE_COOLDOWN_SECONDS * 1000);
       if (!isCurrent()) return;
       setRemaining(CODE_COOLDOWN_SECONDS);
       sent();

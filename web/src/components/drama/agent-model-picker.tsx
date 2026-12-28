@@ -57,7 +57,14 @@ export function AgentModelPicker({
       variant={variant}
       icon={
         model &&
-        !stale && <ModelLogo vendor={model.vendor} name={label} className="size-4 rounded-[5px]" />
+        !stale && (
+          <ModelLogo
+            modelKey={model.key}
+            vendor={model.vendor}
+            name={label}
+            className="size-4 rounded-[5px]"
+          />
+        )
       }
       label={label}
       width="w-72"
@@ -90,7 +97,12 @@ export function AgentModelPicker({
                   active && "bg-muted font-medium",
                 )}
               >
-                <ModelLogo vendor={item.vendor} name={item.label} className="size-5" />
+                <ModelLogo
+                  modelKey={item.key}
+                  vendor={item.vendor}
+                  name={item.label}
+                  className="size-5"
+                />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
                 {blocked && (
                   <span className="text-muted-foreground shrink-0 text-[10px]">

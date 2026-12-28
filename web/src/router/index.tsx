@@ -8,17 +8,17 @@ import { Logo } from "@/components/brand/logo";
 import { DialogHost } from "@/components/dialog-host";
 import { WsRuntime } from "@/components/ws-runtime";
 import { channelsPagePath, legacyModelsRedirect } from "@/utils/admin/channel-route";
-import CanvasList from "@/pages/home/canvas-list";
 import Home from "@/pages/home";
 import HomeLayout from "@/pages/home/layout";
 import Login from "@/pages/login";
-import PayReturn from "@/pages/pay/return";
 import { useMeStore } from "@/store/me";
 import { getToken } from "@/utils/storage/token";
-import CLIPage from "@/pages/cli";
-import CLIAuthorize from "@/pages/cli/authorize";
 
 /** 入口先显示创作台。画布、剪辑器与管理后台等在用户进入对应页面后加载。 */
+const CanvasList = lazy(() => import("@/pages/home/canvas-list"));
+const CLIPage = lazy(() => import("@/pages/cli"));
+const CLIAuthorize = lazy(() => import("@/pages/cli/authorize"));
+const PayReturn = lazy(() => import("@/pages/pay/return"));
 const SharedCanvasReader = lazy(() => import("@/pages/canvas/shared-reader"));
 const CollaborationPage = lazy(() => import("@/pages/canvas/collaboration"));
 const AdminLayout = lazy(() => import("@/pages/admin/layout"));
@@ -50,6 +50,8 @@ const DramaStudio = lazy(() => import("@/pages/drama/studio"));
 const DramaWorkspace = lazy(() => import("@/pages/drama/workspace"));
 const MarketingDetail = lazy(() => import("@/pages/marketing/detail"));
 const MarketingList = lazy(() => import("@/pages/marketing"));
+const CreatorEditor = lazy(() => import("@/pages/profile/creator-editor"));
+const CreatorPublicPage = lazy(() => import("@/pages/profile/creator-page"));
 const Profile = lazy(() => import("@/pages/profile"));
 const CLIDocsPage = lazy(() => import("@/pages/cli/docs"));
 
@@ -119,6 +121,10 @@ export const router = createBrowserRouter(
       element: <RootLayout />,
       children: [
         {
+          path: "/creator/:id",
+          element: <CreatorPublicPage />,
+        },
+        {
           path: "/login",
           element: <Login />,
         },
@@ -148,6 +154,7 @@ export const router = createBrowserRouter(
                 { path: "conversations/new", element: <Navigate to="/" replace /> },
                 { path: "conversations/:id", element: <Conversation /> },
                 { path: "profile", element: <Profile /> },
+                { path: "profile/creator", element: <CreatorEditor /> },
                 /** 命令行（CLI）：自己那页，用户与后台共用同一个组件 */
                 { path: "cli", element: <CLIPage /> },
                 { path: "cli/docs", element: <CLIDocsPage /> },
@@ -183,7 +190,13 @@ export const router = createBrowserRouter(
               path: "admin",
               element: <AdminLayout />,
               children: [
-                { index: true, element: <Navigate to="ai/overview" replace /> },
+                { index: true, element: <Navigate to="operations" replace /> },
+                {
+                  path: "operations",
+                  lazy: async () => ({
+                    Component: (await import("@/pages/admin/operations")).default,
+                  }),
+                },
                 { path: "ai", element: <Navigate to="overview" replace /> },
                 {
                   path: "ai/overview",

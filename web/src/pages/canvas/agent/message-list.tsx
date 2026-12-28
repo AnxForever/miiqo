@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type Ref, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -16,14 +16,16 @@ import { toast } from "sonner";
 
 import { ChromeTooltip } from "@/components/canvas/chrome/chrome";
 import { Button } from "@/components/ui/button";
+import type { AgentAskPayload, AgentMode } from "@/api/agent/type";
 import { runStatusText } from "@/constants/agent";
 import type { AgentController } from "@/hooks/use-agent-controller";
 import { DURATION, EASE_OUT, SPRING } from "@/lib/motion";
+import { ModelLogo } from "@/components/model-logo";
 import { cn } from "@/lib/utils";
 import { describePageContext } from "@/utils/admin/assistant/page-context";
 import { parseMessage } from "@/utils/agent/chips";
 import { contextUsage, formatTokens } from "@/utils/agent/context-usage";
-import { anchoredScrollTop, trackHistoryKeys } from "@/utils/agent/message-scroll";
+import { trackHistoryKeys } from "@/utils/agent/message-scroll";
 import { withRunFooters, type FlowEntry } from "@/utils/agent/run-footer";
 import type { TimelineItem } from "@/utils/agent/timeline";
 
@@ -36,6 +38,7 @@ import type { RefNode } from "@/utils/agent/selection-refs";
 import type { NodeOption } from "./agent-editor";
 import { SelectionRefs } from "./selection-refs";
 import { ApprovalRow } from "./approval-row";
+import { directorForm } from "./director-form";
 import { InfoCard } from "./info-card";
 import { ContextChips } from "./context-chips";
 import { Markdown } from "./markdown";
@@ -45,8 +48,42 @@ import { ChangesPanel, ChangesPill, useRunChanges } from "./run-summary";
 import { ShimmerText } from "./shimmer-text";
 import { StatusLine } from "./status-line";
 
-/** 离底部多近算「在底部」：在底部时新内容自动滚动，用户往上翻看时不打扰 */
-const STICK_PX = 48;
+import { splitQuote, type AgentQuote } from "@/utils/agent/reader";
+import type { ReadingSettings } from "@/store/agent-settings";
+import { ReplyBody, SelectionTools, QuoteLine, type ReaderActions } from "./reply-reader";
+import {
+  useConversationScroll,
+  type ReadingHandle,
+  type ReadingPositions,
+} from "./use-conversation-scroll";
+
+/** 同轮里可能有多次试拍。只关联当前提问之前最近的一张双行卡。 */
+function activeTrialCard({ pending, timeline }: AgentController) {
+  if (
+    pending?.kind !== "ask" ||
+    pending.status !== "pending" ||
+    directorForm(pending.payload as AgentAskPayload) !== "trial"
+  )
+    return;
+  const end = timeline.findIndex(
+    (item) => item.type === "approval" && item.approvalId === pending.id,
+  );
+  for (let i = end - 1; i >= 0; i--) {
+    const item = timeline[i];
+    if (item.type === "approval") break;
+    if (item.type !== "card" || item.runId !== pending.run_id) continue;
+    const { card } = item;
+    if (
+      card.kind === "summary" &&
+      card.rows.length === 2 &&
+      card.rows[0].label === "A" &&
+      card.rows[1].label === "B"
+    )
+      return item.key;
+    break;
+  }
+}
+
 /** 离顶部不到这么远就去加载更早的一页：趁用户还没滚到头，翻上去时内容已经在了 */
 const LOAD_MORE_PX = 160;
 
@@ -73,6 +110,13 @@ export function MessageText({ text }: { text: string }) {
             )}
             title={`${part.chip.type}:${part.chip.id}`}
           >
+            {part.chip.type === "model" && (
+              <ModelLogo
+                modelKey={part.chip.id}
+                name={part.chip.name}
+                className="mr-1 size-4 rounded-[5px]"
+              />
+            )}
             <span className="truncate">{part.chip.name}</span>
           </span>
         ),
@@ -93,7 +137,17 @@ export function MessageList({
   nodes,
   refNodes,
   onScrolled,
+  reading,
+  positions,
+  onQuote,
+  onPrompt,
+  readerRef,
 }: {
+  reading?: ReadingSettings;
+  positions?: ReadingPositions;
+  onQuote?: (quote: AgentQuote) => void;
+  onPrompt?: (text: string, mode?: AgentMode) => void;
+  readerRef?: Ref<ReadingHandle>;
   ctl: AgentController;
   showThinking: boolean;
   /** 画布上现有的节点：改动摘要取名字 */
@@ -103,10 +157,11 @@ export function MessageList({
   /** 滚离顶部与否：顶栏据此显示分隔线 */
   onScrolled: (scrolled: boolean) => void;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const stuck = useRef(true);
-  const [showJump, setShowJump] = useState(false);
+  const { t } = useTranslation("agent");
+  const { scroller, content, progress, onScroll, jump, locate, showJump, caption } =
+    useConversationScroll(ctl.timeline, reading, positions, ctl.draftKey, readerRef);
+  const reader =
+    reading && onQuote && onPrompt ? { cite: onQuote, locate, prompt: onPrompt } : undefined;
   /** 历史项的 key：不播入场；首次渲染时已有的、往前补来的都算。渲染期派生：补来的页和新增的消息在同一次渲染里分清 */
   const keys = ctl.timeline.map((item) => item.key);
   const [history, setHistory] = useState(() => trackHistoryKeys(null, keys));
@@ -117,38 +172,24 @@ export function MessageList({
   const body = ctl.timeline.filter((item) => !isQueued(item));
   /** 每轮的改动摘要和反馈合成回答下面的一行底栏 */
   const entries = withRunFooters(body);
+  const trialCard = reader && activeTrialCard(ctl);
   /** 最后一轮的底栏常显复制和评价，历史轮悬停才出现 */
   const lastFooterKey = entries.findLast((e) => e.kind === "footer")?.key;
-
-  /** 上次看到的内容高度：只有内容真的变高了，才算「有新内容」 */
-  const lastHeight = useRef(0);
-
-  /** 内容变了：贴底就跟到底，否则（且确实长高了）提示有新内容 */
-  const follow = () => {
-    const el = scroller.current;
-    if (!el) return;
-    if (stuck.current) el.scrollTop = el.scrollHeight;
-    else if (el.scrollHeight > lastHeight.current + 1) setShowJump(true);
-    lastHeight.current = el.scrollHeight;
-  };
-  // 前面补了更早的一页：内容在上面变高了，滚动位置跟着补偿，视线才不跳。要排在 follow 前面，免得把补出来的高度当成新内容
-  const firstKey = ctl.timeline[0]?.key;
-  const prevFirstKey = useRef<string | undefined>(undefined);
-  useLayoutEffect(() => {
-    const el = scroller.current;
-    if (
-      el &&
-      prevFirstKey.current !== undefined &&
-      firstKey !== prevFirstKey.current &&
-      !stuck.current
-    ) {
-      el.scrollTop = anchoredScrollTop(el.scrollTop, lastHeight.current, el.scrollHeight);
-      lastHeight.current = el.scrollHeight;
-    }
-    prevFirstKey.current = firstKey;
-  });
-  // 每次渲染（新消息、流式文字）后跟随
-  useLayoutEffect(follow);
+  const tail = entries.at(-1);
+  const suggest =
+    reader &&
+    !reading?.focusReading &&
+    !ctl.busy &&
+    !ctl.sending &&
+    tail?.kind === "footer" &&
+    tail.copyText &&
+    ctl.state.runs?.[tail.runId]?.status === "succeeded";
+  const next =
+    ctl.currentMode === "script"
+      ? (["storyboardNext", "followShots"] as const)
+      : ctl.currentMode === "storyboard"
+        ? (["pickPrompt", "followPrompt"] as const)
+        : (["followSummary", "followNext"] as const);
 
   // 快到顶了就取更早的一页；内容还不够一屏（滚不动）时也要取，直到铺满或没有更早的
   const canLoadOlder = ctl.hasMoreOlder && !ctl.loadingOlder && !ctl.olderFailed;
@@ -156,42 +197,49 @@ export function MessageList({
     const el = scroller.current;
     if (el && canLoadOlder && el.scrollTop < LOAD_MORE_PX) ctl.loadOlder();
   });
-  // 渲染之外的高度变化（展开、图片加载）也跟随
-  useEffect(() => {
-    const el = content.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => follow());
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const jumpToBottom = () => {
-    const el = scroller.current;
-    if (!el) return;
-    stuck.current = true;
-    setShowJump(false);
-    el.scrollTo({ top: el.scrollHeight, behavior: reduce ? "auto" : "smooth" });
-  };
-
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      {reader && (
+        <>
+          <div
+            ref={progress}
+            aria-hidden
+            className="bg-foreground/40 pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 origin-left"
+            style={{ transform: "scaleX(0)" }}
+          />
+          <SelectionTools viewport={scroller} onQuote={reader.cite} />
+        </>
+      )}
       <div
+        data-agent-list=""
+        data-reading-size={reading?.textSize}
+        data-reading-spacing={reading?.spacing}
         ref={scroller}
         className="agent-fade-y min-h-0 flex-1 [overflow-anchor:none] overflow-y-auto"
         onScroll={(e) => {
           const el = e.currentTarget;
-          stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
-          if (stuck.current) setShowJump(false);
+          onScroll();
           onScrolled(el.scrollTop > 4);
           if (canLoadOlder && el.scrollTop < LOAD_MORE_PX) ctl.loadOlder();
         }}
       >
-        <div ref={content} className="relative flex flex-col gap-3 px-4 pt-3 pb-2">
+        <div
+          ref={content}
+          className={cn("relative flex flex-col gap-3 px-4 pt-3 pb-2", reader && "gap-4 pt-4 pb-4")}
+        >
           {entries.map((entry) => {
             if (entry.kind === "item") {
               const { item } = entry;
               if (item.type === "assistant" && item.streaming && !item.text) return null;
+              if (
+                reading?.focusReading &&
+                item.type === "activity" &&
+                item.status === "done" &&
+                !item.errors
+              )
+                return null;
             }
+            if (reading?.focusReading && entry.kind === "footer" && !entry.summary) return null;
             const fresh =
               !historyKeys.has(entry.key) &&
               !reduce &&
@@ -200,6 +248,7 @@ export function MessageList({
             return (
               <motion.div
                 key={entry.key}
+                data-entry={entry.key}
                 // 底栏接在状态行刚退场的位置：只淡入、不位移，回答结束时不再有东西上下跳
                 initial={
                   fresh ? (entry.kind === "footer" ? { opacity: 0 } : { opacity: 0, y: 6 }) : false
@@ -213,19 +262,41 @@ export function MessageList({
                     ctl={ctl}
                     nodes={nodes}
                     quiet={entry.key !== lastFooterKey}
+                    reader={reader}
                   />
                 ) : (
                   <Item
                     item={entry.item}
                     copied={entry.copied}
+                    activePair={entry.key === trialCard}
                     ctl={ctl}
-                    showThinking={showThinking}
+                    showThinking={showThinking && !reading?.focusReading}
+                    reader={reader}
                     refNodes={refNodes}
                   />
                 )}
               </motion.div>
             );
           })}
+          {suggest && (
+            <button
+              type="button"
+              className="hover:bg-chrome-hover text-muted-foreground hover:text-foreground ring-chrome-border focus-visible:ring-node-ring/60 flex min-h-9 items-center gap-1 self-start rounded-full px-3 text-xs ring-1 outline-none focus-visible:ring-2"
+              onClick={() =>
+                reader.prompt(
+                  t(`growth.${next[1]}`),
+                  ctl.currentMode === "script"
+                    ? "storyboard"
+                    : ctl.currentMode === "storyboard"
+                      ? "prompt"
+                      : undefined,
+                )
+              }
+            >
+              <Sparkles aria-hidden className="size-3.5" />
+              {t(`growth.${next[0]}`)}
+            </button>
+          )}
           {/* popLayout：状态行退场时不再占位，上面的底栏直接接在它的位置，内容高度不会先多后少 */}
           <AnimatePresence mode="popLayout">
             {ctl.statusLine && <StatusLine key={ctl.statusLine.runId} line={ctl.statusLine} />}
@@ -263,7 +334,7 @@ export function MessageList({
         {showJump && (
           <motion.button
             type="button"
-            aria-label="回到底部"
+            aria-label={caption || t("reader.bottom")}
             initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={
@@ -272,10 +343,14 @@ export function MessageList({
                 : { opacity: 0, scale: 0.9, transition: { duration: DURATION.fast * 0.7 } }
             }
             transition={{ duration: DURATION.fast, ease: EASE_OUT }}
-            onClick={jumpToBottom}
-            className="agent-raised bg-popover text-muted-foreground hover:text-foreground focus-visible:ring-node-ring/60 absolute bottom-2 left-1/2 -ml-3.5 grid size-7 place-items-center rounded-full outline-none focus-visible:ring-2"
+            onClick={jump}
+            className={cn(
+              "agent-raised bg-popover text-muted-foreground hover:text-foreground focus-visible:ring-node-ring/60 absolute bottom-2 left-1/2 z-10 flex h-8 -translate-x-1/2 items-center justify-center gap-1 rounded-full text-xs outline-none focus-visible:ring-2",
+              caption ? "px-3" : "w-8",
+            )}
           >
             <ArrowDown className="size-3.5" />
+            {caption}
           </motion.button>
         )}
       </AnimatePresence>
@@ -285,6 +360,7 @@ export function MessageList({
 
 /** 一轮回答下面的底栏：改动胶囊 + 复制 + 评价，改动明细在下方展开 */
 function RunFooter({
+  reader,
   entry,
   ctl,
   nodes,
@@ -294,11 +370,22 @@ function RunFooter({
   ctl: AgentController;
   nodes: NodeOption[];
   quiet: boolean;
+  reader?: ReaderActions;
 }) {
   if (!entry.summary)
-    return <RunFeedback runId={entry.runId} ctl={ctl} copyText={entry.copyText} quiet={quiet} />;
+    return (
+      <RunFeedback
+        runId={entry.runId}
+        ctl={ctl}
+        copyText={entry.copyText}
+        sourceSeq={entry.sourceSeq}
+        quiet={quiet}
+        reader={reader}
+      />
+    );
   return (
     <RunFooterWithChanges
+      reader={reader}
       entry={entry}
       summary={entry.summary}
       ctl={ctl}
@@ -309,6 +396,7 @@ function RunFooter({
 }
 
 function RunFooterWithChanges({
+  reader,
   entry,
   summary,
   ctl,
@@ -320,6 +408,7 @@ function RunFooterWithChanges({
   ctl: AgentController;
   nodes: NodeOption[];
   quiet: boolean;
+  reader?: ReaderActions;
 }) {
   const changes = useRunChanges(summary, ctl, nodes);
   return (
@@ -327,10 +416,43 @@ function RunFooterWithChanges({
       runId={entry.runId}
       ctl={ctl}
       copyText={entry.copyText}
+      sourceSeq={entry.sourceSeq}
       quiet={quiet}
+      reader={reader}
       leading={<ChangesPill changes={changes} />}
       below={<ChangesPanel changes={changes} />}
     />
+  );
+}
+
+function UserBubble({
+  text,
+  reader,
+  nested = false,
+}: {
+  text: string;
+  reader?: ReaderActions;
+  nested?: boolean;
+}) {
+  const parsed = reader && splitQuote(text);
+  const body = <MessageText text={parsed?.body ?? text} />;
+  return (
+    <>
+      {parsed && reader && (
+        <QuoteLine quote={parsed.quote} onLocate={() => reader.locate(parsed.quote)} />
+      )}
+      {nested ? (
+        body
+      ) : (
+        <div
+          data-reader-bubble=""
+          data-slot="agent-user-message"
+          className="agent-inset bg-foreground/7 max-w-[88%] rounded-2xl rounded-br-sm px-3 py-2 text-[13.5px] leading-[1.7] break-words whitespace-pre-wrap"
+        >
+          {body}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -340,6 +462,8 @@ function MessagePageContext({ context }: { context: Parameters<typeof describePa
 }
 
 function Item({
+  activePair,
+  reader,
   item,
   copied,
   ctl,
@@ -347,6 +471,8 @@ function Item({
   refNodes,
 }: {
   item: TimelineItem;
+  reader?: ReaderActions;
+  activePair: boolean;
   /** 这段回答的复制在底栏上 */
   copied: boolean;
   ctl: AgentController;
@@ -355,31 +481,28 @@ function Item({
 }) {
   switch (item.type) {
     case "user":
-      if (item.steerId) return <Steer item={item} ctl={ctl} />;
+      if (item.steerId) return <Steer item={item} ctl={ctl} reader={reader} />;
       return (
         <div className="flex flex-col items-end gap-1">
           {item.steer && <span className="text-muted-foreground text-[11px]">插话</span>}
           <SelectionRefs ids={item.selection} nodes={refNodes} />
           {item.pageContext && <MessagePageContext context={item.pageContext} />}
           <MessageAttachments items={item.attachments} />
-          <div
-            data-slot="agent-user-message"
-            className="agent-inset bg-foreground/7 max-w-[88%] rounded-2xl rounded-br-sm px-3 py-2 text-[13.5px] leading-[1.7] break-words whitespace-pre-wrap"
-          >
-            <MessageText text={item.text} />
-          </div>
+          <UserBubble text={item.text} reader={reader} />
         </div>
       );
     case "assistant":
-      return <Assistant item={item} showThinking={showThinking} copied={copied} />;
+      return (
+        <Assistant item={item} showThinking={showThinking} copied={copied} creative={!!reader} />
+      );
     case "activity":
       return <ActivityGroup item={item} />;
     case "approval":
-      return <ApprovalRow approvalId={item.approvalId} ctl={ctl} />;
+      return <ApprovalRow approvalId={item.approvalId} ctl={ctl} creative={!!reader} />;
     case "card":
-      return <InfoCard card={item.card} scope={ctl.scope} />;
+      return <InfoCard card={item.card} scope={ctl.scope} activePair={activePair} />;
     case "status":
-      return <StatusCard item={item} ctl={ctl} />;
+      return <StatusCard item={item} ctl={ctl} onPrompt={reader?.prompt} />;
     case "compaction":
       return <CompactionDivider item={item} window={ctl.context.window} />;
     case "settled":
@@ -488,9 +611,11 @@ function CompactionDivider({
  * 运行结束也没读到的是琥珀色虚线，用户还没发新消息时给「作为新消息发送」。排队中的在输入框顶部（steer-tray）。
  */
 function Steer({
+  reader,
   item,
   ctl,
 }: {
+  reader?: ReaderActions;
   item: Extract<TimelineItem, { type: "user" }>;
   ctl: AgentController;
 }) {
@@ -532,7 +657,7 @@ function Steer({
           !missed && "agent-inset bg-foreground/7",
         )}
       >
-        <MessageText text={item.text} />
+        <UserBubble reader={reader} text={item.text} nested />
       </motion.div>
     </div>
   );
@@ -543,10 +668,12 @@ function Steer({
  * 悬停或聚焦时右下角浮出复制（不占布局高度）。
  */
 export function Assistant({
+  creative = false,
   item,
   showThinking,
   copied,
 }: {
+  creative?: boolean;
   item: Extract<TimelineItem, { type: "assistant" }>;
   showThinking: boolean;
   /** 复制按钮在这一轮的底栏上，这里不再重复 */
@@ -584,11 +711,14 @@ export function Assistant({
           )}
         </div>
       )}
-      {item.text && (
-        <div className="text-foreground/92 text-[13.5px] leading-[1.7] break-words">
-          <Markdown text={item.text} />
-        </div>
-      )}
+      {item.text &&
+        (creative ? (
+          <ReplyBody text={item.text} seq={item.seq} streaming={item.streaming} />
+        ) : (
+          <div className="text-foreground/92 text-[13.5px] leading-[1.7] break-words">
+            <Markdown text={item.text} />
+          </div>
+        ))}
       {/* 复制按钮浮在消息右下角、悬停才出现，不占布局高度：回答结束时不会因为它多出一行 */}
       {item.text && !item.streaming && !copied && (
         <ChromeTooltip label="复制">
@@ -647,41 +777,79 @@ function Card({
 
 /** 运行的非正常收尾：失败、停止、暂停；可继续的给「继续」，早先设过额度又用完的旧运行可以追加额度 */
 function StatusCard({
+  onPrompt,
   item,
   ctl,
 }: {
+  onPrompt?: (text: string, mode?: AgentMode) => void;
   item: Extract<TimelineItem, { type: "status" }>;
   ctl: AgentController;
 }) {
   const text = runStatusText(item.status, item.title, item.hint);
-  const canResume = ["interrupted", "budget_exhausted", "step_limit", "timeout"].includes(
-    item.status,
-  );
+  const { t } = useTranslation("agent");
+  const canResume = ["interrupted", "budget_exhausted", "step_limit"].includes(item.status);
+  const [resuming, setResuming] = useState(false);
+  const topUp = item.status === "budget_exhausted";
+  const original = ctl.state.events?.find(
+    (e) => e.run_id === item.runId && e.type === "message.user" && !e.data?.steer,
+  )?.data?.text;
+  const reedit =
+    onPrompt &&
+    !ctl.busy &&
+    typeof original === "string" &&
+    !!original &&
+    (item.status === "timeout" || item.status === "failed" || item.status === "canceled");
   // 只有这一轮是最新的、画布上没有别的运行时，「继续」才有意义
   const live = ctl.state.runs[item.runId];
-  const resumable = canResume && !ctl.busy && live?.status === item.status;
+  const latestRun = canResume && ctl.state.events?.findLast((e) => e.type === "run.status")?.run_id;
+  const resumable =
+    canResume &&
+    !ctl.busy &&
+    live?.status === item.status &&
+    (!latestRun || latestRun === item.runId);
+  const resume = async () => {
+    if (resuming || !resumable) return;
+    setResuming(true);
+    try {
+      if (topUp) await ctl.resume(item.runId, 20);
+      else await ctl.resume(item.runId);
+    } finally {
+      setResuming(false);
+    }
+  };
   const failed = item.status === "failed" || item.status === "timeout";
   return (
     <Card
       tone={failed ? "error" : "neutral"}
       icon={failed ? <TriangleAlert className="size-4" /> : <CircleStop className="size-4" />}
       actions={
-        resumable && (
-          <>
-            {item.status === "budget_exhausted" && (
-              <Button size="sm" variant="outline" onClick={() => void ctl.resume(item.runId, 20)}>
-                追加 20 根胡萝卜并继续
-              </Button>
-            )}
-            <Button size="sm" variant="outline" onClick={() => void ctl.resume(item.runId)}>
-              <Play /> 继续
+        reedit ? (
+          <Button size="sm" variant="outline" onClick={() => onPrompt(original)}>
+            {t("reader.reedit")}
+          </Button>
+        ) : (
+          resumable && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={resuming}
+              aria-busy={resuming}
+              onClick={() => void resume()}
+            >
+              <Play />
+              {topUp ? t("reader.topUp", { count: 20 }) : t("reader.resume")}
             </Button>
-          </>
+          )
         )
       }
     >
       <p className="font-medium">{text?.title ?? "运行结束"}</p>
-      <p className="text-muted-foreground">{item.error || text?.hint}</p>
+      <p className="text-muted-foreground">
+        {item.error ||
+          (item.status === "timeout"
+            ? t(reedit ? "reader.timedOut" : "runStatus.timeout.hint")
+            : text?.hint)}
+      </p>
     </Card>
   );
 }

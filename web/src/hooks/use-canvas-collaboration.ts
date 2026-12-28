@@ -2,6 +2,7 @@ import { compareCanvasVersions, type CanvasVersion } from "@/utils/canvas/collab
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import i18n from "i18next";
 import {
   commitCollaboration,
   getCollaboration,
@@ -381,6 +382,10 @@ export function useCanvasCollaboration(snapshot: CanvasCollaborationSnapshot) {
           }
           render();
         }
+        // 没有可发的批次也要结束“同步中”，包括只修改了被冲突阻塞的草稿。
+        if (!signal.aborted && access.current && access.current !== "viewer") {
+          setStatus(collaborationSaveStatus(session));
+        }
         return (
           !signal.aborted &&
           !!access.current &&
@@ -523,9 +528,9 @@ export function useCanvasCollaboration(snapshot: CanvasCollaborationSnapshot) {
         trace?.("notice", event.data.revision);
       if (event.type === "canvas.collaboration" && event.data.transferPending) {
         if (access.current === "editor" && event.data.epoch === epoch) {
-          toast.warning("所有者正在尝试转移画布", {
+          toast.warning(i18n.t("collab:sharing.transferPending"), {
             id: `canvas-transfer-${canvas.id}`,
-            description: "转移成功后，你将失去原画布的访问权限。",
+            description: i18n.t("collab:sharing.transferPendingDescription"),
           });
         }
         return;
@@ -730,9 +735,10 @@ export function useCanvasCollaboration(snapshot: CanvasCollaborationSnapshot) {
   const redo = useCallback(() => requestHistory(true), [requestHistory]);
   const retrySync = useCallback(() => flush(true), [flush]);
   const resolve = (id: string, applyDraft: boolean, reviewRevision?: CanvasVersion) => {
+    if (!active.current || !access.current || access.current === "viewer") return;
     capture();
     if (!session.resolve(id, applyDraft, reviewRevision)) {
-      toast.info("画布已更新，请重新比较草稿");
+      toast.info(i18n.t("collab:sharing.draftOutdated"));
     }
     render();
     void flush();

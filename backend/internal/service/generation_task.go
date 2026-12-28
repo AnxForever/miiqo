@@ -87,15 +87,16 @@ type GenerationTaskObserver interface {
 
 // GenerationTaskDeps 是任务服务的依赖，全部以接口注入。
 type GenerationTaskDeps struct {
-	FiledAssets provider.StrictFiledAssetResolver
-	Repo        GenerationTaskRepo
-	Registry    provider.Registry
-	Executor    provider.Executor
-	Assets      provider.AssetStore
-	Broadcaster ws.Broadcaster // 为 nil 时不推送
-	Config      config.AI
-	Limits      TaskLimits        // 初始积分与并发上限的运行时来源（系统设置 + 单用户覆盖）；为 nil 时只用 Config
-	Covers      CanvasCoverSetter // 任务成功时把第一张生成的图写成画布封面；为 nil 时不写
+	PaidMuseVideo bool // 米可已到账的充值本金可使用视频中转站
+	FiledAssets   provider.StrictFiledAssetResolver
+	Repo          GenerationTaskRepo
+	Registry      provider.Registry
+	Executor      provider.Executor
+	Assets        provider.AssetStore
+	Broadcaster   ws.Broadcaster // 为 nil 时不推送
+	Config        config.AI
+	Limits        TaskLimits        // 初始积分与并发上限的运行时来源（系统设置 + 单用户覆盖）；为 nil 时只用 Config
+	Covers        CanvasCoverSetter // 任务成功时把第一张生成的图写成画布封面；为 nil 时不写
 }
 
 // GenerationTaskOption 用于替换可注入的部分（主要给测试用）。
@@ -114,18 +115,19 @@ func WithTaskClock(now func() time.Time) GenerationTaskOption {
 // GenerationTaskService 负责任务的提交、取消、查询、状态迁移与积分事务，并实现 provider.TaskStore。
 // worker（internal/provider/worker）只通过本服务导出的迁移方法改变任务状态，自己不碰事务和积分。
 type GenerationTaskService struct {
-	filedAssets  provider.StrictFiledAssetResolver
-	repo         GenerationTaskRepo
-	registry     provider.Registry
-	executor     provider.Executor
-	assets       provider.AssetStore
-	broadcaster  ws.Broadcaster
-	cfg          config.AI
-	limits       TaskLimits
-	covers       CanvasCoverSetter
-	nodeBackfill CanvasNodeBackfiller
-	observer     GenerationTaskObserver
-	canvasBus    *ws.CanvasCollaborationBus
+	paidMuseVideo bool
+	filedAssets   provider.StrictFiledAssetResolver
+	repo          GenerationTaskRepo
+	registry      provider.Registry
+	executor      provider.Executor
+	assets        provider.AssetStore
+	broadcaster   ws.Broadcaster
+	cfg           config.AI
+	limits        TaskLimits
+	covers        CanvasCoverSetter
+	nodeBackfill  CanvasNodeBackfiller
+	observer      GenerationTaskObserver
+	canvasBus     *ws.CanvasCollaborationBus
 
 	validateInput func(kind string, caps modelcfg.Capabilities, input map[string]any) (map[string]any, []modelcfg.FieldError)
 	now           func() time.Time
@@ -141,6 +143,7 @@ var (
 // NewGenerationTaskService 创建任务服务；Broadcaster 为 nil 时换成空实现，调用方不用判空。
 func NewGenerationTaskService(deps GenerationTaskDeps, opts ...GenerationTaskOption) *GenerationTaskService {
 	s := &GenerationTaskService{
+		paidMuseVideo: deps.PaidMuseVideo,
 		filedAssets:   deps.FiledAssets,
 		repo:          deps.Repo,
 		registry:      deps.Registry,

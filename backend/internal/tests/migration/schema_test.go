@@ -21,6 +21,10 @@ import (
 // autoMigrateOnly 是 GORM 标签表达不了、只在 SQL 迁移里存在的结构，结构一致性比较时跳过。
 // 每一项都要写明原因。
 var autoMigrateOnly = map[string]bool{
+	// 经营日报按已入账时间过滤，且只覆盖 credited 订单；GORM 标签无法在这里表达跨字段的部分索引。
+	"index idx_payment_orders_credited_at": true,
+	// 经营日报按用户注册时间过滤；CreatedAt 来自 BaseModel，无法只给 users 表追加该索引标签。
+	"index idx_users_created_at": true,
 	// worker 扫描非终态任务用的部分索引，GORM 的 where 标签写不了 IN 列表
 	"index idx_task_poll": true,
 	// 名额与排队相关的部分索引（条件带 IN 列表或 IS NULL），见 0007_task_queue.sql

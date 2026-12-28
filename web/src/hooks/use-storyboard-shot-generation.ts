@@ -1,5 +1,6 @@
-import { useCallback, useRef } from "react";
-import { useReactFlow } from "@xyflow/react";
+import { useCallback, useMemo, useRef } from "react";
+import { useReactFlow, useStore } from "@xyflow/react";
+import { useShallow } from "zustand/react/shallow";
 import i18n from "i18next";
 import { toast } from "sonner";
 
@@ -16,6 +17,8 @@ import { pickDefaultModel } from "@/utils/canvas/default-model";
 import { newNodeLabel } from "@/utils/canvas/node-label";
 import { DEFAULT_NODE_ASPECT, nodeFrameSize } from "@/utils/canvas/node-frame";
 import { placeInColumn } from "@/utils/canvas/place-beside";
+import { quoteBatch } from "@/utils/pricing/quote";
+import { currentOp, manualRefs, priceSpecOf, toAssetNumber } from "@/utils/tasks/capabilities";
 import { buildShotImageNode } from "@/utils/storyboard/image-node";
 import { shotImagePrompt } from "@/utils/storyboard/prompt";
 import { batchImagePlan } from "@/utils/storyboard/shot-image";
@@ -25,6 +28,58 @@ import { deriveVideoNodeView } from "@/utils/tasks/node-view";
 
 /** 改完提示词后等一小会儿再提交：节点要重新渲染一次，提交读的才是新的提示词 */
 const SETTLE_MS = 60;
+
+/** 复用节点沿用原有模型、张数和参考图；新节点使用画布默认模型。 */
+function useShotImagePrices(shots: StoryboardShot[]) {
+  const { models } = useRemoteModels("image");
+  const preferred = useSettingsStore((s) => s.defaultModels.image);
+  const linked = useStore(
+    useShallow((state) =>
+      shots.map((shot) => {
+        const node = shot.imageNodeId ? state.nodeLookup.get(shot.imageNodeId) : undefined;
+        return node?.data.kind === "image" ? (node.data as CanvasNode["data"]) : undefined;
+      }),
+    ),
+  );
+  const references = useStore(
+    useShallow((state) => {
+      const targets = new Set<string>();
+      for (const edge of state.edges) {
+        const source = state.nodeLookup.get(edge.source)?.data;
+        if (
+          (source?.kind === "image" || source?.kind === "character") &&
+          source.status !== "running" &&
+          toAssetNumber(source.assetId) !== null &&
+          state.nodeLookup.get(edge.target)?.data.outpaintFrom !== edge.source
+        ) {
+          targets.add(edge.target);
+        }
+      }
+      return targets;
+    }),
+  );
+  return useMemo(() => {
+    const fallback = pickDefaultModel(preferred, models);
+    const prices = new Map<string, ReturnType<typeof quoteBatch>>();
+    shots.forEach((shot, index) => {
+      const data = linked[index];
+      const key = data ? data.model : fallback;
+      const model = key ? models.find((item) => item.key === key) : models[0];
+      if (!model?.pricing || model.pricing.pending) return;
+      const params = data?.params ?? {};
+      const hasImage =
+        manualRefs(params, "images").length > 0 ||
+        (!!shot.imageNodeId && references.has(shot.imageNodeId));
+      const spec = priceSpecOf(model.capabilities, {
+        ...params,
+        op: currentOp(model.capabilities, params, hasImage),
+        prompt: shotImagePrompt(shot),
+      });
+      prices.set(shot.id, quoteBatch(model.pricing, model.capabilities, spec));
+    });
+    return prices;
+  }, [shots, models, preferred, linked, references]);
+}
 
 /**
  * 分镜表按行生成（PRD 6.5）：
@@ -39,15 +94,15 @@ const SETTLE_MS = 60;
  * - locate：关掉弹窗，把画布飞到关联节点。
  * 结果不用回填：分镜图格、视频格实时读关联节点。
  * @param storyboardId 分镜表节点 id
+ * @param shots 正在编辑的镜头，行内和批量确认共用当前报价
  */
-export function useStoryboardShotGeneration(storyboardId: string) {
+export function useStoryboardShotGeneration(storyboardId: string, shots: StoryboardShot[]) {
   const { getNode, getNodes, addNodes, addEdges, updateNodeData } = useReactFlow<
     CanvasNode,
     CanvasEdge
   >();
   const focusNode = useFocusNode();
-  // 让图片模型清单开始加载：新节点要等它才能提交
-  useRemoteModels("image");
+  const imagePrices = useShotImagePrices(shots);
   /** 正在处理的行：同一行连点只处理一次，免得建出两个节点 */
   const busy = useRef(new Set<string>());
 
@@ -283,5 +338,5 @@ export function useStoryboardShotGeneration(storyboardId: string) {
     [focusNode],
   );
 
-  return { generateImage, planImages, generateImages, generateVideo, locate };
+  return { generateImage, planImages, imagePrices, generateImages, generateVideo, locate };
 }

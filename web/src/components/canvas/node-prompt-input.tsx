@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, Loader2, Maximize2 } from "lucide-react";
 
@@ -56,8 +56,8 @@ export type SecondarySubmit = {
   label: string;
   /** 此刻不能点的原因；可以点为 null */
   blockedReason: string | null;
-  /** 比发送键多花的积分（最低单价），加进这个按钮显示的积分里 */
-  extraCredits: number;
+  /** 附加任务的预估费用，模型未就绪时合计也暂时未知。 */
+  extraCredits: number | undefined;
   onSubmit: () => void;
 };
 
@@ -186,6 +186,7 @@ function PromptFooter({
 }: PromptFooterProps) {
   const sendTitle = sendKeyHint ? `${creditsTitle} · ${sendKeyHint}` : creditsTitle;
   const { t } = useTranslation(["canvas", "generation"]);
+  const reduce = useReducedMotion();
   return (
     <div className="flex min-w-0 flex-col gap-3">
       {notice && (
@@ -202,7 +203,7 @@ function PromptFooter({
         </p>
       )}
 
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <ModelMenu
           models={models}
           model={model}
@@ -221,13 +222,20 @@ function PromptFooter({
           {secondarySubmit && (
             <SubmitPill
               label={secondarySubmit.label}
-              credits={credits === undefined ? undefined : credits + secondarySubmit.extraCredits}
+              credits={
+                credits === undefined || secondarySubmit.extraCredits === undefined
+                  ? undefined
+                  : credits + secondarySubmit.extraCredits
+              }
               creditsIsMax={creditsIsMax}
               title={
                 busy
-                  ? "生成中"
+                  ? t("generation:pending.running")
                   : (secondarySubmit.blockedReason ??
-                    `形象 ${credits ?? "—"} 根胡萝卜，音色约 ${secondarySubmit.extraCredits} 根胡萝卜`)
+                    t("mediaNode.voiceCost", {
+                      image: credits ?? "—",
+                      voice: secondarySubmit.extraCredits ?? "—",
+                    }))
               }
               blocked={busy || !!secondarySubmit.blockedReason}
               busy={busy}
@@ -240,8 +248,8 @@ function PromptFooter({
           </span>
           <motion.button
             type="button"
-            whileTap={blocked ? undefined : { scale: 0.92 }}
-            whileHover={blocked ? undefined : { scale: 1.05 }}
+            whileTap={blocked || reduce ? undefined : TAP}
+            whileHover={blocked || reduce ? undefined : { scale: 1.05 }}
             aria-label={busy ? t("generation:pending.running") : t("mediaNode.generate")}
             disabled={blocked}
             onClick={onSubmit}
@@ -251,7 +259,7 @@ function PromptFooter({
             )}
           >
             {busy ? (
-              <Loader2 className="size-4 animate-spin" />
+              <Loader2 className="size-4 motion-safe:animate-spin" />
             ) : (
               <ArrowUp className="size-4 stroke-[2.5]" />
             )}
@@ -281,6 +289,8 @@ function SubmitPill({
   busy?: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation("generation");
+  const reduce = useReducedMotion();
   return (
     // 不能点的按钮收不到鼠标事件，悬停说明挂在外层
     <span className="flex items-center gap-3" title={title}>
@@ -290,9 +300,9 @@ function SubmitPill({
       </span>
       <motion.button
         type="button"
-        whileTap={blocked ? undefined : { scale: 0.92 }}
-        whileHover={blocked ? undefined : { scale: 1.05 }}
-        aria-label={busy ? "生成中" : label}
+        whileTap={blocked || reduce ? undefined : TAP}
+        whileHover={blocked || reduce ? undefined : { scale: 1.05 }}
+        aria-label={busy ? t("pending.running") : label}
         disabled={blocked}
         onClick={onClick}
         className={cn(
@@ -302,7 +312,7 @@ function SubmitPill({
       >
         {label}
         {busy ? (
-          <Loader2 className="size-4 animate-spin" />
+          <Loader2 className="size-4 motion-safe:animate-spin" />
         ) : (
           <ArrowUp className="size-4 stroke-[2.5]" />
         )}
@@ -322,13 +332,13 @@ export function NodePromptInput({
   onValueChange,
   beginComposition,
   presenceNode,
-  placeholder = "写下你想要的内容",
+  placeholder,
   models,
   modelId,
   onModelChange,
   running,
   onSubmit,
-  submitHint = "这类节点还没接入生成服务",
+  submitHint,
   canSubmit: canSubmitOverride,
   hint: hintOverride,
   submitting,
@@ -351,7 +361,8 @@ export function NodePromptInput({
   width = 480,
   className,
 }: NodePromptInputProps) {
-  const { t } = useTranslation("canvas");
+  const { t } = useTranslation(["canvas", "generation"]);
+  const reduce = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const editorRef = useRef<PromptEditorHandle>(null);
   /** 放大编辑弹窗里的编辑器；弹窗关了就是 null */
@@ -397,14 +408,28 @@ export function NodePromptInput({
   // disabled 的按钮本身收不到鼠标事件，提示挂在外面那层上
   const hint =
     hintOverride ??
-    (running ? "生成中" : !onSubmit ? submitHint : value.trim() ? "开始生成" : "先写点提示词");
+    (running
+      ? t("generation:pending.running")
+      : !onSubmit
+        ? (submitHint ?? t("mediaNode.unavailable"))
+        : value.trim()
+          ? t("mediaNode.generate")
+          : t("mediaNode.inputHint"));
   const creditsTitle =
     credits === undefined
       ? hint
-      : `${hint} · ${creditsIsMax ? "最多冻结" : "本次消耗"} ${credits} 根胡萝卜${creditsDetail ? `（${creditsDetail}）` : ""}${
-          creditsIsMax ? "，完成后按实际用量结算" : ""
-        }${availableCredits == null ? "" : `，当前可用 ${availableCredits}`}`;
-  const promptPlaceholder = promptDisabled && promptNote ? promptNote : placeholder;
+      : [
+          hint,
+          t(creditsIsMax ? "mediaNode.hold" : "mediaNode.cost", { amount: credits }),
+          creditsDetail,
+          typeof availableCredits === "number"
+            ? t("mediaNode.balance", { amount: availableCredits })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+  const promptPlaceholder =
+    promptDisabled && promptNote ? promptNote : (placeholder ?? t("mediaNode.promptFallback"));
   const length = promptTextLength(value);
   /** 字数上限跟当前模型走；模型没给时用编辑器兜底值 */
   const limit = promptMaxLength && promptMaxLength > 0 ? promptMaxLength : PROMPT_MAX_LENGTH;
@@ -435,7 +460,7 @@ export function NodePromptInput({
       <div
         style={{ width }}
         className={cn(
-          "nodrag nopan bg-panel text-popover-foreground ring-foreground/5 flex flex-col gap-3 rounded-2xl p-4 text-left shadow-2xl ring-1",
+          "nodrag nopan bg-panel text-popover-foreground ring-foreground/5 flex min-w-0 max-w-[calc(100dvw-1.5rem)] flex-col gap-3 rounded-2xl p-4 text-left shadow-2xl ring-1",
           // 放大编辑时面板藏起来（弹窗是 Portal 渲染到 body 的，不受影响）；用 invisible 保留占位，布局不跳
           expanded && "invisible",
           className,
@@ -447,7 +472,7 @@ export function NodePromptInput({
             {!hidePrompt && (
               <motion.button
                 type="button"
-                whileTap={TAP}
+                whileTap={reduce ? undefined : TAP}
                 aria-label={t("mediaNode.expandPrompt")}
                 title={t("mediaNode.expandPrompt")}
                 disabled={promptDisabled}
@@ -491,7 +516,10 @@ export function NodePromptInput({
         <PromptFooter {...footer} sendKeyHint={t("mediaNode.sendKeyEnter")} />
 
         <Dialog open={expanded} onOpenChange={setExpanded}>
-          <DialogContent className="sm:max-w-4xl" {...canvasDialogGuards}>
+          <DialogContent
+            className="max-h-[92dvh] overflow-y-auto overscroll-contain sm:max-w-4xl"
+            {...canvasDialogGuards}
+          >
             {/* 不显示标题，但 Radix 要求弹窗有标题，留给读屏软件 */}
             <DialogTitle className="sr-only">{t("mediaNode.editPrompt")}</DialogTitle>
             {/* 引用条和面板里是同一份：同一个元素、同一个上下文，点击插入落到下面这个编辑器 */}
@@ -509,6 +537,7 @@ export function NodePromptInput({
               disabled={promptDisabled}
               mention={mention}
               onSubmit={() => {
+                if (blocked) return;
                 setExpanded(false);
                 submit();
               }}
@@ -523,6 +552,7 @@ export function NodePromptInput({
               {...footer}
               sendKeyHint={t("mediaNode.sendKeyModEnter")}
               onSubmit={() => {
+                if (blocked) return;
                 setExpanded(false);
                 submit();
               }}

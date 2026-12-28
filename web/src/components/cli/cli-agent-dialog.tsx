@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import ClaudeCode from "@lobehub/icons/es/ClaudeCode/components/Color";
@@ -16,19 +17,17 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/admin-ui/dialog";
-import { cn } from "@/lib/utils";
 import { copyCLIAgentPrompt } from "@/utils/cli/install";
 
-/** 顶部那排终端 Agent：都能跑 vc 并读随包技能。center 是中间放大的那一个 */
+/** 顶部那排终端 Agent：都能跑 vc 并读随包技能，单选后生成专属接入提示 */
 export const CLI_AGENTS: Array<{
   name: string;
   Icon: ComponentType<{ size?: number | string }>;
-  center?: boolean;
 }> = [
   { name: "Kimi", Icon: Kimi },
   { name: "Cursor", Icon: Cursor },
   { name: "Codex", Icon: Codex },
-  { name: "Claude Code", Icon: ClaudeCode, center: true },
+  { name: "Claude Code", Icon: ClaudeCode },
   { name: "Gemini CLI", Icon: GeminiCLI },
   { name: "Trae", Icon: Trae },
   { name: "CodeBuddy", Icon: CodeBuddy },
@@ -59,13 +58,14 @@ export const CLI_FEATURE_GROUPS: string[][] = [
 export function CLIAgentDialog({
   open,
   onOpenChange,
-  copy = () => copyCLIAgentPrompt(),
+  copy,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   copy?: () => Promise<boolean>;
 }) {
-  const { t } = useTranslation("home");
+  const { t } = useTranslation(["home", "agent"]);
+  const [assistant, setAssistant] = useState("Codex");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -74,14 +74,48 @@ export function CLIAgentDialog({
       >
         <DialogSession open={open}>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-12 pb-8 sm:px-12 sm:pt-14 sm:pb-12">
-            <AgentStack />
-            <DialogTitle className="mt-8 text-center text-3xl font-semibold tracking-tight">
+            <DialogTitle className="text-center text-2xl font-semibold tracking-tight">
               {t("miiqo.cliprompt")}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground mt-3 text-center text-sm">
-              支持日常创作、批量生产，适用主流终端 Agent
+              {t("agent:growth.cliHint")}
             </DialogDescription>
-            <CLICard copy={copy} />
+            <div
+              role="group"
+              aria-label={t("agent:growth.cliPick")}
+              className="mt-5 flex flex-wrap justify-center gap-2"
+            >
+              {CLI_AGENTS.map(({ name, Icon }) => (
+                <button
+                  type="button"
+                  key={name}
+                  aria-label={name}
+                  aria-pressed={name === assistant}
+                  onClick={() => setAssistant(name)}
+                  className="ring-chrome-border hover:bg-chrome-hover aria-pressed:bg-foreground/8 aria-pressed:ring-foreground/40 focus-visible:ring-node-ring/60 flex min-h-10 items-center gap-2 rounded-xl px-3 text-[13px] ring-1 outline-none focus-visible:ring-2 motion-safe:transition-transform motion-safe:active:scale-[.97]"
+                >
+                  <Icon size={18} />
+                  {name}
+                </button>
+              ))}
+            </div>
+            <p
+              aria-live="polite"
+              className="text-muted-foreground mt-4 text-center text-[13px] leading-6"
+            >
+              {t("agent:growth.cliNext", { name: assistant })}
+            </p>
+            <CLICard
+              key={assistant}
+              copy={copy ?? (() => copyCLIAgentPrompt(undefined, undefined, assistant))}
+            />
+            <Link
+              className="text-muted-foreground hover:text-foreground mx-auto mt-4 block w-fit rounded-lg px-3 py-2 text-[13px] underline underline-offset-4"
+              onClick={() => onOpenChange(false)}
+              to="/cli"
+            >
+              {t("agent:growth.cliGuide")}
+            </Link>
           </div>
         </DialogSession>
       </DialogContent>
@@ -89,33 +123,10 @@ export function CLIAgentDialog({
   );
 }
 
-/** 一排略微重叠的 Agent 图标，中间那个放大、压在最上层 */
-function AgentStack() {
-  return (
-    <div className="flex items-center justify-center">
-      {CLI_AGENTS.map(({ name, Icon, center }, i) => (
-        <span
-          key={name}
-          role="img"
-          aria-label={name}
-          title={name}
-          className={cn(
-            "bg-chrome ring-chrome-border text-foreground grid shrink-0 place-items-center rounded-xl shadow-lg ring-1 backdrop-blur-xl [corner-shape:squircle]",
-            i > 0 && "-ml-2",
-            center ? "z-10 size-16 rounded-2xl" : "size-12",
-          )}
-        >
-          <Icon size={center ? 36 : 26} />
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /** 画布 CLI 卡片：上半是标题 + 复制按钮，细线下是两列能力清单（每组一列） */
 function CLICard({ copy }: { copy: () => Promise<boolean> }) {
   return (
-    <section className="ring-chrome-border mt-10 overflow-hidden rounded-2xl ring-1 [corner-shape:squircle]">
+    <section className="ring-chrome-border mt-4 overflow-hidden rounded-2xl ring-1 [corner-shape:squircle]">
       <header className="flex flex-wrap items-center gap-4 p-6">
         <span className="bg-chrome-hover ring-chrome-border grid size-11 shrink-0 place-items-center rounded-xl ring-1 [corner-shape:squircle]">
           <SquareTerminal className="size-5" aria-hidden="true" />

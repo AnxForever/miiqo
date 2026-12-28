@@ -250,3 +250,59 @@ describe("资产页瀑布流：卡片按素材真实画幅", () => {
     expect(out).toContain("aspect-ratio:16 / 10");
   });
 });
+
+test("英文素材卡用英文状态、文件夹计数、日期和操作名称", async () => {
+  const i18n = (await import("i18next")).default;
+  const { FolderCard } = await import("@/components/assets/folder-card");
+  try {
+    await i18n.changeLanguage("en-US");
+    const html = history(
+      generated({ libraryItemId: "added", canvas: { id: "abc", title: "Autumn", deleted: false } }),
+    );
+    expect(html).toContain("In library");
+    expect(html).toContain("More actions");
+    expect(html).toContain("Oct");
+    expect(html).not.toContain("月");
+    const folder = renderToStaticMarkup(
+      <FolderCard
+        folder={{ id: "f", name: "Autumn", itemCount: 1, createdAt: "2025-11-03T10:00:00Z" }}
+        onOpen={noop}
+      />,
+    );
+    expect(folder).toContain("Open folder Autumn");
+    expect(folder).toContain("1 item");
+    expect(folder).toContain("2025");
+  } finally {
+    await i18n.changeLanguage("zh-CN");
+  }
+});
+
+test("素材已传完等待登记时显示保存状态，避免重复取消；等待时不虚构百分比", async () => {
+  const task = {
+    id: "u",
+    file: new File(["x"], "clip.mp4", { type: "video/mp4" }),
+    status: "registering" as const,
+    percent: 100,
+    folderId: null,
+    error: null,
+  };
+  const html = renderToStaticMarkup(<UploadCard task={task} onCancel={noop} onRetry={noop} />);
+  expect(html).toContain("正在加入资产库");
+  expect(html).not.toContain("取消上传");
+  expect(html).not.toContain("100%");
+  const waiting = renderToStaticMarkup(
+    <UploadCard task={{ ...task, status: "queued", percent: 0 }} onCancel={noop} onRetry={noop} />,
+  );
+  expect(waiting).toContain('data-media="video"');
+  expect(waiting).toContain('data-phase="queued"');
+  expect(waiting).not.toContain('aria-valuenow="0"');
+  const active = renderToStaticMarkup(
+    <UploadCard
+      task={{ ...task, status: "uploading", percent: 32 }}
+      onCancel={noop}
+      onRetry={noop}
+    />,
+  );
+  expect(active).toContain('aria-valuenow="32"');
+  expect(active).toContain('aria-label="clip.mp4"');
+});

@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { expect, mock, spyOn, test } from "bun:test";
 
 import type { CanvasNode } from "@/types";
@@ -567,6 +568,18 @@ test("画布抽屉跨渠道统计与筛选一致，单图记录不沿用旧筛�
     expect(sheet()?.textContent).toContain("画布角色");
     expect(button("全部2")?.getAttribute("aria-pressed")).toBe("false");
     expect(button("需处理2")?.getAttribute("aria-pressed")).toBe("true");
+    try {
+      await dom.act(async () => {
+        await i18n.changeLanguage("en-US");
+      });
+      expect(sheet()?.textContent).toContain("Portrait filing");
+      expect(button("Review2")?.getAttribute("aria-pressed")).toBe("true");
+      expect(button("Batch history")).toBeDefined();
+    } finally {
+      await dom.act(async () => {
+        await i18n.changeLanguage("zh-CN");
+      });
+    }
     await dom.click(sheet()?.querySelector('[data-slot="sheet-close"]'));
     expect(sheet()).toBeNull();
     await dom.click(entry());

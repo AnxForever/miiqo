@@ -44,7 +44,7 @@ export function AdminSidebar() {
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader className="gap-3 px-2 pt-3 group-data-[collapsible=icon]:px-1">
         <div className="flex h-9 items-end gap-1.5 pb-1.5 pl-1.5 group-data-[collapsible=icon]:h-auto group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:pb-0 group-data-[collapsible=icon]:pl-0">
-          <SidebarBrand to="/admin/ai/overview" />
+          <SidebarBrand to="/admin/operations" />
           <VersionMarker onNavigate={() => setOpenMobile(false)} />
         </div>
       </SidebarHeader>

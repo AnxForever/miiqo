@@ -30,18 +30,33 @@ import { cn } from "@/lib/utils";
 import { useAgentSettings } from "@/store/agent-settings";
 
 import { AGENT_ICON_BTN as ICON_BTN, AGENT_POP } from "./styles";
+import { GrowthBookDialog } from "./growth-book";
+import { CreativeMenu, Greeting, ReadingMenu } from "./reader-tools";
 
 /**
  * 会话标题即历史入口（设计稿 6.12，原为单独的「历史会话」图标）：
  * 单击向下弹出历史会话；双击原地改名，Enter 或失焦提交，Esc 取消。
  * 历史里当前会话打勾；运行中不能切换到别的会话；删除要点两次。
  */
-function TitleHistory({ ctl, title }: { ctl: AgentController; title: string }) {
+function TitleHistory({
+  ctl,
+  title,
+  searchable,
+}: {
+  ctl: AgentController;
+  title: string;
+  searchable: boolean;
+}) {
   const { t } = useTranslation("agent");
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLocaleLowerCase();
+  const matches = term
+    ? ctl.sessions.filter((s) => (s.title || t("panel.newChat")).toLocaleLowerCase().includes(term))
+    : ctl.sessions;
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
@@ -101,6 +116,7 @@ function TitleHistory({ ctl, title }: { ctl: AgentController; title: string }) {
       open={open}
       onOpenChange={(v) => {
         setOpen(v);
+        setQuery("");
         setConfirming(null);
       }}
     >
@@ -138,13 +154,26 @@ function TitleHistory({ ctl, title }: { ctl: AgentController; title: string }) {
             </button>
           )}
         </div>
+        {searchable && (ctl.sessions.length > 5 || query !== "") && (
+          <Input
+            type="search"
+            className="my-1 h-9 rounded-xl"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setConfirming(null);
+            }}
+            placeholder={t("reader.search")}
+            aria-label={t("reader.search")}
+          />
+        )}
         <div className="agent-scroll min-h-0 overscroll-contain">
-          {ctl.sessions.length === 0 && (
+          {matches.length === 0 && (
             <p className="text-muted-foreground px-2.5 py-3 text-center text-xs">
-              {t("panel.empty")}
+              {t(term ? "reader.noResults" : "panel.empty")}
             </p>
           )}
-          {ctl.sessions.map((s: AgentSessionDto) => {
+          {matches.map((s: AgentSessionDto) => {
             const current = s.id === ctl.session?.id;
             const label = s.title || t("panel.newChat");
             return (
@@ -249,6 +278,7 @@ export function AgentHeader({
   canDock,
   scrolled,
   onToggleDock,
+  onPrompt,
   onClose,
   closeShortcut = `${MOD}/`,
   onDragStart,
@@ -262,6 +292,8 @@ export function AgentHeader({
   /** 消息流已滚离顶部 */
   scrolled: boolean;
   onToggleDock: () => void;
+  /** 仅普通创作面板提供阅读和导演快捷操作。 */
+  onPrompt?: (text: string) => void;
   /** 收起；嵌在页面里的助手（短剧工作台右栏）没有「收起」，不传 */
   onClose?: () => void;
   /** 「收起」提示里的快捷键，缺省是画布的 ⌘/ */
@@ -270,21 +302,23 @@ export function AgentHeader({
   onDragStart?: (e: ReactPointerEvent) => void;
 }) {
   const { t } = useTranslation(["agent", "common"]);
+  const [journal, setJournal] = useState(false);
   const dockLabel = t(docked ? "panel.float" : canDock ? "panel.dock" : "panel.tooNarrow");
   const blocked = ctl.busy || ctl.sending || ctl.opening;
   return (
     <header
       className={cn(
         "relative flex h-[52px] shrink-0 items-center gap-0.5 pr-3 pl-3.5",
+        onPrompt && "h-14",
         onDragStart && "cursor-grab active:cursor-grabbing",
       )}
       onPointerDown={(e) => {
         if (onDragStart && !(e.target as HTMLElement).closest("button, input")) onDragStart(e);
       }}
     >
-      <AgentMark size={28} className="mr-1.5" />
+      {onPrompt ? <Greeting /> : <AgentMark size={28} className="mr-1.5" />}
       <div className="flex min-w-0 flex-1">
-        <TitleHistory key={ctl.session?.id} ctl={ctl} title={title} />
+        <TitleHistory key={ctl.session?.id} ctl={ctl} title={title} searchable={!!onPrompt} />
       </div>
       <ChromeTooltip
         label={t(ctl.opening ? "panel.loadingList" : blocked ? "panel.busy" : "panel.newChat")}
@@ -300,6 +334,27 @@ export function AgentHeader({
           <SquarePen />
         </button>
       </ChromeTooltip>
+      {onPrompt && (
+        <>
+          <ReadingMenu />
+          <CreativeMenu
+            onJournal={ctl.canvasId ? () => setJournal(true) : undefined}
+            pendingId={ctl.pending?.id}
+            approvals={ctl.state.approvals}
+            onPrompt={onPrompt}
+            disabled={ctl.opening || ctl.openFailed}
+          />
+          {ctl.canvasId && (
+            <GrowthBookDialog
+              key={ctl.canvasId}
+              open={journal}
+              canvasId={ctl.canvasId}
+              onClose={() => setJournal(false)}
+              onPrompt={onPrompt}
+            />
+          )}
+        </>
+      )}
       {canDock !== null && (
         <ChromeTooltip label={dockLabel} side="bottom">
           <button

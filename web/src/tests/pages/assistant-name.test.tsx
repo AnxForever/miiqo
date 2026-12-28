@@ -6,30 +6,30 @@ import { AssistantTrigger } from "@/pages/admin/assistant/assistant-trigger";
 import { AgentLauncher } from "@/pages/canvas/chrome/agent-launcher";
 
 /**
- * 画布和后台是同一个助手「米可兔」：入口按钮、面板的无障碍名称都叫米可兔，
+ * 画布和后台是同一个助手「Miiqo Agent」：入口按钮、面板的无障碍名称都叫 Miiqo Agent，
  * 不再分别叫「Agent」「画布 Agent」「后台助手」「助手」
  */
-describe("助手统一叫米可兔", () => {
+describe("助手统一叫 Miiqo Agent", () => {
   test("名字常量", () => {
-    expect(ASSISTANT_NAME).toBe("米可兔");
+    expect(ASSISTANT_NAME).toBe("Miiqo Agent");
   });
 
-  test("画布右下角入口显示米可兔", () => {
+  test("画布右下角入口显示 Miiqo Agent", () => {
     const html = renderToStaticMarkup(
       <AgentLauncher open={false} available running={false} onToggle={() => {}} />,
     );
-    expect(html).toContain(">米可兔<");
-    expect(html).toContain('aria-label="米可兔"');
+    expect(html).toContain(">Miiqo Agent<");
+    expect(html).toContain('aria-label="Miiqo Agent"');
     expect(html).not.toContain(">Agent<");
   });
 
-  test("后台顶栏入口显示米可兔", () => {
+  test("后台顶栏入口显示 Miiqo Agent", () => {
     const html = renderToStaticMarkup(<AssistantTrigger />);
     expect(html).toContain('data-slot="logo"');
     expect(html).toContain('aria-controls="admin-assistant"');
     expect(html).not.toContain("<kbd");
-    expect(html).toContain(">米可兔<");
-    expect(html).toContain('aria-label="米可兔"');
+    expect(html).toContain(">Miiqo Agent<");
+    expect(html).toContain('aria-label="Miiqo Agent"');
   });
 });
 

@@ -38,7 +38,7 @@ describe("switchLocale：用户手动切换", () => {
   test("立即生效、记到本地，已登录时同步到账号", async () => {
     const save = mock(async () => {});
     await switchLocale("zh-CN", { loggedIn: () => true, saveToAccount: save });
-    expect(i18n.t("common:brand.name")).toBe("米可");
+    expect(i18n.t("common:brand.name")).toBe("Miiqo");
     expect(getCurrentLocale()).toBe("zh-CN");
     expect(store.get(LOCALE_STORAGE_KEY)).toBe("zh-CN");
     expect(save).toHaveBeenCalledWith("zh-CN");

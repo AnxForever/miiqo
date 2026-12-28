@@ -14,6 +14,7 @@ import type { ModelInfo } from "@/api/model/type";
 import { Segmented, SegmentedItem } from "@/components/admin-ui/segmented";
 import { FoldableCode } from "@/components/admin-ui/foldable-code";
 import { Tag } from "@/components/admin-ui/tag";
+import { ModelLogo } from "@/components/model-logo";
 import { CreditAmount } from "@/components/credit-mark";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -210,7 +211,15 @@ export function TrialTab({
                 title={allowed ? undefined : "这个环节要看图"}
                 onClick={() => onChange({ textModel: model.key })}
               >
-                {model.label}
+                <span className="inline-flex items-center gap-1.5 align-middle">
+                  <ModelLogo
+                    modelKey={model.key}
+                    name={model.label}
+                    vendor={model.vendor}
+                    className="size-4 rounded-[5px]"
+                  />
+                  {model.label}
+                </span>
                 {detail.key.endsWith(".reverse") &&
                 model.capabilities.vision &&
                 !model.capabilities.video

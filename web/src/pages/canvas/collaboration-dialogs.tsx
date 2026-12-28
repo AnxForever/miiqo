@@ -1,4 +1,6 @@
-import i18n from "i18next";
+import thinking from "@/assets/auth/think.webp";
+import { CollaborationConflict } from "./collaboration-conflicts";
+import { conflictFieldName } from "@/components/canvas-editor/conflict-comparison";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,7 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DialogSession } from "@/components/dialog-session";
-import { Button } from "@/components/ui/button";
 import {
   hasCanvasCapability,
   type CanvasSession,
@@ -84,6 +85,7 @@ export function CollaborationDialogs({
   useEffect(() => {
     if (conflictsOpen && !conflictDialogOpen) setConflictsOpen(false);
   }, [conflictDialogOpen, conflictsOpen, setConflictsOpen]);
+  const displayed = conflictDialogOpen ? conflictDrafts : lastConflictDrafts;
   if (!surface) return null;
   return (
     <>
@@ -211,13 +213,17 @@ export function CollaborationDialogs({
                   : Object.keys(change.fields ?? {})
                 ).map((field) => (
                   <p key={`${change.kind}:${change.id}:${field}`}>
-                    {undoResult.redo ? t("undo.redone") : t("undo.undone")} · {field} · {change.id}
+                    {undoResult.redo ? t("undo.redone") : t("undo.undone")} ·{" "}
+                    {change.action ? field : conflictFieldName(field)} ·{" "}
+                    {historyLabels?.get(change.id) || change.id}
                   </p>
                 )),
               )}
               {undoResult.skipped?.map((item) => (
                 <p key={`${item.kind}:${item.id}:${item.field}`}>
-                  {t("undo.kept")} · {item.field || t("undo.structural")} · {item.id}
+                  {t("undo.kept")} ·{" "}
+                  {item.field ? conflictFieldName(item.field) : t("undo.structural")} ·{" "}
+                  {historyLabels?.get(item.id) || item.id}
                 </p>
               ))}
             </div>
@@ -227,91 +233,47 @@ export function CollaborationDialogs({
       <Dialog open={conflictDialogOpen} onOpenChange={setConflictsOpen}>
         <DialogContent
           variant="chrome"
-          className="flex max-h-[min(88svh,680px)] flex-col sm:max-w-lg"
+          className="flex max-h-[min(91dvh,760px)] min-w-0 flex-col gap-0 p-0 motion-reduce:animate-none sm:max-w-2xl"
         >
-          <DialogHeader className="shrink-0 pr-8">
-            <DialogTitle>{t("conflicts.title")}</DialogTitle>
-            <DialogDescription>{t("conflicts.description")}</DialogDescription>
+          <DialogHeader className="border-chrome-border from-status-running/10 relative shrink-0 gap-1 border-b bg-linear-to-r to-transparent py-4 pr-12 pl-20">
+            <img
+              src={thinking}
+              alt=""
+              draggable={false}
+              className="absolute top-1/2 left-4 size-13 -translate-y-1/2 object-contain motion-safe:animate-in motion-safe:zoom-in-90"
+            />
+            <DialogTitle className="text-lg font-semibold tracking-tight">
+              {t("conflicts.title")}
+            </DialogTitle>
+            <DialogDescription className="flex min-w-0 items-center gap-2 text-xs">
+              <span className="truncate">{session.state.title}</span>
+              <span role="status" className="shrink-0 tabular-nums">
+                {t("conflicts.count", { count: displayed.length })}
+              </span>
+            </DialogDescription>
           </DialogHeader>
-          <div className="min-h-0 space-y-3 overflow-y-auto p-px pr-2">
-            {(conflictDialogOpen ? conflictDrafts : lastConflictDrafts).map(
-              ({ batch, conflict, expired, rejected, origins, reviewRevision, draftValues }) => (
-                <section
-                  key={batch.opId}
-                  className="bg-chrome-hover ring-chrome-border grid gap-3 rounded-lg p-3 text-sm ring-1"
-                >
-                  {rejected && <p>{t("conflicts.rejected", { count: batch.changes.length })}</p>}
-                  {expired && !rejected && (
-                    <p>{t("conflicts.expired", { count: batch.changes.length })}</p>
-                  )}
-                  {conflict?.map((item) => {
-                    const draft =
-                      draftValues?.[item.id]?.[item.field] ??
-                      batch.changes.find((change) => change.id === item.id)?.fields?.[item.field];
-                    return (
-                      <div key={`${item.id}:${item.field}`} className="grid gap-1 break-all">
-                        <strong>{item.field || t("conflicts.nodeOrEdge")}</strong>
-                        {item.kind !== "edge" && surface.hasNode(item.id) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="w-fit"
-                            disabled={!conflictDialogOpen}
-                            onClick={() => {
-                              setConflictsOpen(false);
-                              surface.locateNode(item.id);
-                            }}
-                          >
-                            {t("conflicts.locateNode")}
-                          </Button>
-                        )}
-                        {item.field && (
-                          <span>
-                            {t("conflicts.origin")}
-                            {"\u3000"}
-                            {formatDraft(origins?.[item.id]?.[item.field])}
-                          </span>
-                        )}
-                        <span>
-                          {t("conflicts.latest")}
-                          {"\u3000"}
-                          {formatDraft(item.value)}
-                        </span>
-                        <span>
-                          {t("conflicts.mine")}
-                          {"\u3000"}
-                          {formatDraft(draft)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="outline"
-                      disabled={!conflictDialogOpen}
-                      onClick={() => conflicts?.resolve(batch.opId, false)}
-                    >
-                      {t("conflicts.keepLatest")}
-                    </Button>
-                    <Button
-                      disabled={!conflictDialogOpen}
-                      onClick={() => conflicts?.resolve(batch.opId, true, reviewRevision)}
-                    >
-                      {t("conflicts.applyMine")}
-                    </Button>
-                  </div>
-                </section>
-              ),
-            )}
-          </div>
+          <DialogSession open={conflictDialogOpen}>
+            <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-3 sm:p-4">
+              {conflicts &&
+                displayed.map((edit) => (
+                  <CollaborationConflict
+                    key={edit.batch.opId}
+                    edit={edit}
+                    active={conflictDialogOpen}
+                    labels={historyLabels}
+                    hasNode={surface.hasNode}
+                    resolve={conflicts.resolve}
+                    locate={(id) => {
+                      const located = surface.locateNode(id);
+                      if (located) setConflictsOpen(false);
+                      return located;
+                    }}
+                  />
+                ))}
+            </div>
+          </DialogSession>
         </DialogContent>
       </Dialog>
     </>
   );
-}
-
-function formatDraft(value: unknown) {
-  return typeof value === "string"
-    ? value
-    : (JSON.stringify(value) ?? i18n.t("collab:conflicts.none"));
 }

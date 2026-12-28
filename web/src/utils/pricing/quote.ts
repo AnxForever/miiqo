@@ -100,6 +100,17 @@ export function fanoutCount(caps: Capabilities | undefined, params: Record<strin
   return n > 0 ? n : 1;
 }
 
+/** 一次生成的单价、任务数与总价。重复生成旧记录时使用记录实际提交的数量。 */
+export function quoteBatch(
+  pricing: Pricing | undefined,
+  caps: Capabilities | undefined,
+  spec: PriceSpec,
+  count = fanoutCount(caps, spec.params),
+) {
+  const one = quote(pricing, caps, spec);
+  return { one, count, total: one * count };
+}
+
 /** 默认价格（不看规格），以及是否存在可能覆盖它的规格价格 */
 function basePrice(pricing: Pricing) {
   const base = pricing.billing === "per_second" ? (pricing.per_second ?? 0) : (pricing.unit ?? 0);

@@ -4,26 +4,18 @@ import { useTranslation } from "react-i18next";
 
 import type { GenerationOp, ModelInfo } from "@/api/model/type";
 import { OpTabs } from "@/components/canvas/op-tabs";
-import { VideoParamPanel } from "@/components/canvas/video-param-panel";
+import { ParamRow } from "@/components/canvas/param-row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TAP } from "@/lib/motion";
 import type { ComposerRef } from "@/utils/conversation/submission";
 import {
   currentOp,
-  emptyBindings,
   isAutoOp,
   OP_LABEL,
   openParams,
   opDisabledHint,
   paramSummary,
 } from "@/utils/tasks/capabilities";
-
-/** 参数面板用不到上游连线，素材口为空 */
-const NO_BINDINGS = emptyBindings();
-
-/** 参考素材由输入卡片自己管，参数面板里不会触发这些 */
-const NOOP = () => undefined;
-const NO_ASSETS = () => [];
 
 /**
  * 输入卡片里的参数按钮：显示参数摘要（如「16:9 · 5秒 · 1080P · 2个」），点开按模型能力画出
@@ -65,7 +57,8 @@ export function ParamsPopover({
     refs.some((ref) => ref.kind === "image"),
   );
   const showOps = ops.length > 1 && !isAutoOp(caps);
-  if (openParams(caps).length === 0 && !showOps) return null;
+  const fields = openParams(caps);
+  if (fields.length === 0 && !showOps) return null;
   return (
     <Popover>
       <PopoverTrigger
@@ -90,7 +83,7 @@ export function ParamsPopover({
         side={side}
         align="start"
         sideOffset={6}
-        className="mq-options max-h-(--available-height) w-80 overflow-y-auto"
+        className="mq-options nowheel max-h-[min(30rem,var(--available-height))] w-80 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain"
       >
         {showOps && (
           <OpTabs
@@ -105,19 +98,19 @@ export function ParamsPopover({
             onValueChange={(next: GenerationOp) => onChange("op", next)}
           />
         )}
-        <VideoParamPanel
-          section="params"
-          disabled={disabled}
-          caps={caps}
-          params={params}
-          bindings={NO_BINDINGS}
-          errors={{}}
-          showErrors={false}
-          onChange={onChange}
-          onAddRef={NOOP}
-          onRemoveRef={NOOP}
-          listAssets={NO_ASSETS}
-        />
+        {fields.length > 0 && (
+          <div className="nowheel flex min-w-0 flex-col gap-3.5 px-1 py-1">
+            {fields.map((field) => (
+              <ParamRow
+                key={field.name}
+                field={field}
+                params={params}
+                disabled={disabled}
+                onChange={onChange}
+              />
+            ))}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

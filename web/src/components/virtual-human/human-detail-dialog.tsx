@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useDialogAction } from "@/hooks/use-dialog-action";
+import { WritingLight } from "@/components/miiqo/writing-light";
 import { Ellipsis, ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,6 +20,7 @@ import {
   VIRTUAL_HUMAN_MAX_IMAGES,
 } from "@/api/virtual-human";
 import type {
+  FilingChannelOption,
   VirtualHumanDto,
   VirtualHumanImageDto,
   VirtualHumanRefDto,
@@ -50,7 +54,6 @@ import { humanOfAsset, validateHumanName } from "@/utils/virtual-human/virtual-h
 
 import { filingChannelLabel } from "./filing-channel-picker";
 import { FilingStatus } from "./filing-status";
-import type { FilingChannelOption } from "@/api/virtual-human/type";
 import { FilingBatchDialog } from "./filing-batch-dialog";
 
 /** 待确认的移除：整个真人，或其中一张图片 */
@@ -95,15 +98,22 @@ export function HumanDetailDialog({
   focusImageId?: string;
 }) {
   const open = human !== null;
+  const action = useDialogAction<string>(onClose);
   /** 关闭时 human 变成 null，正文仍用上一次的数据撑到退出动画播完 */
   const [shown, setShown] = useState(human);
   if (human && human !== shown) setShown(human);
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="flex max-h-[min(88svh,46rem)] flex-col gap-0 p-0 sm:max-w-2xl">
+    <Dialog open={open} onOpenChange={(next) => !next && action.close()}>
+      <DialogContent
+        variant="chrome"
+        showCloseButton={!action.pending}
+        className="flex max-h-[min(92dvh,46rem)] flex-col gap-0 p-0 sm:max-w-2xl"
+      >
         <DialogSession open={open}>
           {shown && (
             <HumanDetail
+              key={shown.id}
+              action={action}
               human={shown}
               humans={humans}
               filingReady={filingReady}
@@ -125,6 +135,7 @@ export function HumanDetailDialog({
 }
 
 function HumanDetail({
+  action,
   human,
   humans,
   filingReady,
@@ -138,6 +149,7 @@ function HumanDetail({
   onImageReplaced,
   focusImageId,
 }: {
+  action: ReturnType<typeof useDialogAction<string>>;
   human: VirtualHumanDto;
   humans: VirtualHumanDto[];
   filingReady: boolean;
@@ -156,7 +168,8 @@ function HumanDetail({
   const [replacing, setReplacing] = useState<string | null>(replaceImageId ?? null);
   const [batchAssets, setBatchAssets] = useState<AssetDto[] | null>(null);
   const [removing, setRemoving] = useState<RemoveTarget | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const { t } = useTranslation("editor");
+  const busy = action.pending;
   const visibleImages = focusImageId
     ? human.images.filter(({ id }) => id === focusImageId)
     : human.images;
@@ -175,17 +188,15 @@ function HumanDetail({
   const refsOf = (imageId: string) => (refs ?? []).filter((r) => r.imageId === imageId);
   const owner = useMemo(() => humanOfAsset(humans), [humans]);
 
-  /** 跑一个会返回最新真人的操作：busy 标记防重复点击，失败提示由请求层弹 */
-  const run = async (key: string, action: () => Promise<VirtualHumanDto>) => {
-    setBusy(key);
-    try {
-      onChange(await action());
-    } catch {
-      // 提示由请求层统一弹
-    } finally {
-      setBusy(null);
-    }
-  };
+  /** 只有触发操作的图片和渠道显示等待反馈。 */
+  const run = (key: string, submit: () => Promise<VirtualHumanDto>) =>
+    action.run(key, async () => {
+      try {
+        onChange(await submit());
+      } catch {
+        // 由请求层显示具体原因。
+      }
+    });
 
   const addImage = (assets: AssetDto[]) => {
     if (assets.length > 1 && onBatch) {
@@ -201,38 +212,37 @@ function HumanDetail({
     const target = removing;
     if (!target) return;
     setRemoving(null);
-    setBusy("remove");
-    try {
-      if (target.kind === "human") {
-        await removeVirtualHuman(human.id);
-        onRemoved(human.id);
-        onClose();
-        toast.success(`已移除「${human.name}」`);
-        return;
+    await action.run("remove", async () => {
+      try {
+        if (target.kind === "human") {
+          await removeVirtualHuman(human.id);
+          onRemoved(human.id);
+          onClose();
+          toast.success(t("filing.removedPerson", { name: human.name }));
+          return;
+        }
+        await removeVirtualHumanImage(target.image.id);
+        onChange({ ...human, images: human.images.filter((img) => img.id !== target.image.id) });
+      } catch {
+        // 提示由请求层统一弹（含被角色卡使用的 409）
       }
-      await removeVirtualHumanImage(target.image.id);
-      onChange({ ...human, images: human.images.filter((img) => img.id !== target.image.id) });
-    } catch {
-      // 提示由请求层统一弹（含被角色卡使用的 409）
-    } finally {
-      setBusy(null);
-    }
+    });
   };
 
   const canAdd = filingReady && human.images.length < VIRTUAL_HUMAN_MAX_IMAGES;
 
   return (
     <>
-      <div className="flex items-center gap-3 px-6 pt-6 pr-14 pb-4">
+      <div className="flex items-center gap-3 px-4 pt-5 pr-14 pb-4 sm:pl-6">
         <DialogTitle className="sr-only">{human.name}</DialogTitle>
-        <DialogDescription className="sr-only">真人的图片与备案状态</DialogDescription>
-        <NameField human={human} onChange={onChange} />
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {human.images.length} / {VIRTUAL_HUMAN_MAX_IMAGES} 张
+        <DialogDescription className="sr-only">{t("filing.imagesStatus")}</DialogDescription>
+        <NameField human={human} onChange={onChange} action={action} />
+        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+          {t("filing.countLabel", { used: human.images.length, limit: VIRTUAL_HUMAN_MAX_IMAGES })}
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6">
         <ul className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3">
           {visibleImages.map((image) => (
             <ImageTile
@@ -245,11 +255,15 @@ function HumanDetail({
               channels={channels}
               roleFiling={!!focusImageId}
               onRetry={(channel) =>
-                void run(`retry-${image.id}`, () => retryVirtualHumanImage(image.id, channel))
+                void run(`retry-${image.id}-${channel ?? ""}`, () =>
+                  retryVirtualHumanImage(image.id, channel),
+                )
               }
               onReplace={() => setReplacing(image.id)}
               onRefresh={(channel) =>
-                void run(`refresh-${image.id}`, () => refreshFilingImage(image.id, channel))
+                void run(`refresh-${image.id}-${channel ?? ""}`, () =>
+                  refreshFilingImage(image.id, channel),
+                )
               }
               onCover={() =>
                 void run(`cover-${image.id}`, () => setVirtualHumanCover(human.id, image.id))
@@ -262,16 +276,16 @@ function HumanDetail({
               <button
                 type="button"
                 onClick={() => setPicking(true)}
-                disabled={busy === "add"}
+                disabled={busy !== null}
                 className="text-muted-foreground hover:bg-chrome-hover ring-chrome-border focus-visible:ring-ring/60 grid min-h-40 w-full flex-1 place-items-center rounded-xl ring-1 ring-dashed outline-none focus-visible:ring-2"
               >
                 <span className="flex flex-col items-center gap-1.5 text-xs">
                   {busy === "add" ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <Loader2 className="size-4 motion-safe:animate-spin" />
                   ) : (
                     <ImagePlus className="size-4" />
                   )}
-                  添加图片
+                  {t("filing.addImage")}
                 </span>
               </button>
             </li>
@@ -279,7 +293,7 @@ function HumanDetail({
         </ul>
       </div>
 
-      <div className="flex items-center gap-2 border-t px-6 py-4">
+      <div className="flex items-center gap-2 border-t px-4 py-4 sm:px-6 [&_button]:rounded-full max-sm:[&_button]:h-11">
         <Button
           variant="ghost"
           className="text-destructive hover:text-destructive"
@@ -287,10 +301,10 @@ function HumanDetail({
           onClick={() => setRemoving({ kind: "human" })}
         >
           <Trash2 />
-          移除真人
+          {t("filing.removePerson")}
         </Button>
-        <Button className="ml-auto" onClick={onClose}>
-          完成
+        <Button className="ml-auto" disabled={busy !== null} onClick={action.close}>
+          {t("filing.done")}
         </Button>
       </div>
 
@@ -299,9 +313,9 @@ function HumanDetail({
         onOpenChange={setPicking}
         kind="image"
         limit={onBatch ? Math.max(1, VIRTUAL_HUMAN_MAX_IMAGES - human.images.length) : 1}
-        title="选择图片"
-        confirmLabel="添加图片"
-        reasonOf={(asset) => (owner.has(asset.id) ? "已在真人库" : null)}
+        title={t("filing.choose")}
+        confirmLabel={t("filing.addImage")}
+        reasonOf={(asset) => (owner.has(asset.id) ? t("filing.enrolled") : null)}
         onConfirm={addImage}
       />
       <AssetPickerDialog
@@ -309,9 +323,9 @@ function HumanDetail({
         onOpenChange={(next) => !next && setReplacing(null)}
         kind="image"
         limit={1}
-        title="选择替换图片"
-        confirmLabel="换图并备案"
-        reasonOf={(asset) => (owner.has(asset.id) ? "已在真人库" : null)}
+        title={t("filing.chooseReplacement")}
+        confirmLabel={t("filing.replaceSubmit")}
+        reasonOf={(asset) => (owner.has(asset.id) ? t("filing.enrolled") : null)}
         onConfirm={(assets) => {
           const asset = assets[0];
           if (asset && replacing) {
@@ -353,12 +367,15 @@ function HumanDetail({
 
 /** 名称：直接在标题位置改，回车或失焦保存；不合法时恢复原名 */
 function NameField({
+  action,
   human,
   onChange,
 }: {
+  action: ReturnType<typeof useDialogAction<string>>;
   human: VirtualHumanDto;
   onChange: (human: VirtualHumanDto) => void;
 }) {
+  const { t } = useTranslation("editor");
   const [value, setValue] = useState(human.name);
   const save = async () => {
     const result = validateHumanName(value);
@@ -367,22 +384,44 @@ function NameField({
       setValue(human.name);
       return;
     }
-    if (result.name === human.name) return;
-    try {
-      onChange(await renameVirtualHuman(human.id, result.name));
-    } catch {
-      setValue(human.name);
+    if (result.name === human.name) {
+      setValue(result.name);
+      return;
     }
+    await action.run("rename", async () => {
+      try {
+        const updated = await renameVirtualHuman(human.id, result.name);
+        setValue(updated.name);
+        onChange(updated);
+      } catch {
+        setValue(human.name);
+      }
+    });
   };
   return (
-    <Input
-      value={value}
-      aria-label="真人名称"
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={() => void save()}
-      onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
-      className="bg-chrome-hover border-chrome-border h-9 max-w-64 rounded-full text-base font-semibold"
-    />
+    <div className="relative min-w-0 max-w-64 flex-1">
+      <Input
+        value={value}
+        aria-label={t("filing.person")}
+        disabled={action.pending !== null}
+        onChange={(event) => setValue(event.target.value)}
+        onBlur={() => void save()}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === "Enter") event.currentTarget.blur();
+          if (event.key === "Escape" && value !== human.name) {
+            event.stopPropagation();
+            event.preventDefault();
+            setValue(human.name);
+          }
+        }}
+        className="bg-chrome-hover border-chrome-border h-10 rounded-full text-base font-semibold"
+      />
+      <WritingLight />
+      {action.pending === "rename" && (
+        <Loader2 className="absolute top-3 right-3 size-4 motion-safe:animate-spin" aria-hidden />
+      )}
+    </div>
   );
 }
 
@@ -418,6 +457,7 @@ function ImageTile({
   onRemove: () => void;
   roleFiling: boolean;
 }) {
+  const { t } = useTranslation("editor");
   const filings = image.filings ?? [];
   const hasFilings = filings.length > 0;
   const multi = filings.length > 1;
@@ -433,17 +473,17 @@ function ImageTile({
     if (!diagnostic) return;
     const text = [
       diagnostic.message,
-      diagnostic.code && `错误码 ${diagnostic.code}`,
+      diagnostic.code && t("filing.errorCode", { value: diagnostic.code }),
       diagnostic.request_id && `RequestId ${diagnostic.request_id}`,
-      diagnostic.reference_id && `诊断编号 ${diagnostic.reference_id}`,
+      diagnostic.reference_id && t("filing.refLabel", { value: diagnostic.reference_id }),
     ]
       .filter(Boolean)
       .join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("已复制备案诊断");
+      toast.success(t("filing.copiedDiagnostic"));
     } catch {
-      toast.error("无法访问剪贴板，请选中并复制诊断信息");
+      toast.error(t("filing.manualCopy"));
     }
   };
   /** 菜单里的复制项：有渠道记录按渠道取，旧数据取图片自身的诊断；多渠道时带上渠道名区分 */
@@ -453,15 +493,15 @@ function ImageTile({
           ? [
               {
                 label: multi
-                  ? `复制诊断 · ${filingChannelLabel(filing.site, filing.channel)}`
-                  : "复制诊断",
+                  ? `${t("filing.copyDiagnostic")} · ${filingChannelLabel(filing.site, filing.channel)}`
+                  : t("filing.copyDiagnostic"),
                 diagnostic: filing.diagnostic,
               },
             ]
           : [],
       )
     : canCopy
-      ? [{ label: "复制诊断", diagnostic }]
+      ? [{ label: t("filing.copyDiagnostic"), diagnostic }]
       : [];
   const removeLocked = [image, ...filings].some(
     ({ status, phase }) => status === "pending" && !!phase,
@@ -469,13 +509,13 @@ function ImageTile({
   return (
     <li
       data-slot="human-image-card"
-      className="bg-chrome ring-chrome-border flex flex-col overflow-hidden rounded-xl ring-1"
+      className="bg-chrome ring-chrome-border flex min-w-0 flex-col overflow-hidden rounded-2xl ring-1"
     >
       <div className="bg-muted relative aspect-square">
         {image.asset && <AssetCover asset={image.asset} />}
         {cover && (
-          <span className="bg-cover-scrim text-cover-foreground absolute top-2 left-2 rounded-full px-2 py-0.5 text-[11px]">
-            封面
+          <span className="bg-cover-scrim text-cover-foreground absolute top-2 left-2 rounded-full max-sm:top-auto max-sm:bottom-2 px-2 py-0.5 text-[11px]">
+            {t("filing.cover")}
           </span>
         )}
         <FilingStatus
@@ -485,7 +525,7 @@ function ImageTile({
           className="absolute top-2 right-2"
         />
       </div>
-      <div className="grid flex-1 content-start gap-3 px-3 pt-3">
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3 px-3 pt-3 max-sm:px-2">
         {!hasFilings && (diagnostic?.message || image.error) && (
           <p
             className={cn(
@@ -503,8 +543,8 @@ function ImageTile({
           const message = filing.diagnostic?.message || filing.error;
           const canRetry = filing.status === "failed" && target && (!roleFiling || filing.canRetry);
           return (
-            <div key={filing.channel} className="grid gap-1.5">
-              <div className="flex items-center justify-between gap-2">
+            <div key={filing.channel} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
                 <span className="text-muted-foreground truncate text-xs" title={label}>
                   {label}
                 </span>
@@ -529,9 +569,13 @@ function ImageTile({
                       variant="secondary"
                       className="rounded-full"
                       disabled={busy !== null}
+                      aria-busy={busy === `retry-${image.id}-${filing.channel}`}
                       onClick={() => onRetry(filing.channel)}
                     >
-                      重新提交
+                      {busy === `retry-${image.id}-${filing.channel}` && (
+                        <Loader2 aria-hidden className="motion-safe:animate-spin" />
+                      )}
+                      {t("filing.resubmit")}
                     </Button>
                   )}
                   {filing.canRefresh && (
@@ -540,9 +584,13 @@ function ImageTile({
                       variant="secondary"
                       className="rounded-full"
                       disabled={busy !== null}
+                      aria-busy={busy === `refresh-${image.id}-${filing.channel}`}
                       onClick={() => onRefresh(filing.channel)}
                     >
-                      再次查询
+                      {busy === `refresh-${image.id}-${filing.channel}` && (
+                        <Loader2 aria-hidden className="motion-safe:animate-spin" />
+                      )}
+                      {t("filing.recheck")}
                     </Button>
                   )}
                 </div>
@@ -553,9 +601,9 @@ function ImageTile({
         {channels
           .filter(({ key }) => !filings.some(({ channel }) => channel === key))
           .map(({ key, site }) => (
-            <div key={key} className="grid gap-1.5">
+            <div key={key} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
               <span className="text-muted-foreground truncate text-xs">
-                {filingChannelLabel(site, key)} · 未提交
+                {filingChannelLabel(site, key)} · {t("filing.notSent")}
               </span>
               <Button
                 size="xs"
@@ -564,7 +612,10 @@ function ImageTile({
                 disabled={busy !== null}
                 onClick={() => onRetry(key)}
               >
-                提交备案
+                {busy === `retry-${image.id}-${key}` && (
+                  <Loader2 aria-hidden className="motion-safe:animate-spin" />
+                )}
+                {t("filing.send")}
               </Button>
             </div>
           ))}
@@ -578,8 +629,10 @@ function ImageTile({
                 disabled={busy !== null}
                 onClick={() => onRefresh()}
               >
-                {busy === `refresh-${image.id}` && <Loader2 className="animate-spin" />}
-                再次查询
+                {busy === `refresh-${image.id}-` && (
+                  <Loader2 aria-hidden className="motion-safe:animate-spin" />
+                )}
+                {t("filing.recheck")}
               </Button>
             )}
             {image.status === "failed" && (
@@ -588,11 +641,13 @@ function ImageTile({
                 variant="secondary"
                 className="rounded-full"
                 disabled={!filingReady || busy !== null}
-                title={filingReady ? undefined : "管理员尚未配置虚拟人像库"}
+                title={filingReady ? undefined : t("filing.missingConfig")}
                 onClick={() => onRetry()}
               >
-                {busy === `retry-${image.id}` && <Loader2 className="animate-spin" />}
-                重新提交
+                {busy === `retry-${image.id}-` && (
+                  <Loader2 aria-hidden className="motion-safe:animate-spin" />
+                )}
+                {t("filing.resubmit")}
               </Button>
             )}
           </div>
@@ -600,7 +655,7 @@ function ImageTile({
       </div>
       <div className="flex min-h-11 items-center justify-between gap-2 py-1 pr-1.5 pl-3">
         <span className="text-muted-foreground truncate text-[11px]">
-          {usedBy > 0 && `${usedBy} 张角色卡在用`}
+          {usedBy > 0 && t("filing.usedBy", { count: usedBy })}
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -609,12 +664,16 @@ function ImageTile({
                 size="icon-sm"
                 variant="ghost"
                 className="text-muted-foreground shrink-0 rounded-full"
-                aria-label="更多操作"
+                aria-label={t("filing.more")}
                 aria-haspopup="menu"
               />
             }
           >
-            <Ellipsis />
+            {busy === `cover-${image.id}` || busy === `replace-${image.id}` ? (
+              <Loader2 aria-hidden className="motion-safe:animate-spin" />
+            ) : (
+              <Ellipsis />
+            )}
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuGroup>
@@ -625,12 +684,12 @@ function ImageTile({
               ))}
               {canReplace && (
                 <DropdownMenuItem disabled={!filingReady || busy !== null} onClick={onReplace}>
-                  换图
+                  {t("filing.replace")}
                 </DropdownMenuItem>
               )}
               {!cover && (
                 <DropdownMenuItem disabled={busy !== null} onClick={onCover}>
-                  设为封面
+                  {t("filing.makeCover")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuGroup>
@@ -640,7 +699,7 @@ function ImageTile({
               disabled={busy !== null || removeLocked}
               onClick={onRemove}
             >
-              移除
+              {t("filing.remove")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -666,16 +725,19 @@ function RemoveConfirm({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation("editor");
   const blocking =
     target?.kind === "image" ? refs.filter((r) => r.imageId === target.image.id) : refs;
   const lastImage = target?.kind === "image" && human.images.length <= 1;
   const title =
     target?.kind === "image"
-      ? `移除图片「${target.image.asset?.fileName ?? "图片"}」？`
-      : `移除真人「${human.name}」？`;
-  let description = "方舟侧的素材会一起删除，不可恢复；个人资产库里的原图保留。";
-  if (blocking.length > 0) description = "正被以下角色卡使用，先在角色卡里换掉或删掉：";
-  else if (lastImage) description = `这是「${human.name}」唯一的图片，请改用「移除真人」。`;
+      ? t("filing.removeImageConfirm", {
+          name: target.image.asset?.fileName ?? t("assetsUi.image"),
+        })
+      : t("filing.removeConfirm", { name: human.name });
+  let description = t("filing.removeBody");
+  if (blocking.length > 0) description = t("filing.removeBlocked");
+  else if (lastImage) description = t("filing.lastImage", { name: human.name });
   const blocked = blocking.length > 0 || lastImage;
 
   return (
@@ -692,15 +754,18 @@ function RemoveConfirm({
                 key={`${r.canvasId}-${r.nodeId}`}
                 className="bg-chrome ring-chrome-border rounded-lg px-3 py-2 ring-1"
               >
-                《{r.canvasTitle || "未命名画布"}》角色卡「{r.nodeName || "未命名"}」
+                {t("filing.canvasRef", {
+                  title: r.canvasTitle || t("filing.unknownCanvas"),
+                  name: r.nodeName || t("filing.untitled"),
+                })}
               </li>
             ))}
           </ul>
         )}
         <AlertDialogFooter>
-          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogCancel>{t("assetsUi.cancel")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={blocked} onClick={onConfirm}>
-            确认移除
+            {t("filing.confirmRemove")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

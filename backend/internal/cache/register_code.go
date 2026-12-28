@@ -37,6 +37,14 @@ func NewRegisterCodeStore(rdb *redis.Client) RegisterCodeStore {
 	}
 }
 
+// NewLoginCodeStore 使用单独的验证码、冷却和限频键，登录码和注册、重置码互不覆盖。
+func NewLoginCodeStore(rdb *redis.Client) RegisterCodeStore {
+	if rdb == nil {
+		return NewMemoryRegisterCodeStore(time.Now)
+	}
+	return &redisRegisterCodeStore{rdb: rdb, codePrefix: "login:code:", lockPrefix: "login:lock:", ratePrefix: "login:rate:"}
+}
+
 // NewPasswordResetCodeStore 是找回密码专用的验证码存储：与注册码使用不同的 key 前缀，
 // 否则同一个邮箱的注册码会被找回码覆盖（反之亦然）。内存实现本身按实例隔离，无需前缀。
 func NewPasswordResetCodeStore(rdb *redis.Client) RegisterCodeStore {

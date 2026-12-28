@@ -90,6 +90,17 @@ docker compose logs agent plugin-runner | grep '<编号>'
 
 ## 接口
 
+米可的支付宝充值可在易支付渠道填写 `https://zpayz.cn/submit.php`。ZPAY 使用余额查询验证商户，收银台回跳到 `/pay/return` 后由前端按 `out_trade_no` 向本站查询。前端回跳参数不决定付款结果。异步通知走 `/api/v1/payment/notify/epay`，验签后查单确认金额及商户，再按订单幂等入账。
+
+米可部署（`server.miiqo_host=miiqo.cn`）的各注册入口共用域名限制。后台关闭「仅允许 Gmail」后，新账号使用 qq.com、163.com、126.com、gmail.com、outlook.com 或 hotmail.com 原始邮箱，不接受加号别名。已有账号的登录、邮箱验证码和找回密码仍使用原地址。
+
+Miiqo 的 Muse 视频在冻结积分时决定渠道，并写入任务快照。按流水顺序优先占用充值本金，仅已到账、金额相符且归属于本人的订单计入本金。未占用本金足够支付整笔时可走启用且已配置凭证的 `miiqo-video-paid`（`https://video.example.com`）。赠送、混合支付、未配置或关闭专用渠道时使用原 `muse` 号池。每笔任务的查询和取回都沿用提交时的渠道，失败仍按原逻辑解冻。
+
+Miiqo 站点（`server.miiqo_host=miiqo.cn`）启动时及每 5 分钟查询 image.example.com 生图组和 video.example.com 默认组的公开报价。仅已启用且渠道、型号、计费规则匹配的 GPT Image 2、2.5、2.6、Muse Image 2、Muse Video 2 参与同步。按站点汇率和分组倍率换算，1 元等于 100 根胡萝卜，不叠加助手默认加价。缺价、非整数、未知计费规则和订阅模型保留原价。售价变化与审计同事务写入。
+
+- `GET /api/v1/admin/settings/pricing/sync` 供管理员读取最近一次完成的核价报告。
+- `POST /api/v1/admin/settings/pricing/sync` 供管理员立即执行同一同步任务，无请求体。
+
 所有登录后的接口都经过 `JWTAuth` → `RequireActive`：账号被停用返回 403 / 53004，token 的 `token_version` 与用户当前值不符返回 401。用户状态走 Redis 缓存（`user:<id>`，无 Redis 直接查库），`RequireAdmin` / `RequireSuperAdmin` 的角色查询与它共用同一套。原先的 `GET /users`、`GET /users/:id` 已删除。
 
 | 方法                | 路径                                                  | 说明                                                                                                                                                                                                                                                                                                                                                                               |
@@ -103,6 +114,7 @@ docker compose logs agent plugin-runner | grep '<编号>'
 | GET                 | /api/v1/preview-prices                                | 访客首屏报价（无需登录），按上架顺序返回 image 和 video 的默认公开售价。无可用模型时省略该分类。 |
 | GET                 | /api/v1/showcase                                      | 登录页背景轮播（**无需登录**）→ `{settings:{clip_seconds, show_on_login, poster_only_on_save_data}, items:[{id, video_url, poster_url, prompt, model_label, start_sec, width, height, byte_size}]}`：只返回已启用条目，按 `sort`、`id` 升序，视频素材已被删的条目跳过，`show_on_login=false` 时 `items` 为 `[]`；URL 复用素材稳定地址 `/files/<key>`，`poster_url` 无封面为空串；不暴露素材 ID、创建人等内部字段；带 `Cache-Control: public, max-age=60` |
 | GET                 | /api/v1/admin/users?q=&status=&role=&page=&page_size= | admin 用户列表（`q` 模糊匹配用户名 / 邮箱，`page_size` ≤ 100，含积分、进行中任务数、实际生效并发上限）                                                                                                                                                                                                                                                                             |
+| GET                 | /api/v1/admin/operations/overview?days=               | admin / super_admin 经营概览：已入账收入、胡萝卜消耗、用户增长、连续日报和待处理数量；`days` 支持 7 / 30，缺省为 7                                                                                                                                                                                                                                      |
 | GET                 | /api/v1/admin/users/:id                               | admin 用户详情：列表字段 + `email_verified_at`、任务统计、最近 3 条审计                                                                                                                                                                                                                                                                                                            |
 | GET                 | /api/v1/admin/users/:id/tasks?status=&cursor=&limit=  | admin 用户生成记录（排除试跑）；`status` 为 all / success / failed（含 expired、canceled）/ running；游标分页 `{items, next_cursor}`，`next_cursor` 为空串表示没有更多，`limit` 默认 20、最大 100                                                                                                                                                                                  |
 | GET                 | /api/v1/admin/users/:id/ledger?type=&cursor=&limit=   | admin 用户积分流水（带 `operator_name`）；`type` 为 all / admin（仅 admin_adjust）/ task（freeze、settle、refund，不含 initial）；游标分页同上；`amount` 是带符号的「对可用积分的影响」（仅响应层映射，库里的值不变，对账仍用原值）：freeze / settle 为负，refund / initial 为正，admin_adjust 为原值                                                                              |
@@ -150,7 +162,9 @@ docker compose logs agent plugin-runner | grep '<编号>'
 | PATCH/DELETE        | /api/v1/agent/sessions/:sid                           | 重命名 `{title ≤40}` / 删除（会话占着画布时 409 / 60001）；会话不存在或不属于自己 404 / 60011 |
 | GET                 | /api/v1/agent/sessions/:sid/events?after=&limit=      | 回放事件（`seq > after`，limit ≤200），断线重连后对账用；实时推送是 WebSocket 的 `agent.event`，走用户频道，消息里带 `canvas_id` 供前端过滤 |
 | POST                | /api/v1/agent/sessions/:sid/runs                      | 发起一轮运行 `{message, mode?, selection?, viewport?, budget_credits?, agent_model_key?}` → **202**；预算默认 50（0 合法）；同一画布同时只能有一个活跃运行（409 / 60001）；没有已发布的 Agent 模型 400 / 60002；运行时不可用 503 / 60005 |
-| POST                | /api/v1/agent/runs/:rid/interject                     | 运行中插话 `{message}`，仅 running（409 / 60003） |
+| GET/PUT             | /api/v1/canvas/:id/agent/growth                       | 米可个人成长手册，返回偏好、导演经验和最近六轮本画布复盘。编辑使用 `{revision, action: save\|forget\|forget_method, ...}`，版本冲突返回 409 并要求重新核对。 |
+| POST                | /api/v1/agent/runs/:rid/interject                     | 插话 `{message,attachments?}`，支持 running 和 waiting_approval。排队后由事件通知读取结果。 |
+| DELETE              | /api/v1/agent/runs/:rid/interject/:mid                | 撤回米可普通画布中的一条未读插话，返回 `{id,withdrawn:true}`，同一条重复撤回可重试。已读或已丢弃时返回 409。 |
 | POST                | /api/v1/agent/runs/:rid/cancel                        | 停止运行：已完成的画布改动保留，待处理的审批失效；已结束 409 / 60003 |
 | POST                | /api/v1/agent/runs/:rid/resume                        | 继续 interrupted / budget_exhausted / step_limit 的运行 `{add_budget?}`；预算用尽必须追加（400 / 10001） |
 | POST                | /api/v1/agent/runs/:rid/undo                          | 撤销本轮对画布的改动 → `{reverted, skipped:[{kind,node_id,field,reason}], revision}`；字段只有仍是 Agent 写入的值才恢复，用户改过的保留并列出；运行中 409 / 60003，已撤销 409 / 60007 |
@@ -197,6 +211,12 @@ docker compose logs agent plugin-runner | grep '<编号>'
 | GET                 | /api/v1/me                                            | 个人资料 `{id, username, nickname, email, role, avatar_url, created_at, email_verified_at, locale}`；`locale` 是界面语言 `zh-CN` / `en-US`，空串表示没选过；`avatar_url = /files/<avatar_key>`，没有头像为空串 |
 | PATCH               | /api/v1/me                                            | 改昵称和界面语言 `{nickname?, locale?}`，至少传一个，只更新传了的字段：昵称去首尾空白后 0..32 字符、不含控制字符 / 换行，空串表示清空；`locale` 只能是 `""`、`zh-CN`、`en-US`（空串表示清除），否则 10001 |
 | POST                | /api/v1/me/avatar                                     | 上传头像（multipart `file`，≤2MB）：内容嗅探只允许 png/jpeg/webp/gif（否则 55005），超 2MB 或尺寸 >2048 返回 55006；key 为 `avatars/<uid>/<16 位随机>.<ext>`，不入 assets 表，尽力删除旧头像 |
+| GET / PUT           | /api/v1/me/creator                                    | 读取或按 revision 保存本人的创作者资料与作品集，默认私有 |
+| GET                 | /api/v1/creators/:id                                  | 查看公开主页，隐藏作品和私人信息不返回 |
+| GET / HEAD          | /api/v1/creators/:id/works/:work/media                 | 查看公开作品，支持 Range，撤回后失效 |
+| GET / HEAD          | /api/v1/creators/:id/avatar                           | 展示作者主动公开的头像 |
+| GET                 | /api/v1/creators/featured                             | 读取仍在公开的精选作品 |
+| PUT                 | /api/v1/admin/settings/creators/:id/works/:work/featured | 管理员设置或撤销精选 |
 | DELETE              | /api/v1/me/avatar                                     | 移除头像，尽力删除旧文件 |
 | PUT                 | /api/v1/me/password                                   | 改密码 `{old_password, new_password}` → 与登录同构的 `{token, expire_at, role}`；15 分钟内输错 5 次锁 15 分钟（55004 / 429）；55001 当前密码错误（Msg 带剩余次数）/ 55002 与当前相同 / 55003 过于常见或等于用户名；成功后 token_version+1、断开全部 WS |
 | GET                 | /api/v1/me/stats                                      | `{total, success, failed, last7d, spent_credits, canvas_count}`，口径同后台 TaskStats（排除试跑） |
@@ -372,3 +392,7 @@ docker compose logs agent plugin-runner | grep '<编号>'
 | POST | /api/v1/dramas/:id/planning/estimate | 继续规划的自动部分积分和耗时预估。 |
 | POST | /api/v1/dramas/:id/planning/retry-builtin | 自定义改编正文失败后恢复内置并继续。 |
 | GET | /api/v1/dramas/:id/units[/:no] | 原文目录 / 单元正文，列表支持 from、to。 |
+
+## 独立部署的示例值
+
+公开源码使用保留域名作为部署示例。image.example.com 和 video.example.com 分别表示图片和视频报价来源，muse.example.com 表示默认视频渠道，studio.example.com 用于兼容旧入口。relay-image 是图片渠道的示例标识。自托管时请按自己的域名、访问白名单与渠道配置同步替换，凭证仅通过运行环境提供。

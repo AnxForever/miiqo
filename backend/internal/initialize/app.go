@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
@@ -28,13 +29,16 @@ import (
 	"video-canvas/internal/model"
 	"video-canvas/internal/pkg/idcodec"
 	"video-canvas/internal/pkg/logger"
+	"video-canvas/internal/pkg/outbound"
 	"video-canvas/internal/pkg/videoframe"
 	"video-canvas/internal/pkg/ws"
 	"video-canvas/internal/provider/arkasset"
 	"video-canvas/internal/provider/fx"
+	"video-canvas/internal/provider/googleid"
 	"video-canvas/internal/provider/plugin"
 	"video-canvas/internal/provider/pluginrunner"
 	"video-canvas/internal/provider/queue"
+	"video-canvas/internal/provider/relayprice"
 	"video-canvas/internal/release"
 	"video-canvas/internal/repository"
 	"video-canvas/internal/router"
@@ -47,11 +51,12 @@ import (
 )
 
 type App struct {
-	fx     *fx.Service
-	cfg    *config.Config
-	db     *gorm.DB
-	rdb    *redis.Client
-	server *http.Server
+	relayPrices *service.RelayPriceService
+	fx          *fx.Service
+	cfg         *config.Config
+	db          *gorm.DB
+	rdb         *redis.Client
+	server      *http.Server
 
 	hub                 *ws.Hub // WebSocket 连接管理，退出时需要显式关闭（Shutdown 不会等已劫持的连接）
 	canvasBus           *ws.CanvasCollaborationBus
@@ -91,9 +96,18 @@ func NewApp(cfg *config.Config) (*App, error) {
 	pricingRepo := repository.NewSystemSettingRepository(db)
 	pricingSvc := service.NewPricingSettingsService(pricingRepo, nil)
 	smtpSvc := service.NewSMTPService(repository.NewSMTPSettingRepository(db), mailer.NewSMTPSender(nil), auditRepo, cfg.AI.SecretKey, service.NewNetguardHostChecker())
+	var google service.GoogleIdentity
+	if cfg.Server.GoogleClientID != "" {
+		httpClient := outbound.Client("auth.google.jwks", &http.Client{Timeout: 8 * time.Second})
+		ctx := oidc.ClientContext(context.Background(), httpClient)
+		keys := oidc.NewRemoteKeySet(ctx, "https://www.googleapis.com/oauth2/v3/certs")
+		google = googleid.New(cfg.Server.GoogleClientID, keys)
+	}
 	userSvc := service.NewUserService(service.UserDeps{
+		Google:    google,
 		MiiqoHost: cfg.Server.MiiqoHost,
 		Repo:      userRepo, Cache: userCache, Codes: cache.NewRegisterCodeStore(rdb),
+		LoginCodes: cache.NewLoginCodeStore(rdb),
 		ResetCodes: cache.NewPasswordResetCodeStore(rdb), // 与注册码分开命名空间，避免互相覆盖
 		Policy:     settingsSvc, Mail: smtpSvc,
 		JWTSecret: cfg.JWT.Secret, JWTIssuer: cfg.JWT.Issuer, JWTExpireHours: cfg.JWT.ExpireHours,
@@ -129,6 +143,10 @@ func NewApp(cfg *config.Config) (*App, error) {
 	aiChannelRepo := repository.NewAIChannelRepository(db)
 	aiPluginRepo := repository.NewAIPluginRepository(db)
 	aiCfgSvc := service.NewAIConfigService(aiConfigRepo, aiChannelRepo, aiPluginRepo, cfg.AI.SecretKey)
+	var relayPrices *service.RelayPriceService
+	if cfg.Server.MiiqoHost == "miiqo.cn" {
+		relayPrices = service.NewRelayPriceService(aiCfgSvc, aiConfigRepo, relayprice.New(outboundIPPolicy(cfg)))
+	}
 	if cfg.AI.SecretKey == "" {
 		logger.Warn("未配置 ai.secret_key（环境变量 APP_AI_SECRET_KEY），管理端无法设置或读取平台凭证，生成任务将无法提交")
 	}
@@ -196,15 +214,16 @@ func NewApp(cfg *config.Config) (*App, error) {
 	// 生成任务：提交 / 对账 / 取消 / 积分事务
 	taskRepo := repository.NewGenerationTaskRepository(db)
 	taskSvc := service.NewGenerationTaskService(service.GenerationTaskDeps{
-		FiledAssets: filedAssets,
-		Repo:        taskRepo,
-		Registry:    aiCfgSvc,
-		Executor:    executor,
-		Assets:      assetSvc,
-		Broadcaster: hub,
-		Config:      cfg.AI,
-		Limits:      service.NewTaskLimitService(settingsSvc, userRepo), // 初始积分 / 并发上限：单用户覆盖 > 系统设置 > config
-		Covers:      canvasProjectRepo,                                  // 任务成功时把第一张图写成画布封面
+		PaidMuseVideo: cfg.Server.MiiqoHost == "miiqo.cn",
+		FiledAssets:   filedAssets,
+		Repo:          taskRepo,
+		Registry:      aiCfgSvc,
+		Executor:      executor,
+		Assets:        assetSvc,
+		Broadcaster:   hub,
+		Config:        cfg.AI,
+		Limits:        service.NewTaskLimitService(settingsSvc, userRepo), // 初始积分 / 并发上限：单用户覆盖 > 系统设置 > config
+		Covers:        canvasProjectRepo,                                  // 任务成功时把第一张图写成画布封面
 	})
 
 	// 短剧流水线的文本步骤用后台的 Agent 模型（经 LLM 网关直接请求渠道）与账户计价；拆解写画布与角色卡由同一事务提交。
@@ -227,7 +246,9 @@ func NewApp(cfg *config.Config) (*App, error) {
 	// 片段服务也管片场里的故事板：后端写短剧画布上的故事板节点，任务结束后把结果写回
 	dramaSegments := service.NewDramaSegmentService(service.DramaSegmentDeps{Repo: dramaRepo, Tasks: taskSvc, Assets: assetSvc, Broadcaster: hub, Canvas: dramaCanvasRepo})
 	// 画布列表的封面：素材 key 换成稳定的 /files 地址并带 v=thumb 取缩略图（没有处理服务时服务端回退到原图）
+	conversationRepo := repository.NewConversationRepository(db)
 	canvasProjectSvc := service.NewCanvasProjectService(canvasProjectRepo,
+		service.WithCanvasImports(conversationRepo.GetRecord, taskRepo.ListByIDs),
 		service.WithCoverURL(func(key string) string { return assetSvc.FileURL(key) + "?v=thumb" }),
 		service.WithSegmentVideos(dramaSegments), service.WithScriptDocuments(scriptCanvas),
 		service.WithCanvasBroadcaster(hub),                             // 节点级编辑写库后推 canvas.patch
@@ -345,6 +366,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 		Conns:   hub,      // 封禁后断开该用户全部 WebSocket
 	}))
 	adminUsage := service.NewAdminUsageService(repository.NewAdminUsageRepository(db))
+	adminOperations := service.NewAdminOperationsService(repository.NewAdminOperationsRepository(db))
 	adminLogs := service.NewAuditLogService(auditRepo)
 	management := agentsvc.AdminManagementDeps{Users: adminUsers, Register: settingsSvc, SMTP: smtpSvc, Storages: storageSvc, Processors: processorSvc, Usage: adminUsage, Logs: adminLogs, Operations: adminAuditRepo}
 	adminAssistant := agentsvc.NewAdminAssistantService(agentsvc.AdminAssistantDeps{Management: &management, Models: aiConfigRepo, Writer: aiCfgSvc, Users: userRepo, Channels: aiChannelRepo, Settings: pricingSvc, Audit: adminAuditRepo, History: adminAuditRepo, Plugins: aiPluginRepo, PluginWriter: aiPluginSvc, ChannelWriter: aiChannelSvc, Checker: plugin.NewDraftChecker(runnerClient), Trials: aiCfgSvc, TrialAssets: assetRepo, TrialPreview: aiCfgSvc, Attempts: adminAuditRepo})
@@ -444,10 +466,12 @@ func NewApp(cfg *config.Config) (*App, error) {
 	}
 	engineHTTP := router.New(cfg.Server.Mode, cfg.JWT.Secret, router.Handlers{
 		PricingSettings:     handler.NewPricingSettingsHandler(pricingSvc),
+		RelayPrice:          handler.NewRelayPriceHandler(relayPrices),
 		AgentProxy:          agentProxy,
 		Health:              handler.NewHealthHandler(db, rdb),
 		User:                handler.NewUserHandler(userSvc),
 		Me:                  handler.NewMeHandler(meSvc),
+		Creator:             handler.NewCreatorHandler(service.NewCreatorService(repository.NewCreatorRepository(db), assetSvc)),
 		CanvasProject:       handler.NewCanvasProjectHandler(canvasProjectSvc),
 		ProjectCreditUsage:  handler.NewProjectCreditUsageHandler(service.NewProjectCreditUsageService(repository.NewProjectCreditUsageRepository(db, cfg.Canvas.CollaborationEnabled))),
 		Drama:               handler.NewDramaHandler(dramaSvc),
@@ -468,7 +492,7 @@ func NewApp(cfg *config.Config) (*App, error) {
 		CanvasOps:    handler.NewCanvasOpsHandler(canvasProjectSvc),
 		Storyboard:   handler.NewStoryboardHandler(storyboardSvc),
 		CanvasCut:    handler.NewCanvasCutHandler(canvasCutSvc, taskQueue),
-		Conversation: handler.NewConversationHandler(service.NewConversationService(repository.NewConversationRepository(db), taskSvc)),
+		Conversation: handler.NewConversationHandler(service.NewConversationService(conversationRepo, taskSvc)),
 		AgentSkill:   agenthandler.NewSkillHandler(skillSvc),
 		CLIDevice:    handler.NewCLIDeviceHandler(cliDeviceSvc),
 		CLIInstall:   handler.NewCLIInstallHandler(),
@@ -504,25 +528,27 @@ func NewApp(cfg *config.Config) (*App, error) {
 			}
 			return st.Role, nil
 		}, cfg.JWT.Secret, riverUIPrefix),
-		AdminStorage:   handler.NewAdminStorageHandler(storageSvc),
-		AdminImageProc: handler.NewAdminImageProcessorHandler(processorSvc),
-		AdminMe:        handler.NewAdminMeHandler(roleLookup),
-		AdminUser:      handler.NewAdminUserHandler(adminUsers),
-		AdminUsage:     handler.NewAdminUsageHandler(adminUsage),
-		AdminLogs:      handler.NewAdminLogHandler(adminLogs),
-		AdminSettings:  handler.NewAdminSettingsHandler(settingsSvc, smtpSvc),
-		AdminSystem:    newAdminSystemHandler(cfg, db, taskRepo, auditRepo),
-		Showcase:       handler.NewShowcaseHandler(showcaseSvc),
-		Announcement:   handler.NewAnnouncementHandler(announcementSvc),
-		DramaPreset:    handler.NewDramaPresetHandler(dramaPresetSvc),
-		Payment:        pay.user,
-		AdminPayment:   pay.admin,
-		AdminRole:      roleLookup,
-		UserState:      stateLookup,
+		AdminStorage:    handler.NewAdminStorageHandler(storageSvc),
+		AdminImageProc:  handler.NewAdminImageProcessorHandler(processorSvc),
+		AdminMe:         handler.NewAdminMeHandler(roleLookup),
+		AdminUser:       handler.NewAdminUserHandler(adminUsers),
+		AdminUsage:      handler.NewAdminUsageHandler(adminUsage),
+		AdminOperations: handler.NewAdminOperationsHandler(adminOperations),
+		AdminLogs:       handler.NewAdminLogHandler(adminLogs),
+		AdminSettings:   handler.NewAdminSettingsHandler(settingsSvc, smtpSvc),
+		AdminSystem:     newAdminSystemHandler(cfg, db, taskRepo, auditRepo),
+		Showcase:        handler.NewShowcaseHandler(showcaseSvc),
+		Announcement:    handler.NewAnnouncementHandler(announcementSvc),
+		DramaPreset:     handler.NewDramaPresetHandler(dramaPresetSvc),
+		Payment:         pay.user,
+		AdminPayment:    pay.admin,
+		AdminRole:       roleLookup,
+		UserState:       stateLookup,
 	})
 
 	return &App{
 		fx:                  fx.New(pricingRepo, outboundIPPolicy(cfg)),
+		relayPrices:         relayPrices,
 		cfg:                 cfg,
 		db:                  db,
 		rdb:                 rdb,
@@ -661,6 +687,13 @@ func (a *App) Run(ctx context.Context) error {
 		}
 	}()
 	defer func() { fxCancel(); <-fxDone }()
+	relayCtx, relayCancel := context.WithCancel(ctx)
+	relayDone := make(chan struct{})
+	go func() {
+		defer close(relayDone)
+		a.relayPrices.Run(relayCtx)
+	}()
+	defer func() { relayCancel(); <-relayDone }()
 
 	// 生成任务队列：状态全在 DB 里，重启后自然接着处理（对账会把没有 job 的任务补上）；退出时先停 HTTP 再等在途任务处理完，最后才关库
 	queueCtx, queueCancel := context.WithCancel(context.Background())

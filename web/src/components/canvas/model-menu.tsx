@@ -1,6 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { ChevronDown } from "lucide-react";
 
-import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
 import { ModelLogo } from "@/components/model-logo";
 import {
   DropdownMenu,
@@ -35,7 +35,7 @@ export function ModelMenu({
   onModelChange,
   label,
   invalid,
-  placeholder = "加载模型…",
+  placeholder,
   disabled,
   className,
   side = "bottom",
@@ -50,29 +50,37 @@ export function ModelMenu({
   className?: string;
   side?: "top" | "bottom";
 }) {
+  const { t } = useTranslation(["canvas", "generation"]);
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         disabled={disabled}
         className={cn(className, invalid && "text-destructive")}
-        aria-label="选择模型"
+        aria-label={t("mediaNode.chooseModel")}
       >
         {/* 当前模型的品牌 logo；模型有问题（警示色）时不放，免得看着像正常可用 */}
         {model && !invalid && (
-          <ModelLogo vendor={model.vendor} name={model.label} className="size-4 rounded-[5px]" />
+          <ModelLogo
+            modelKey={model.id}
+            vendor={model.vendor}
+            name={model.label}
+            className="size-4 rounded-[5px]"
+          />
         )}
-        <span className="min-w-0 truncate">{label ?? model?.label ?? placeholder}</span>
+        <span className="min-w-0 truncate">
+          {label ?? model?.label ?? placeholder ?? t("mediaNode.loading")}
+        </span>
         <ChevronDown className="opacity-50" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        className="max-h-80 w-72 overflow-y-auto"
+        className="max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto"
         side={side}
         align="start"
         sideOffset={8}
       >
         <DropdownMenuGroup>
           {/* GroupLabel 必须待在 Group 里，否则 Base UI 会抛 MenuGroupContext 缺失 */}
-          <DropdownMenuLabel>选择模型</DropdownMenuLabel>
+          <DropdownMenuLabel>{t("mediaNode.chooseModel")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuRadioGroup
             value={model?.id ?? ""}
@@ -80,10 +88,10 @@ export function ModelMenu({
           >
             {models.map((item) => (
               <DropdownMenuRadioItem key={item.id} value={item.id}>
-                <VendorAvatar
+                <ModelLogo
                   vendor={item.vendor}
                   name={item.label}
-                  seed={item.id}
+                  modelKey={item.id}
                   className="size-7 rounded-md text-xs"
                 />
                 <span className="flex min-w-0 flex-1 flex-col">
@@ -103,7 +111,7 @@ export function ModelMenu({
                   )}
                 </span>
                 <span className="text-muted-foreground ml-auto text-xs">
-                  {item.priceLabel ?? `${item.credits} 根胡萝卜`}
+                  {item.priceLabel ?? t("generation:price.perUnit", { count: item.credits })}
                 </span>
               </DropdownMenuRadioItem>
             ))}

@@ -32,13 +32,14 @@ export function ShotStrip({ items, width, onLocate, onFit }: ShotStripProps) {
   const [start, setStart] = useState(0);
   const [currentId, setCurrentId] = useState<string>();
   const images = useMemo(() => items.filter((item) => item.mediaType === "image"), [items]);
+  const videos = useMemo(() => items.filter((item) => item.mediaType === "video"), [items]);
   if (!items.length || !width) return null;
 
   /** 宽屏给缩放、统计和米可兔各留一侧。侧栏挤窄画布后，移到它们上方。 */
   const compact = width < 860;
   const open = expanded ?? !compact;
   const available = compact ? width - 24 : width - 560;
-  const controls = width < 400 ? 166 : 238;
+  const controls = (width < 400 ? 166 : 238) + (videos.length > 1 ? 36 : 0);
   const perPage = Math.max(1, Math.min(5, Math.floor((available - controls) / 76)));
   const last = Math.floor((items.length - 1) / perPage) * perPage;
   const first = Math.min(Math.floor(start / perPage) * perPage, last);
@@ -105,6 +106,7 @@ export function ShotStrip({ items, width, onLocate, onFit }: ShotStripProps) {
               </ChromeButton>
             )}
             <ShotCompare images={images} currentId={currentId} />
+            <ShotCompare images={videos} currentId={currentId} />
             <ChromeTooltip label={t("actions.zoomFit")} shortcut="⇧1">
               <ChromeButton
                 aria-label={t("actions.zoomFit")}

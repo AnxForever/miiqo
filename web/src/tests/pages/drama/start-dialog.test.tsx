@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import type { CreateDramaInput, PromptTemplate, SourcePreflight } from "@/api/drama/type";
 import type { PromptLibrary } from "@/components/drama/prompts/use-prompt-library";
-import { holdExitAnimations, installDom, type DomEnv } from "@/tests/helpers/dom";
+import { holdExitAnimations, installDom, buttonText, type DomEnv } from "@/tests/helpers/dom";
 import service from "@/utils/requests/service";
 import type { StartBody as StartBodyType } from "@/pages/drama/start-dialog";
 import type { useModelsStore as useModelsStoreType } from "@/store/models";
@@ -113,7 +113,7 @@ const mountBody = async (
 
 const buttons = (container: HTMLElement) => [...container.querySelectorAll("button")];
 const byText = (container: HTMLElement, text: string) =>
-  buttons(container).find((b) => (b.textContent ?? "").trim() === text);
+  buttons(container).find((b) => buttonText(b) === text);
 const startButton = (container: HTMLElement) => byText(container, "开始") as HTMLButtonElement;
 
 describe("开拍设置：来源与基本规则", () => {
@@ -236,7 +236,7 @@ describe("开拍设置：文本模型", () => {
     await dom.click(byText(m.container, "big"));
     await dom.flush();
     const small = [...dom.win.document.body.querySelectorAll("button")].find(
-      (b) => (b.textContent ?? "").startsWith("small") && b.className.includes("min-h-8"),
+      (b) => buttonText(b).startsWith("small") && b.className.includes("min-h-8"),
     ) as HTMLButtonElement;
     expect(small.disabled).toBe(false);
     expect(m.container.textContent).not.toContain("128k");
@@ -494,7 +494,7 @@ describe("开拍设置：视频 / 图片模型", () => {
   const pickFromPopover = async (trigger: HTMLElement | undefined, name: string) => {
     await dom.click(trigger);
     await dom.flush();
-    await dom.click(menuRows().find((b) => (b.textContent ?? "").startsWith(name)));
+    await dom.click(menuRows().find((b) => buttonText(b).startsWith(name)));
     await dom.flush();
   };
 
@@ -503,8 +503,8 @@ describe("开拍设置：视频 / 图片模型", () => {
     await dom.click(byText(m.container, "人物 · img-a"));
     await dom.flush();
     const active = (b: HTMLElement | undefined) => b?.className.split(/\s+/).includes("bg-muted");
-    expect(active(menuRows().find((b) => (b.textContent ?? "").trim() === "跟随默认"))).toBe(true);
-    expect(active(menuRows().find((b) => (b.textContent ?? "").startsWith("img-a")))).toBe(false);
+    expect(active(menuRows().find((b) => buttonText(b) === "跟随默认"))).toBe(true);
+    expect(active(menuRows().find((b) => buttonText(b).startsWith("img-a")))).toBe(false);
     await m.unmount();
   });
 
@@ -525,8 +525,8 @@ describe("开拍设置：视频 / 图片模型", () => {
     await dom.click(byText(m.container, "vid-a"));
     await dom.flush();
     const active = (b: HTMLElement | undefined) => b?.className.split(/\s+/).includes("bg-muted");
-    expect(active(menuRows().find((b) => (b.textContent ?? "").trim() === "跟随默认"))).toBe(true);
-    expect(active(menuRows().find((b) => (b.textContent ?? "").startsWith("vid-a")))).toBe(false);
+    expect(active(menuRows().find((b) => buttonText(b) === "跟随默认"))).toBe(true);
+    expect(active(menuRows().find((b) => buttonText(b).startsWith("vid-a")))).toBe(false);
     await m.unmount();
   });
 
@@ -567,8 +567,8 @@ describe("开拍设置：视频 / 图片模型", () => {
     await dom.click(byText(m.container, "vid-a"));
     await dom.flush();
     const rows = menuRows();
-    const ok = rows.find((b) => (b.textContent ?? "").startsWith("vid-a"))!;
-    const bad = rows.find((b) => (b.textContent ?? "").startsWith("vid-text"))!;
+    const ok = rows.find((b) => buttonText(b).startsWith("vid-a"))!;
+    const bad = rows.find((b) => buttonText(b).startsWith("vid-text"))!;
     expect(ok.disabled).toBe(false);
     expect(ok.textContent).toContain("≤15s");
     expect(bad.disabled).toBe(true);

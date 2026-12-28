@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -44,7 +45,7 @@ export function CanvasFilingDialog({
     let active = true;
     const ids = [...new Set(request.ids)];
     if (ids.length > FILING_BATCH_LIMIT) {
-      toast.info(`单批最多备案 ${FILING_BATCH_LIMIT} 张，请缩小选区`);
+      toast.info(i18n.t("editor:filing.tooMany", { count: FILING_BATCH_LIMIT }));
       onClose();
       return;
     }
@@ -54,7 +55,7 @@ export function CanvasFilingDialog({
         item.status === "fulfilled" && item.value.kind === "image" ? [item.value] : [],
       );
       if (assets.length === 0) {
-        toast.info("选区里没有可提交备案的图片");
+        toast.info(i18n.t("editor:filing.noImagesToSubmit"));
         onClose();
         return;
       }
@@ -62,7 +63,7 @@ export function CanvasFilingDialog({
         ...(request.skipped ?? []),
         ...ids
           .filter((id) => !assets.some((asset) => asset.id === id))
-          .map((id) => `图片 ${id} · 无法读取`),
+          .map((id) => i18n.t("editor:filing.readFailed", { id })),
       ];
       setLoaded({ request, assets, skipped });
     });
@@ -77,7 +78,7 @@ export function CanvasFilingDialog({
   const show = request && loaded?.request === request && !humans.loading && !humans.error;
   useEffect(() => {
     if (request && !humans.loading && (humans.error || channels.length === 0)) {
-      toast.info("未找到可用的虚拟人像备案渠道");
+      toast.info(i18n.t("editor:filing.channelMissing"));
       onClose();
     }
   }, [request, humans.loading, humans.error, channels.length, onClose]);

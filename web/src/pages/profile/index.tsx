@@ -1,10 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { getMyCreatorPage } from "@/api/creator";
+import type { CreatorPage } from "@/api/creator/type";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import {
   ArrowRight,
   CalendarDays,
   Camera,
+  Eye,
+  GalleryVerticalEnd,
   ChartColumn,
   Mail,
   PenLine,
@@ -62,6 +66,19 @@ function IdentityCard({
   const me = useMeStore((state) => state.me);
   const status = useMeStore((state) => state.status);
   const fetchMe = useMeStore((state) => state.fetchMe);
+  const [portfolio, setPortfolio] = useState<CreatorPage | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (me?.id)
+      void getMyCreatorPage()
+        .then((page) => {
+          if (alive) setPortfolio(page);
+        })
+        .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [me?.id]);
   const name = displayName(me);
   const joined = me && joinedText(me.createdAt);
   const welcome =
@@ -102,6 +119,11 @@ function IdentityCard({
               </p>
             </div>
             <div className="profile-meta">
+              {portfolio?.bio && (
+                <p className="profile-bio" dir="auto">
+                  {portfolio.bio}
+                </p>
+              )}
               {me.email && (
                 <span title={t("accountEmail")}>
                   <Mail aria-hidden />
@@ -155,6 +177,37 @@ function IdentityCard({
           </Button>
         </div>
       </div>
+      {me && (
+        <div className="profile-portfolio">
+          <div className="profile-portfolio-title">
+            <GalleryVerticalEnd aria-hidden />
+            <div>
+              <h2>{t("creator.title")}</h2>
+              <p>
+                {portfolio?.public
+                  ? t("creator.publicCount", {
+                      count: portfolio.works.filter((w) => w.public).length,
+                    })
+                  : t("creator.privateHint")}
+              </p>
+            </div>
+          </div>
+          <div className="profile-portfolio-actions">
+            <Button
+              variant="ghost"
+              nativeButton={false}
+              render={<Link to="/profile/creator?preview=1" />}
+            >
+              <Eye />
+              {t("creator.preview")}
+            </Button>
+            <Button nativeButton={false} render={<Link to="/profile/creator" />}>
+              <PenLine />
+              {t("creator.edit")}
+            </Button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -195,7 +248,7 @@ export default function ProfilePage() {
 
   return (
     <div className="miiqo-profile mx-auto grid w-full max-w-260 min-w-0 gap-4 px-4 pt-2 pb-24 md:px-6">
-      <IdentityCard editing={tab === "profile"} onEdit={edit} />
+      <IdentityCard key={userId} editing={tab === "profile"} onEdit={edit} />
       <Tabs
         className="min-w-0"
         value={tab}

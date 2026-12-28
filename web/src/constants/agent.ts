@@ -2,9 +2,8 @@ import i18n from "i18next";
 
 import type { AgentMode } from "@/api/agent/type";
 
-/** 旧中文调用方导出的兼容名称。界面名称使用 common:brand.agent。 */
-// i18n-ignore: 非 React 调用方使用的默认中文名称
-export const ASSISTANT_NAME = "米可兔";
+/** 非 React 调用方使用的默认助手名称，与 common:brand.agent 一致。 */
+export const ASSISTANT_NAME = "Miiqo Agent";
 
 /** 任务模式的展示信息 */
 type AgentModeInfo = { value: AgentMode; label: string; hint: string };
@@ -44,6 +43,9 @@ const KNOWN_TOOLS = [
   "model_list",
   "generate_media",
   "task_get",
+  "creative_memory",
+  "director_library",
+  "director_review",
   "skill_search",
   "skill_read",
   "canvas_inspect_video",

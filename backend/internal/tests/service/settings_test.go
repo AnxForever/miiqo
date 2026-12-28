@@ -534,7 +534,13 @@ func TestSMTPService_MailLocale(t *testing.T) {
 	if err := svc.SendPasswordResetCode(ctx, "a@x.com", "654321"); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"Video Canvas email service test", "Video Canvas registration verification code", "Video Canvas password reset code"}
+	if err := svc.SendLoginCode(ctx, "a@x.com", "241350"); err != nil {
+		t.Fatal(err)
+	}
+	if len(mailer.msgs) != 4 || !strings.Contains(mailer.msgs[3].Body, "241350") {
+		t.Fatal("login code missing")
+	}
+	want := []string{"Video Canvas email service test", "Video Canvas registration verification code", "Video Canvas password reset code", "Miiqo sign-in code"}
 	for i, msg := range mailer.msgs {
 		if msg.Subject != want[i] {
 			t.Errorf("message %d subject: %q", i, msg.Subject)
@@ -542,5 +548,11 @@ func TestSMTPService_MailLocale(t *testing.T) {
 	}
 	if !strings.Contains(mailer.msgs[1].Body, "123456") || !strings.Contains(mailer.msgs[2].Body, "654321") {
 		t.Fatal("verification codes missing")
+	}
+	if err := svc.SendLoginCode(i18n.WithLocale(ctx, i18n.ZhCN), "a@x.com", "241350"); err != nil {
+		t.Fatal(err)
+	}
+	if len(mailer.msgs) != 5 || mailer.msgs[4].Subject != "Miiqo 登录验证码" || !strings.Contains(mailer.msgs[4].Body, "Miiqo 登录验证码是 241350") {
+		t.Fatal("中文登录邮件应显示英文品牌和验证码")
 	}
 }

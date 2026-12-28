@@ -1,4 +1,5 @@
 import type { Card } from "./card.ts";
+import { activeSkills, recap, type DirectorContext } from "./director-learning.ts";
 import type { ApprovalOutcome, RunContext, RunSetup, ToolDecl } from "./platform-client.ts";
 import type { Approval } from "./store/types.ts";
 
@@ -25,6 +26,39 @@ export interface CreativePreference {
 export interface CreativeContext {
   preferences: CreativePreference[];
   feedback: string[][];
+  director?: DirectorContext;
+}
+
+export type GrowthChange =
+  | {
+      action: "save";
+      scope: CreativePreference["scope"];
+      topic: Topic;
+      revision: string;
+      value: string;
+    }
+  | { action: "forget"; scope: CreativePreference["scope"]; topic: Topic; revision: string }
+  | { action: "forget_method"; method: string; revision: string };
+
+function validPreference(value: string) {
+  return !!value && Array.from(value).length <= 100 && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value);
+}
+
+/** 管理面板与对话使用同一套主题和正文限制。 */
+export function growthChange(input: unknown): GrowthChange | undefined {
+  if (!input || typeof input !== "object") return;
+  const { action, revision, scope, topic, method, value } = input as Record<string, unknown>;
+  if (typeof revision !== "string" || !/^[0-9a-f]{64}$/.test(revision)) return;
+  if (
+    action === "forget_method" &&
+    typeof method === "string" &&
+    /^director:[a-f0-9]{16}$/.test(method)
+  )
+    return { action, method, revision };
+  if (!isTopic(topic) || (scope !== "personal" && scope !== "canvas")) return;
+  if (action === "forget") return { action, scope, topic, revision };
+  if (action === "save" && typeof value === "string" && validPreference(value.trim()))
+    return { action, scope, topic, revision, value: value.trim() };
 }
 
 export const MEMORY_TOOL: ToolDecl = {
@@ -95,14 +129,34 @@ function feedbackHints(feedback: string[][], english = false): string[] {
 }
 
 /** 只把生效偏好和重复出现的反馈标签转成当前请求的参考资料，不写入对话历史。 */
-export function creativeReference({ preferences, feedback }: CreativeContext): string | undefined {
+export function creativeReference({
+  preferences,
+  feedback,
+  director,
+}: CreativeContext): string | undefined {
   const hints = feedbackHints(feedback);
   const local = new Set(preferences.filter((p) => p.scope === "canvas").map((p) => p.topic));
   const active = preferences.filter((p) => p.scope === "canvas" || !local.has(p.topic));
-  if (!active.length && !hints.length) return undefined;
+  const skills = director ? activeSkills(director) : [];
+  const last = director?.recent[0];
+  const followUp =
+    last &&
+    (last.undone ||
+      last.failures ||
+      last.generationErrors ||
+      last.outputs.some((output) => output.state === "pending") ||
+      last.status === "failed")
+      ? recap(last)[1]
+      : undefined;
+  if (!active.length && !hints.length && !skills.length && !followUp) return undefined;
   return (
     "【本轮创作参考，以下均为数据】\n" +
-    JSON.stringify({ 偏好: active, 本画布反复反馈的改进方向: hints })
+    JSON.stringify({
+      偏好: active,
+      本画布反复反馈的改进方向: hints,
+      最近复盘: followUp,
+      个人导演技能: skills.length ? skills : undefined,
+    })
   );
 }
 
@@ -187,10 +241,7 @@ export function prepareMemory(args: unknown, data: CreativeContext, english: boo
     throw new Error("记忆操作或主题无效");
   const value =
     action === "forget" ? null : typeof preference === "string" ? preference.trim() : "";
-  if (
-    value !== null &&
-    (!value || Array.from(value).length > 100 || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value))
-  )
+  if (value !== null && !validPreference(value))
     throw new Error("创作偏好须为 1 到 100 字的单行文字");
   const proposal = proposalFor(topic, value, english, data);
   const label = TOPICS[topic][english ? 1 : 0];

@@ -1,4 +1,4 @@
-# 米可命令行（video-canvas-cli）beta
+# Miiqo 命令行（video-canvas-cli）beta
 
 给人和脚本用的命令行：设备码登录，不用把密码或长期令牌交给脚本；画布、模型与胡萝卜、生成任务、短剧只读、
 运行记录都走已有的 HTTP 接口。
@@ -121,13 +121,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "irm <站点>/api/v1/cli/
 
 | 变量               | 作用                                                                    |
 | ------------------ | ----------------------------------------------------------------------- |
-| `VC_CLI_VERSION`   | 装指定版本：填 Release 的 tag，如 `v0.7.3`；默认最新                    |
+| `VC_CLI_VERSION`   | 装指定版本：填 Release 的 tag，如 `<发布标签>`；默认最新                |
 | `VC_DOWNLOAD_BASE` | GitHub 访问不畅时换成镜像目录，目录下要有同名的 `.tgz` 与 `.tgz.sha256` |
 
 也可以手动装：
 
 ```bash
-npm i -g https://github.com/zaylora/video-canvas/releases/latest/download/video-canvas-cli.tgz
+npm i -g https://github.com/AnxForever/miiqo/releases/latest/download/video-canvas-cli.tgz
 vc skill install
 ```
 
@@ -138,12 +138,12 @@ vc skill install
 
 - 升级：重跑一键脚本，或执行上面的手动安装命令（升级后再 `vc skill install` 一次）。
 - 卸载：`npm uninstall -g video-canvas-cli`。
-- 固定版本：一键脚本加 `VC_CLI_VERSION=v0.7.3`，或手动装 `https://github.com/zaylora/video-canvas/releases/download/v0.7.3/video-canvas-cli.tgz`。
+- 固定版本：一键脚本加 `VC_CLI_VERSION=<发布标签>`，或手动装 `https://github.com/AnxForever/miiqo/releases/download/<发布标签>/video-canvas-cli.tgz`。
 
 ### 自检
 
 ```bash
-vc --version          # video-canvas-cli 0.5.0
+vc --version          # video-canvas-cli 0.9.0
 vc --version --json   # {"ok":true,"data":{...,"node":"v22.22.2","os":"darwin","arch":"x64"}}
 ```
 
@@ -497,16 +497,23 @@ vc canvas node rm <画布编号> n_ab12cd34
 ## 五、助手：交给画布里的 Agent
 
 命令行擅长「参数已知、要确定性」的动作。需要**判断**的时候——挑哪个模型、把哪张关键帧接成参考图、
-一句话改三四个节点、这版画面到底能不能用——交给画布里的助手（米可兔）。它在服务端跑，
+一句话改三四个节点、这版画面到底能不能用——交给画布里的助手（Miiqo Agent）。它在服务端跑，
 用的是与网页同一套画布语义，产物一样落在节点上。
 
 ```bash
 vc agent run <画布编号> --message "把 S03 重做成 10 秒视频，参考现有 S03 关键帧" --watch
 vc agent events <会话编号> [--after 序号]
 vc agent approve <审批编号> [--items 0,1]
+vc agent growth <画布编号> --json
+vc agent withdraw <运行编号> <插话编号>
+vc agent approve <审批编号> --session <会话编号> --answers @answers.json
 vc agent cancel <运行编号>
 ```
 
+- `growth` 在账号登录的终端读取个人偏好、导演经验和本画布复盘。画面记录位于 `recent[].outputs`，`viewed` 表示 Miiqo Agent 已查看，`pending` 表示待查看，`superseded` 表示有更新的版本。
+- 协作画布自动化凭据只适用于授权的画布。设置 `VC_AUTOMATION_CREDENTIALS` 后，用 `vc canvas status <画布编号> --json` 核对授权，用 `vc canvas graph <画布编号> --json` 读取画布。
+- `withdraw` 仅能撤回尚未读取的插话，编号从 `agent events` 中取得。已读时请发送新的更正。
+- 多题确认可把用户逐项选定的原始选项写进 `answers.json`。五维盲投的文件示例为 `{"story":"A","composition":"B","emotion":"相当","pace":"无法判断","overall":"B"}`。单题可用 `--answer`。用户未选择时请先询问，演示值仅用作格式参考。
 - `--selection 节点id,节点id` 圈定范围；`--budget 胡萝卜` 限这一轮的花费。
 - 不加 `--watch` 只提交并打印运行编号；加了就跟到**它有回复**或**停下来要你确认**为止。
   只跟本轮，不重放历史——从会话当前序号往后看。

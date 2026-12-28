@@ -11,15 +11,16 @@ import (
 var base string
 
 // Version 是系统提示词的版本号，写在 system.md 开头的注释里；改提示词时同步改它，排查问题时能对上是哪一版。
-const Version = 45
+const Version = 48
 
-// 旧 Studio 仍使用连镜名称。仅替换内置说明中的品牌文案，保留后台对米可域名注册规则的描述。
+// Studio 保持原有中英文身份。仅替换内置身份和问候，不改 Miiqo 站点专属规则、技能目录或模型字段。
 var studioNames = strings.NewReplacer(
-	"米可兔", "小镜",
-	"Miiqo Agent", "Kule Agent",
-	"「米可」Miiqo", "「连镜」Kule",
-	"「米可」", "「连镜」",
-	"米可的", "连镜的",
+	"你是「Miiqo Agent」，「Miiqo」", "你是「小镜」，「连镜」Kule ",
+	"中英文均自称 Miiqo Agent", "中文自称「小镜」，英文自称 Kule Agent",
+	"我是 Miiqo Agent，Miiqo 的", "我是小镜，连镜的",
+	" Miiqo Agent ", "小镜",
+	"「Miiqo」", "「连镜」",
+	" Miiqo 的", "连镜的",
 	"让想法变成镜头", "意义，在镜头之间",
 )
 

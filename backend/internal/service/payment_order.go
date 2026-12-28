@@ -222,7 +222,7 @@ func (s *PaymentService) submitUpstream(ctx context.Context, o *model.PaymentOrd
 	uctx, cancel := context.WithTimeout(ctx, payUpstreamTimeout)
 	defer cancel()
 	co, err := pre.lp.provider.CreateOrder(uctx, pre.lp.cfg, payment.CreateReq{
-		OrderNo: o.OrderNo, Method: o.Method, Subject: fmt.Sprintf("米可胡萝卜充值 · %d 根", o.Credits), AmountFen: o.AmountFen,
+		OrderNo: o.OrderNo, Method: o.Method, Subject: fmt.Sprintf("Miiqo 胡萝卜充值 · %d 根", o.Credits), AmountFen: o.AmountFen,
 		NotifyURL: pre.baseURL + "/api/v1/payment/notify/" + o.Provider,
 		ReturnURL: pre.baseURL + "/pay/return?order_no=" + o.OrderNo,
 		ExpiresAt: o.ExpiresAt, ClientIP: o.ClientIP,

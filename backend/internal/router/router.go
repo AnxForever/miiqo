@@ -12,6 +12,7 @@ import (
 
 // Handlers 汇总所有 handler，新增模块时在这里加字段并注册路由。
 type Handlers struct {
+	Creator       *handler.CreatorHandler
 	Health        *handler.HealthHandler
 	User          *handler.UserHandler
 	Me            *handler.MeHandler // 个人中心：资料、头像、改密码、统计、热力图、积分流水
@@ -28,6 +29,7 @@ type Handlers struct {
 	// （路径、方法、信封不变）；技能目录等仍由 Go 自己处理。为 nil 表示没有启用 Agent，这些接口统一返回「Agent 暂不可用」。
 	AgentProxy      *agenthandler.AgentProxyHandler
 	PricingSettings *handler.PricingSettingsHandler
+	RelayPrice      *handler.RelayPriceHandler
 	AgentSkill      *agenthandler.SkillHandler // Agent 技能：用户端目录 + 管理端导入 / 版本 / 启停
 
 	// 命令行设备授权：CLI 申请短码 → 用户在网页确认 → 轮询换 JWT
@@ -58,6 +60,7 @@ type Handlers struct {
 	AdminPlugin         *handler.AdminPluginHandler         // 协议插件管理
 	AdminChannel        *handler.AdminChannelHandler        // 渠道管理
 	AdminStats          *handler.AdminStatsHandler          // 总览页任务统计
+	AdminOperations     *handler.AdminOperationsHandler     // 经营概览：收入、用户、消耗与待处理事项
 	AdminStep           *handler.AdminStepHandler           // 后台「环节技能」页：环节协议、方法绑定、试跑
 	AdminFormatter      *handler.AdminFormatterHandler      // 后台「视频提示词格式化器」只读列表
 	Marketing           *handler.MarketingHandler           // 营销工作室
@@ -101,6 +104,11 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		v1.POST("/auth/register/code", h.User.SendRegisterCode)
 		v1.POST("/auth/register", h.User.Register)
 		v1.POST("/auth/login", h.User.Login)
+		v1.POST("/auth/login/code", h.User.SendLoginCode)
+		v1.POST("/auth/login/email", h.User.LoginByEmailCode)
+		v1.POST("/auth/login/google", h.User.LoginWithGoogle)
+		v1.POST("/auth/email/code", h.User.SendEmailEntryCode)
+		v1.POST("/auth/email/verify", h.User.VerifyEmailEntry)
 		v1.POST("/auth/forgot-password/code", h.User.SendForgotPasswordCode)
 		v1.POST("/auth/forgot-password/reset", h.User.ResetPasswordByEmail)
 		// 命令行登录：设备授权（RFC 8628 简化版）。申请与轮询发生在拿到令牌之前，不能要求登录态。
@@ -111,6 +119,12 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		v1.GET("/cli/install.ps1", h.CLIInstall.Windows)
 		v1.GET("/preview-prices", h.AIModel.PreviewPrices)
 		v1.GET("/preview-models", h.AIModel.PreviewModels)
+		v1.GET("/creators/featured", h.Creator.Featured)
+		v1.GET("/creators/:id", h.Creator.Public)
+		v1.GET("/creators/:id/avatar", h.Creator.Avatar)
+		v1.HEAD("/creators/:id/avatar", h.Creator.Avatar)
+		v1.GET("/creators/:id/works/:work/media", h.Creator.Media)
+		v1.HEAD("/creators/:id/works/:work/media", h.Creator.Media)
 		v1.GET("/showcase", h.Showcase.Public) // 登录页背景轮播：未登录即可读取，只暴露播放所需字段
 		// 画风预览图：后台新上传的图落在平台存储里，<img> 需要直接引用。
 		// 与 /files 一样不鉴权（key 里是 uuid，猜不出来），但归属是预设而不是素材，所以按 preview_key 反查存储
@@ -153,6 +167,8 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		// 个人中心：只操作当前登录用户自己的数据
 		me := auth.Group("/me")
 		me.GET("", h.Me.Get)
+		me.GET("/creator", h.Creator.Mine)
+		me.PUT("/creator", h.Creator.Save)
 		me.PATCH("", h.Me.Patch)
 		me.POST("/avatar", h.Me.UploadAvatar)
 		me.DELETE("/avatar", h.Me.DeleteAvatar)
@@ -226,11 +242,15 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 			canvas.GET("/:id/cut/exports/:jobId", h.CanvasCut.Status)
 		}
 		canvas.POST("/import", h.CanvasTransfer.Import)
+		canvas.POST("/imports", h.CanvasOps.Import)
+		canvas.POST("/:id/imports", h.CanvasOps.Import)
 		canvas.POST("/:id/ops", h.CanvasOps.Apply)                         // 节点级编辑：ops + deleteNodeIds，带 revision 乐观锁
 		canvas.POST("/:id/storyboard/split", h.Storyboard.Split)           // 异步任务：建任务 + 入队，立刻返回 pending
 		canvas.GET("/:id/storyboard/split/active", h.Storyboard.ActiveJob) // 按 node_id 补查进行中的任务（弹窗打开 / 刷新页面）
 		canvas.GET("/:id/storyboard/split/:jobId", h.Storyboard.Job)       // 按 id 读任务当前状态（断线对账）
 		fwd := agentRoute(h.AgentProxy)
+		canvas.GET("/:id/agent/growth", fwd)
+		canvas.PUT("/:id/agent/growth", fwd)
 		canvas.GET("/:id/agent/sessions", fwd)
 		canvas.POST("/:id/agent/sessions", fwd)
 
@@ -256,6 +276,7 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		agent.GET("/sessions/:sid/watches", fwd)         // 后台等待生成的批（进行中的）
 		agent.POST("/sessions/:sid/watches/cancel", fwd) // 不用等了：只取消 Agent 的跟进，生成照常完成
 		agent.POST("/runs/:rid/interject", fwd)
+		agent.DELETE("/runs/:rid/interject/:mid", fwd)
 		agent.POST("/runs/:rid/cancel", fwd)
 		agent.POST("/runs/:rid/resume", fwd)
 		agent.POST("/runs/:rid/undo", fwd)
@@ -435,6 +456,10 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		adminAI.GET("/stats", h.AdminStats.Stats)
 		adminAI.GET("/overview", h.AdminCatalog.Overview)
 
+		// 经营概览：读 = admin 或 super_admin，所有指标均为只读聚合。
+		operations := auth.Group("/admin/operations", middleware.RequireAdmin(h.AdminRole))
+		operations.GET("/overview", h.AdminOperations.Overview)
+
 		// 任务队列：读 = admin 或 super_admin；调并发、暂停 / 恢复、打开 River UI = 仅 super_admin
 		queueAdmin := auth.Group("/admin/queue", middleware.RequireAdmin(h.AdminRole))
 		queueAdmin.GET("/overview", h.AdminQueue.Overview)
@@ -612,11 +637,14 @@ func New(mode, jwtSecret string, h Handlers) *gin.Engine {
 		// 系统设置（注册 / 邮件）：读 = admin 或 super_admin；写 = 仅 super_admin。SMTP 密码只写不读。
 		settings := auth.Group("/admin/settings", middleware.RequireAdmin(h.AdminRole))
 		settings.GET("/register", h.AdminSettings.GetRegister)
+		settings.PUT("/creators/:id/works/:work/featured", h.Creator.SetFeatured)
 		assistant := auth.Group("/admin/assistant", middleware.RequireAdmin(h.AdminRole))
 		assistant.GET("/sessions", agentRoute(h.AgentProxy))
 		assistant.POST("/sessions", agentRoute(h.AgentProxy))
 		settings.GET("/pricing", h.PricingSettings.Get)
 		settings.PUT("/pricing", h.PricingSettings.Update)
+		settings.GET("/pricing/sync", h.RelayPrice.Status)
+		settings.POST("/pricing/sync", h.RelayPrice.Sync)
 		settings.PUT("/register", superOnly, h.AdminSettings.UpdateRegister)
 		settings.GET("/smtp", h.AdminSettings.GetSMTP)
 		settings.PUT("/smtp", superOnly, h.AdminSettings.UpdateSMTP)

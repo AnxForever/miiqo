@@ -115,7 +115,7 @@ describe("监听条的聚合：多批合并，失败数、排队文案", () => {
   test("有批已全部结束在排队（deliverable）：文案换成排队说明", () => {
     const s = summarizeWatches([batch({ state: "deliverable", settled: 2 })])!;
     expect(s.queued).toBe(true);
-    expect(s.text).toBe("生成已结束，米可兔将在本轮结束后继续");
+    expect(s.text).toBe("生成已结束，Miiqo Agent 将在本轮结束后继续");
   });
 
   test("一批完成但另一批还在生成时，保持准确进度和标签页提醒", () => {
@@ -164,7 +164,7 @@ describe("tasks.settled：时间线里的唤醒分隔条", () => {
     const items = buildTimeline(s).filter((i) => i.type === "settled");
     expect(items.map((i) => i.type === "settled" && i.steer)).toEqual([false, true]);
     expect(items.map((i) => i.type === "settled" && i.text)).toEqual([
-      "生成已结束 · 米可兔继续处理",
+      "生成已结束 · Miiqo Agent 继续处理",
       "生成已结束 · 结果已加入本轮对话",
     ]);
   });
@@ -188,8 +188,8 @@ describe("标签页标题前缀", () => {
   });
 
   test("拼到画布标题前面", () => {
-    expect(canvasPageTitle("雨夜短片", "⏸ 待批准 · ")).toBe("⏸ 待批准 · 雨夜短片 - 米可");
-    expect(canvasPageTitle("雨夜短片")).toBe("雨夜短片 - 米可");
+    expect(canvasPageTitle("雨夜短片", "⏸ 待批准 · ")).toBe("⏸ 待批准 · 雨夜短片 - Miiqo");
+    expect(canvasPageTitle("雨夜短片")).toBe("雨夜短片 - Miiqo");
   });
 });
 
@@ -200,13 +200,13 @@ describe("浏览器通知：只对实时到达、页面在后台的两类事件"
 
   test("待批准的生成：提醒去批准", () => {
     expect(notificationFor(approval, { canvasTitle: "雨夜短片", hidden: true })).toEqual({
-      title: "雨夜短片：米可兔正在等你批准生成",
+      title: "雨夜短片：Miiqo Agent 正在等你批准生成",
     });
   });
 
   test("生成全部结束、新开一轮：提醒 Agent 正在验收；插进当前轮不通知", () => {
     expect(notificationFor(settled(false), { canvasTitle: "雨夜短片", hidden: true })).toEqual({
-      title: "雨夜短片：生成已完成，米可兔正在验收",
+      title: "雨夜短片：生成已完成，Miiqo Agent 正在验收",
     });
     expect(notificationFor(settled(true), { canvasTitle: "雨夜短片", hidden: true })).toBeNull();
   });
@@ -230,11 +230,13 @@ describe("浏览器通知：只对实时到达、页面在后台的两类事件"
         hidden,
       ),
     ).toBeNull();
-    expect(notificationFor(approval, hidden)?.title).toBe("未命名画布：米可兔正在等你批准生成");
+    expect(notificationFor(approval, hidden)?.title).toBe(
+      "未命名画布：Miiqo Agent 正在等你批准生成",
+    );
   });
 });
 
-test("不同画布的通知使用独立标识和米可图标，未授权时不弹也不请求权限", async () => {
+test("不同画布的通知使用独立标识和 Miiqo 图标，未授权时不弹也不请求权限", async () => {
   const { showNotice } = await import("@/utils/agent/watch");
   const saved = Object.getOwnPropertyDescriptor(globalThis, "Notification");
   const options: NotificationOptions[] = [];

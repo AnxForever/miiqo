@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { RotateCw } from "lucide-react";
 
 import { ChromeButton } from "@/components/canvas/chrome/chrome";
@@ -18,6 +19,7 @@ export function CanvasTitle({
   /** 只读预览：名字能看不能改 */
   readOnly?: boolean;
 }) {
+  const { t } = useTranslation("editor");
   // 没在编辑时显示外面给的名字；一聚焦就拿当前名字起草
   const [draft, setDraft] = useState<string | null>(null);
   const [failedTitle, setFailedTitle] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function CanvasTitle({
         <input
           value={shown}
           maxLength={TITLE_MAX}
-          aria-label="画布名称"
+          aria-label={t("identity.name")}
           spellCheck={false}
           readOnly={readOnly || saving}
           aria-busy={saving}
@@ -112,8 +114,8 @@ export function CanvasTitle({
       </span>
       {!readOnly && failedTitle && (
         <ChromeButton
-          aria-label="重试改名"
-          title="改名失败，点击重试"
+          aria-label={t("identity.retryRename")}
+          title={t("identity.renameError")}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => void submit(failedTitle)}
         >

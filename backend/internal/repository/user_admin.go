@@ -102,7 +102,16 @@ func (r *UserRepository) UsernameExists(ctx context.Context, username string) (b
 // EmailExists 邮箱是否已存在：库里统一存小写，这里把入参也转小写再比较（含软删除的用户，理由同 UsernameExists）。
 func (r *UserRepository) EmailExists(ctx context.Context, email string) (bool, error) {
 	var n int64
-	err := r.db.WithContext(ctx).Unscoped().Model(&model.User{}).Where("email = ?", strings.ToLower(email)).Count(&n).Error
+	email = strings.ToLower(email)
+	query := r.db.WithContext(ctx).Unscoped().Model(&model.User{})
+	// 注册时按 Gmail 实际收件箱去重。登录和找回密码仍然精确匹配已验证的原地址。
+	if local, domain, ok := strings.Cut(email, "@"); ok && domain == "gmail.com" {
+		name, _, _ := strings.Cut(local, "+")
+		query = query.Where("split_part(lower(email), '@', 2) = 'gmail.com' AND replace(split_part(split_part(lower(email), '@', 1), '+', 1), '.', '') = ?", strings.ReplaceAll(name, ".", ""))
+	} else {
+		query = query.Where("email = ?", email)
+	}
+	err := query.Count(&n).Error
 	return n > 0, err
 }
 

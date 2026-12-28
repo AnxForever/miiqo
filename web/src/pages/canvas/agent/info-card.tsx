@@ -1,6 +1,14 @@
+import { useNodesData } from "@xyflow/react";
+import { useTranslation } from "react-i18next";
+import type { CanvasNode } from "@/types";
+import type { PreviewItem } from "@/utils/canvas/preview-items";
+import { activeSelectionMedia } from "@/utils/canvas/selection-media";
+import { Dialog, DialogTrigger, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Wipe, SyncedVideos } from "@/components/canvas-workbench/shot-compare";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
+  Columns2,
   CircleAlert,
   CircleCheck,
   CircleX,
@@ -110,16 +118,22 @@ function Badge({ text, tone }: { text: string; tone?: CardTone }) {
 }
 
 function SummaryBody({
+  activePair,
   card,
   scope,
 }: {
+  activePair?: boolean;
   card: Extract<AgentCard, { kind: "summary" }>;
   scope: RefScope;
 }) {
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 text-[13px]">
       {card.rows.map((row, i) => (
-        <div key={i} className="col-span-3 grid grid-cols-subgrid items-baseline">
+        <div
+          key={i}
+          data-pair-side={activePair ? row.label : undefined}
+          className="col-span-3 grid grid-cols-subgrid items-baseline"
+        >
           <dt className="text-muted-foreground">{row.label}</dt>
           <dd className="m-0 flex min-w-0 flex-col">
             <RefText refTarget={resolveRef(row.ref, scope)} className="font-medium">
@@ -195,7 +209,19 @@ function TableBody({
  * @param card 已解析的卡片（见 parseCard）
  * @param scope 卡片所在的位置
  */
-export function InfoCard({ card, scope }: { card: AgentCard; scope: RefScope }) {
+export function InfoCard({
+  card,
+  scope,
+  activePair,
+}: {
+  card: AgentCard;
+  scope: RefScope;
+  activePair?: boolean;
+}) {
+  const mediaKeys =
+    activePair && card.kind === "summary"
+      ? card.rows.flatMap((row) => (row.ref?.type === "node" && row.ref.key ? [row.ref.key] : []))
+      : [];
   const tone = TONE[card.tone];
   const Icon = tone.icon;
   return (
@@ -209,10 +235,11 @@ export function InfoCard({ card, scope }: { card: AgentCard; scope: RefScope }) 
         <span className="sr-only">（{tone.label}）</span>
       </h3>
       {card.kind === "summary" ? (
-        <SummaryBody card={card} scope={scope} />
+        <SummaryBody card={card} scope={scope} activePair={activePair} />
       ) : (
         <TableBody card={card} scope={scope} />
       )}
+      {mediaKeys.length === 2 && <TrialMedia ids={mediaKeys} />}
       {card.notes.length > 0 && (
         <ul aria-label="提示" className="flex flex-col gap-1">
           {card.notes.map((n, i) => {
@@ -251,5 +278,47 @@ export function InfoCard({ card, scope }: { card: AgentCard; scope: RefScope }) 
         </ul>
       )}
     </section>
+  );
+}
+
+/** 只使用当前卡片里已展示的 A/B 顺序。素材由画布状态提供，标题不带出原版身份。 */
+function TrialMedia({ ids }: { ids: string[] }) {
+  const { t } = useTranslation("agent");
+  const nodes = useNodesData<CanvasNode>(ids);
+  const pair = ids.map((key, i) => {
+    const data = nodes.find((n) => n.id === key)?.data;
+    if (!data) return;
+    const media = data.kind === "character" ? activeSelectionMedia(data) : undefined;
+    const src = media?.src ?? data.src;
+    const mediaType = media?.kind ?? data.mediaType;
+    if (!src || (mediaType !== "image" && mediaType !== "video")) return;
+    return { id: key, src, label: i ? "B" : "A", mediaType } satisfies PreviewItem;
+  });
+  const [left, right] = pair;
+  if (!left || !right || left.mediaType !== right.mediaType || left.id === right.id) return null;
+  return (
+    <Dialog>
+      <DialogTrigger className="bg-foreground/5 hover:bg-foreground/10 focus-visible:ring-node-ring/60 flex min-h-10 items-center justify-center gap-2 rounded-xl text-[13px] font-medium outline-none focus-visible:ring-2">
+        <Columns2 className="size-4" />
+        {t("growth.tryBoth")}
+      </DialogTrigger>
+      <DialogContent
+        variant="chrome"
+        className="max-h-[92dvh] w-[min(94vw,62rem)] overflow-y-auto sm:max-w-none"
+      >
+        <DialogTitle>{t("growth.tryBoth")}</DialogTitle>
+        {left.mediaType === "video" ? (
+          <SyncedVideos key={JSON.stringify([left.src, right.src])} left={left} right={right} />
+        ) : (
+          <>
+            <div className="text-muted-foreground flex justify-between text-xs">
+              <span>A · {t("growth.left")}</span>
+              <span>B · {t("growth.right")}</span>
+            </div>
+            <Wipe left={left} right={right} />
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

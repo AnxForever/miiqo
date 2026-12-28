@@ -36,6 +36,13 @@ import {
 } from "../compaction.ts";
 import { createCodemode } from "../codemode.ts";
 import {
+  DIRECTOR_GUIDE,
+  directorDecision,
+  directorResult,
+  visibleApproval,
+} from "../director-learning.ts";
+import { directorEnabled, LIBRARY_TOOL, REVIEW_TOOL } from "../director-tools.ts";
+import {
   MEMORY_GUIDE,
   MEMORY_TOOL,
   creativeReference,
@@ -788,7 +795,7 @@ export class AgentEngine {
       run_id: c.encode(BigInt(a.runId)),
       kind: a.kind,
       status: a.status,
-      payload: a.payload,
+      payload: visibleApproval(a.payload),
       quote_credits: a.quoteCredits,
       decision: a.decision,
       result,
@@ -923,7 +930,17 @@ export class AgentEngine {
     const creative = supportsMemory(rc, setup)
       ? this.#o.store.creativeContext(run.userId, run.canvasId)
       : undefined;
-    const tools = creative ? [...platformTools, MEMORY_TOOL] : platformTools;
+    const tools = [...platformTools];
+    let instructions = setup.system_prompt;
+    if (creative) {
+      tools.push(MEMORY_TOOL);
+      instructions += MEMORY_GUIDE;
+      if (directorEnabled(setup)) {
+        creative.director = this.#o.store.directorContext(run.userId, run.canvasId);
+        tools.push(REVIEW_TOOL, LIBRARY_TOOL);
+        instructions += DIRECTOR_GUIDE;
+      }
+    }
     this.#ensureTools(tools);
     const enabled = [
       ...tools.map((t) => t.name),
@@ -935,7 +952,7 @@ export class AgentEngine {
       .filter((t): t is ToolRegistration => !!t);
     const agent = {
       model: { provider: PROVIDER_ID, modelId: rc.model_key! },
-      instructions: creative ? setup.system_prompt + MEMORY_GUIDE : setup.system_prompt,
+      instructions,
       tools: enabled,
     };
     let conv: Conversation;
@@ -1304,7 +1321,7 @@ export class AgentEngine {
     try {
       store.updateApprovalIf(approval.id, ["pending"], {
         status: outcome.status,
-        decision: memoryDecision(approval, outcome),
+        decision: directorDecision(approval, outcome) ?? memoryDecision(approval, outcome),
         quoteCredits: outcome.quote_credits,
         decidedAt: this.#now(),
       });
@@ -1392,6 +1409,12 @@ export class AgentEngine {
       });
     }
     this.#emit(ev, "approval.decided", this.#approvalView(final));
+    const review = directorResult(final);
+    if (review.card)
+      this.#emit(ev, "card.shown", {
+        id: "trial-" + this.#o.codec.encode(BigInt(final.id)),
+        card: review.card,
+      });
     // 用户在试跑期间停止运行，终态仍可回放，但不得重新启动模型对话。
     if (approval.kind === "admin_test_run" && store.getRun(userId, run.id).status !== "running")
       return this.#approvalView(final);
@@ -1403,7 +1426,7 @@ export class AgentEngine {
       await this.#launch(fresh, sess, {
         selection: [],
         prepare: {},
-        kickoff: (a) => this.#feedBack(a, approval, exec.outcome_text),
+        kickoff: (a) => this.#feedBack(a, approval, exec.outcome_text + review.text),
       });
     } catch {
       try {
@@ -1595,6 +1618,40 @@ export class AgentEngine {
     return store.getRun(userId, runId);
   }
 
+  /** 同一条插话只能从未读变到已读、已撤回或已丢弃。只有 Pi 确认移出收件箱后才通知客户端。 */
+  async withdrawInterjection(userId: string, runId: string, id: string) {
+    const run = this.#run(userId, runId);
+    const current = this.#byRun.get(runId);
+    const remove = async () => {
+      const events = this.#o.store.listRunEvents(run.id);
+      const prior = events.find(
+        (e) => e.type === "steer.withdrawn" && (e.payload as { ids?: string[] })?.ids?.includes(id),
+      );
+      if (prior) return { id, withdrawn: true };
+      const status = this.#o.store.getRun(userId, runId).status;
+      const active = this.#byRun.get(runId);
+      if (active !== current) throw Err.state();
+      const held = WAITING.includes(status) || status === "step_limit";
+      if (!held && status !== "running") throw Err.state();
+      const pending = active
+        ? active.unread.has(id)
+        : this.#unreadSteers(run).some(([key]) => key === id);
+      if (!pending) throw Err.state();
+      const sub = active?.steers.get(id);
+      if (!held && (!sub || active?.finishing)) throw Err.state();
+      if (sub) {
+        const result = await sub.abort(context);
+        if (result !== "aborted") throw Err.state();
+        if (!active?.unread.has(id)) throw Err.state();
+        active.steers.delete(id);
+      }
+      this.#emit(run, "steer.withdrawn", { ids: [id] });
+      active?.unread.delete(id);
+      return { id, withdrawn: true };
+    };
+    return current ? this.#locked(current, remove) : remove();
+  }
+
   async interject(
     userId: string,
     runId: string,
@@ -1674,7 +1731,11 @@ export class AgentEngine {
     for (const e of this.#o.store.listRunEvents(run.id)) {
       const p = e.payload as { id?: string; text?: string; steer?: boolean; ids?: string[] } | null;
       if (e.type === "message.user" && p?.steer && p.id) open.set(p.id, p.text ?? "");
-      else if (e.type === "steer.read" || e.type === "steer.dropped")
+      else if (
+        e.type === "steer.read" ||
+        e.type === "steer.dropped" ||
+        e.type === "steer.withdrawn"
+      )
         for (const id of p?.ids ?? []) open.delete(id);
     }
     return [...open];
@@ -2003,7 +2064,13 @@ export class AgentEngine {
     | {
         text: string;
         requestId: string;
-        tasks: Array<{ task_id: string; node_id: string; label: string; task_status: string }>;
+        tasks: Array<{
+          task_id: string;
+          node_id: string;
+          label: string;
+          task_status: string;
+          kind?: string;
+        }>;
       }
     | undefined
   > {
@@ -2014,7 +2081,7 @@ export class AgentEngine {
     } catch {
       return undefined;
     }
-    const byId = new Map(states.map((st) => [st.task_id, st.status]));
+    const byId = new Map(states.map((st) => [st.task_id, st]));
     return {
       text: wakeText(
         ready.map(([, b]) => b),
@@ -2027,7 +2094,8 @@ export class AgentEngine {
           task_id,
           node_id: t.nodeId,
           label: t.label,
-          task_status: byId.get(task_id) ?? t.taskStatus ?? "missing",
+          task_status: byId.get(task_id)?.status ?? t.taskStatus ?? "missing",
+          kind: byId.get(task_id)?.kind,
         })),
       ),
     };

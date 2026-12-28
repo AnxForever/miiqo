@@ -24,7 +24,7 @@ function GuideStatus() {
   );
 }
 
-describe("总览 · 米可兔新手导航", () => {
+describe("总览 · Miiqo Agent 新手导航", () => {
   test("手动打开导航时，模型清单复查期间保留总览引导条和按钮", async () => {
     const dom = await installStaticMotionDom();
     let calls = 0;
@@ -60,7 +60,7 @@ describe("总览 · 米可兔新手导航", () => {
     }
   });
 
-  test("启用后提供米可兔入口，打开米可兔后引导条收起", async () => {
+  test("启用后提供 Miiqo Agent 入口，打开 Miiqo Agent 后引导条收起", async () => {
     const dom = await installStaticMotionDom();
     let models: Array<{ key: string; name: string }> = [];
     const restore = mockAgentApi({ getAgentModels: async () => models });
@@ -72,7 +72,7 @@ describe("总览 · 米可兔新手导航", () => {
       </MemoryRouter>,
     );
     try {
-      const guide = () => view.container.querySelector('[aria-label="开始使用米可兔"]');
+      const guide = () => view.container.querySelector('[aria-label="开始使用 Miiqo Agent"]');
       expect(guide()?.textContent).toContain("配置 Agent");
       expect(guide()?.textContent).not.toContain("Agent 模型已启用");
 
@@ -88,9 +88,10 @@ describe("总览 · 米可兔新手导航", () => {
       try {
         models = [{ key: "agent-1", name: "Agent" }];
         await dom.click(pending.container.querySelector("[data-refresh]"));
-        const pendingGuide = () => pending.container.querySelector('[aria-label="开始使用米可兔"]');
+        const pendingGuide = () =>
+          pending.container.querySelector('[aria-label="开始使用 Miiqo Agent"]');
         expect(pendingGuide()?.textContent).toContain("Agent 模型已启用");
-        expect(pendingGuide()?.querySelector("button")?.textContent).toBe("打开米可兔");
+        expect(pendingGuide()?.querySelector("button")?.textContent).toBe("打开 Miiqo Agent");
         await dom.click(pendingGuide()?.querySelector("button"));
         expect(useAdminStore.getState().assistantOpen).toBe(true);
         expect(pendingGuide()).toBeNull();
@@ -172,9 +173,9 @@ test("总览卡片以内容宽度调整列数，窄卡片的待处理操作可�
       </MemoryRouter>,
     );
     try {
-      expect(view.container.querySelector('[aria-label="开始使用米可兔"]')?.textContent).toContain(
-        "配置 Agent",
-      );
+      expect(
+        view.container.querySelector('[aria-label="开始使用 Miiqo Agent"]')?.textContent,
+      ).toContain("配置 Agent");
       const cards = view.container.querySelector('[aria-label="调用与渠道"]');
       expect(cards?.closest(".\\@container\\/overview")).not.toBeNull();
       expect(cards?.classList.contains("@[60rem]/overview:grid-cols-3")).toBe(true);

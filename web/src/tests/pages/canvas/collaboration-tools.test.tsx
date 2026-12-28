@@ -90,7 +90,7 @@ test("协作小镜在打开面板前恢复待审批与后台进度，只通知�
       expect(document.title).toContain("1/3");
       await dom.act(() => sendSettled(4, "other-canvas"));
       await dom.act(() => sendSettled(5));
-      expect(notices).toEqual(["后台反馈画布：生成已完成，米可兔正在验收"]);
+      expect(notices).toEqual(["后台反馈画布：生成已完成，Miiqo Agent 正在验收"]);
     } finally {
       await view.unmount();
     }
@@ -317,9 +317,9 @@ test("个人和协作共用工具、背景切换及小镜停靠布局", async ()
         await dom.act(async () =>
           window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })),
         );
-        expect(headerZone?.querySelector('[aria-label="米可兔"]')).toBeNull();
+        expect(headerZone?.querySelector('[aria-label="Miiqo Agent"]')).toBeNull();
         expect(
-          workbench!.querySelector('[data-position="bottom-right"] [aria-label="米可兔"]'),
+          workbench!.querySelector('[data-position="bottom-right"] [aria-label="Miiqo Agent"]'),
         ).not.toBeNull();
         expect(
           workbench!.querySelector('[data-position="bottom-left"] [aria-label="视图设置"]'),
@@ -346,14 +346,16 @@ test("个人和协作共用工具、背景切换及小镜停靠布局", async ()
         await dom.act(async () => {
           window.dispatchEvent(new KeyboardEvent("keydown", { key: "/", ctrlKey: true }));
         });
-        const dock = mounted.container.querySelector('[data-agent-docked][aria-label="米可兔"]');
+        const dock = mounted.container.querySelector(
+          '[data-agent-docked][aria-label="Miiqo Agent"]',
+        );
         expect(dock).not.toBeNull();
         expect(dock?.classList.contains("bg-chrome")).toBe(true);
         expect(dock?.querySelector("header [data-slot=logo]")).not.toBeNull();
         expect(stage?.contains(workbench)).toBe(true);
         expect(dock?.closest("[data-canvas-root]")).toBeNull();
         expect(dock?.closest("[data-canvas-root] + div")?.previousElementSibling).toBe(stage);
-        for (const label of ["新对话", "改为浮窗", "米可兔设置", "收起米可兔"]) {
+        for (const label of ["新对话", "改为浮窗", "Miiqo Agent 设置", "收起 Miiqo Agent"]) {
           expect(dock?.querySelector(`[aria-label="${label}"]`)).not.toBeNull();
         }
         expect(dock?.querySelector('[contenteditable="true"]')).not.toBeNull();
@@ -493,7 +495,7 @@ test.each([
       );
       expect(Boolean(view.container.querySelector('[aria-label="归档画布"]'))).toBe(false);
       const assistant = view.container.querySelector(
-        '[data-position="bottom-right"] [aria-label="米可兔"]',
+        '[data-position="bottom-right"] [aria-label="Miiqo Agent"]',
       );
       expect(Boolean(assistant)).toBe(showCredits);
       if (showCredits) expect(assistant?.getAttribute("aria-disabled")).toBe("true");

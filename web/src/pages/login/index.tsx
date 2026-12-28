@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { Clapperboard } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { getAuthConfig, login, type AuthConfig } from "@/api/auth";
+import { getAuthConfig, login, type AuthConfig, type LoginResponse } from "@/api/auth";
 import type { ShowcaseDto } from "@/api/showcase/type";
 import jump from "@/assets/auth/jump.webp";
+import { RabbitMotionPaused } from "@/components/brand/rabbit-mark";
 import { DialogSession } from "@/components/dialog-session";
 import Home from "@/pages/home";
 import { HomeShell } from "@/pages/home/layout";
@@ -79,8 +80,12 @@ export default function Login() {
       : "/";
   const tab = params.get("tab");
   const initialMode = tab === "register" || tab === "forgot" ? tab : "login";
-  const [config, setConfig] = useState<AuthConfig | null>(null);
+  const [config, setConfig] = useState<AuthConfig | null>();
+  const [entryPending, setEntryPending] = useState(false);
+  const [registrationTarget, setRegistrationTarget] = useState<string>();
+  const signingIn = useRef(false);
   const popup = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const [cardOpen, setCardOpen] = useState(
     location.pathname !== "/" || initialMode !== "login" || params.has("next"),
   );
@@ -99,25 +104,31 @@ export default function Login() {
       .then((value) => {
         if (active) setConfig(value);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setConfig(null);
+      });
     return () => {
       active = false;
     };
   }, []);
   const registerOpen = config?.register_enabled === true;
-  const registerClosedHint = tab === "register" && config !== null && !registerOpen;
+  const registerClosedHint = tab === "register" && !!config && !registerOpen;
   const activeMode = mode === "register" && !registerOpen ? "login" : mode;
   usePageTitle(
     cardOpen
       ? formatPageTitle(activeMode === "login" ? t("pageTitle") : t(`card.${activeMode}`))
       : homePageTitle("/"),
   );
-  if (getToken()) return <Navigate to={destination} replace />;
+  if (getToken()) return <Navigate to={registrationTarget ?? destination} replace />;
   const changeMode = (value: AuthMode) => {
     setMode(value);
     setLoginError("");
   };
   const openLogin = () => {
+    opener.current =
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null;
     changeMode("login");
     setCardOpen(true);
   };
@@ -129,13 +140,15 @@ export default function Login() {
     });
   }
   const enter = () => navigate(destination, { replace: true });
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (loading) return;
+  const handleSubmit = async (request?: () => Promise<LoginResponse>) => {
+    if (signingIn.current) return;
+    signingIn.current = true;
     setLoading(true);
     setLoginError("");
     try {
-      const result = await login({ username: username.trim(), password });
+      const result = request
+        ? await request()
+        : await login({ username: username.trim(), password });
       try {
         setToken(result.token, result.expire_at, result.role);
       } catch (error) {
@@ -147,6 +160,7 @@ export default function Login() {
       const message =
         error instanceof ApiError ? mapAuthError(error.code)?.message || error.message : "";
       setLoginError(message || t("common:request.failed"));
+      signingIn.current = false;
       setLoading(false);
       return;
     }
@@ -155,118 +169,155 @@ export default function Login() {
   };
   const handleRegistered = (firstUser: boolean) => {
     celebrate(firstUser ? t("welcome.firstAdmin") : t("stage.joined"));
-    /** 普通注册从个人资料起步。已有草稿或明确的访问目标时直接继续原来的操作。 */
+    /** 统一由上面的会话跳转处理，避免表单解除忙碌时用默认地址覆盖注册目标。 */
     const { text, refs } = useComposerStore.getState();
-    if (destination === "/" && !text.trim() && !refs.length) {
-      navigate("/profile?tab=profile", { replace: true });
-      return;
-    }
-    enter();
+    const startProfile = destination === "/" && !text.trim() && !refs.length;
+    setRegistrationTarget(startProfile ? "/profile?tab=profile" : destination);
   };
   return (
-    <HomeShell guest>
-      <header data-slot="site-header">
-        <HomeSidebarTrigger />
-        <div className="flex-1" />
-        <ChromePill>
-          <LanguageSwitcher className="rounded-full max-sm:[&_span]:hidden" />
-          <SceneMenu />
-          <ChromeSeparator />
-          <CreditAmount
-            data-slot="guest-balance"
-            role="img"
-            aria-label={t("common:credits.available") + " 0"}
-            title={t("common:credits.available") + " 0"}
-            className="px-2 text-sm font-medium"
-          >
-            0
-          </CreditAmount>
-        </ChromePill>
-        <button className="mq-login" type="button" onClick={openLogin}>
-          {registerOpen ? t("home:miiqo.signIn") : t("header.login")}
-        </button>
-      </header>
-      <Home
-        covered={cardOpen || featured}
-        onLogin={openLogin}
-        showcase={
-          showShowcase ? (
-            <button
-              type="button"
-              className="mq-showcase"
-              aria-label={t("home:miiqo.showcase")}
-              onClick={() => setFeatured(true)}
+    <RabbitMotionPaused value={cardOpen || featured}>
+      <HomeShell guest>
+        <header data-slot="site-header">
+          <HomeSidebarTrigger />
+          <div className="flex-1" />
+          <ChromePill>
+            <LanguageSwitcher className="rounded-full max-sm:[&_span]:hidden" />
+            <SceneMenu />
+            <ChromeSeparator />
+            <CreditAmount
+              data-slot="guest-balance"
+              role="img"
+              aria-label={t("common:credits.available") + " 0"}
+              title={t("common:credits.available") + " 0"}
+              className="px-2 text-sm font-medium"
             >
-              <Clapperboard />
-              <span>{t("home:miiqo.showcase")}</span>
+              0
+            </CreditAmount>
+          </ChromePill>
+          <div className="mq-guest-auth">
+            <button className="mq-login" type="button" onClick={openLogin}>
+              {t("header.login")}
             </button>
-          ) : null
-        }
-      />
-      <Dialog
-        open={cardOpen}
-        onOpenChange={(value) => {
-          if (!loading) {
-            setCardOpen(value);
-            if (!value && (location.pathname !== "/" || params.has("next") || params.has("tab"))) {
-              navigate(area ? "/?create=" + encodeURIComponent(area) : "/", { replace: true });
-            }
-            setPassword("");
-            setLoginError("");
-          }
-        }}
-      >
-        <DialogContent
-          ref={popup}
-          initialFocus={popup}
-          aria-describedby={undefined}
-          className="mq-auth-viewport inset-0 translate-none"
-          style={authTimings}
-          showCloseButton={false}
-        >
-          <DialogSession open={cardOpen}>
-            <AuthStage mode={activeMode} busy={loading}>
-              <AuthPanel
-                mode={activeMode}
-                config={config}
-                registerOpen={registerOpen}
-                registerClosedHint={registerClosedHint}
-                resumeDraft={destination === "/"}
-                username={username}
-                password={password}
-                loading={loading}
-                loginError={loginError}
-                onModeChange={changeMode}
-                onUsernameChange={setUsername}
-                onPasswordChange={setPassword}
-                onSubmit={handleSubmit}
-                onRegistered={handleRegistered}
-              />
-            </AuthStage>
-          </DialogSession>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={featured} onOpenChange={setFeatured}>
-        <DialogContent
-          className="text-on-stage h-[min(75dvh,670px)] overflow-hidden rounded-3xl border-none p-0 sm:max-w-[min(94vw,1100px)]"
-          aria-describedby={undefined}
-        >
-          <DialogTitle className="sr-only">{t("home:miiqo.showcase")}</DialogTitle>
-          <DialogSession open={featured}>
-            {showShowcase && (
-              <Showcase
-                data={showcase}
-                onSame={(text) => {
-                  useComposerStore.getState().fill(text);
-                  setFeatured(false);
-                  changeMode(registerOpen ? "register" : "login");
+            {registerOpen && (
+              <button
+                className="mq-register"
+                type="button"
+                onClick={(event) => {
+                  opener.current = event.currentTarget;
+                  changeMode("register");
                   setCardOpen(true);
                 }}
-              />
+              >
+                {t(config?.email_entry_enabled ? "login.modeRegister" : "header.register")}
+              </button>
             )}
-          </DialogSession>
-        </DialogContent>
-      </Dialog>
-    </HomeShell>
+          </div>
+        </header>
+        <Home
+          covered={cardOpen || featured}
+          onLogin={openLogin}
+          guestShowcase={showcase}
+          showcase={
+            showShowcase ? (
+              <button
+                type="button"
+                className="mq-showcase"
+                aria-label={t("home:miiqo.showcase")}
+                onClick={() => setFeatured(true)}
+              >
+                <Clapperboard />
+                <span>{t("home:miiqo.showcase")}</span>
+              </button>
+            ) : null
+          }
+        />
+        <Dialog
+          open={cardOpen}
+          onOpenChange={(value) => {
+            if (!loading && !entryPending) {
+              setCardOpen(value);
+              if (
+                !value &&
+                (location.pathname !== "/" || params.has("next") || params.has("tab"))
+              ) {
+                navigate(area ? "/?create=" + encodeURIComponent(area) : "/", { replace: true });
+              }
+              setPassword("");
+              setLoginError("");
+            }
+          }}
+        >
+          <DialogContent
+            ref={popup}
+            initialFocus={popup}
+            finalFocus={() =>
+              opener.current?.isConnected
+                ? opener.current
+                : document.querySelector<HTMLButtonElement>(".mq-login")
+            }
+            aria-describedby={undefined}
+            className="mq-auth-viewport"
+            style={authTimings}
+            showCloseButton={false}
+          >
+            <DialogSession open={cardOpen}>
+              <AuthStage
+                mode={activeMode}
+                busy={loading || entryPending}
+                ownTitle={config?.email_entry_enabled && activeMode !== "forgot"}
+              >
+                {config === undefined && activeMode !== "forgot" ? (
+                  <div
+                    role="status"
+                    className="text-muted-foreground mt-5 flex h-12 items-center text-sm"
+                  >
+                    {t("entry.loading")}
+                  </div>
+                ) : (
+                  <AuthPanel
+                    mode={activeMode}
+                    config={config ?? null}
+                    registerOpen={registerOpen}
+                    registerClosedHint={registerClosedHint}
+                    resumeDraft={destination === "/"}
+                    username={username}
+                    password={password}
+                    loading={loading || entryPending}
+                    onPendingChange={setEntryPending}
+                    loginError={loginError}
+                    onModeChange={changeMode}
+                    onUsernameChange={setUsername}
+                    onPasswordChange={setPassword}
+                    onSubmit={handleSubmit}
+                    onRegistered={handleRegistered}
+                  />
+                )}
+              </AuthStage>
+            </DialogSession>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={featured} onOpenChange={setFeatured}>
+          <DialogContent
+            className="text-on-stage h-[min(75dvh,670px)] overflow-hidden rounded-3xl border-none p-0 sm:max-w-[min(94vw,1100px)]"
+            aria-describedby={undefined}
+          >
+            <DialogTitle className="sr-only">{t("home:miiqo.showcase")}</DialogTitle>
+            <DialogSession open={featured}>
+              {showShowcase && (
+                <Showcase
+                  data={showcase}
+                  onSame={(text) => {
+                    useComposerStore.getState().fill(text);
+                    setFeatured(false);
+                    changeMode(registerOpen ? "register" : "login");
+                    setCardOpen(true);
+                  }}
+                />
+              )}
+            </DialogSession>
+          </DialogContent>
+        </Dialog>
+      </HomeShell>
+    </RabbitMotionPaused>
   );
 }

@@ -199,7 +199,7 @@ func TestPaymentCarrotRate(t *testing.T) {
 			t.Fatalf("商品应按分换算，赠送单列：%+v %v", store, err)
 		}
 		v := e.order("idem-carrot-1")
-		if v.AmountFen != tc.fen || v.Credits != tc.fen+tc.bonus || !strings.Contains(e.wx.createReq[0].Subject, "胡萝卜") {
+		if v.AmountFen != tc.fen || v.Credits != tc.fen+tc.bonus || !strings.HasPrefix(e.wx.createReq[0].Subject, "Miiqo 胡萝卜充值 · ") {
 			t.Fatalf("售价 %d 分，赠送 %d：%+v，渠道主题 %s", tc.fen, tc.bonus, v, e.wx.createReq[0].Subject)
 		}
 		o := e.store.orderByNo(v.OrderNo)

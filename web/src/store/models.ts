@@ -73,3 +73,49 @@ function createModelsStore(composer: boolean) {
 
 export const useModelsStore = createModelsStore(false);
 export const useComposerModelsStore = createModelsStore(true);
+
+type ModelsStore = typeof useModelsStore;
+const active = new Map<ModelsStore, Map<string, number>>();
+let timer: number | undefined;
+
+/** 长时间打开的创作页也按缓存有效期检查价格。所有输入框共享一个定时器，隐藏时不发请求。 */
+function refreshVisibleModels() {
+  if (document.hidden) return;
+  for (const [store, kinds] of active) {
+    for (const kind of kinds.keys()) void store.getState().load(kind);
+  }
+}
+
+/** 按清单和种类记录订阅数，只刷新仍被使用的模型。 */
+export function watchModels(store: ModelsStore, kind: string) {
+  const kinds = active.get(store) ?? new Map<string, number>();
+  kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+  active.set(store, kinds);
+  if (timer === undefined) {
+    timer = window.setInterval(refreshVisibleModels, 60_000);
+    document.addEventListener("visibilitychange", refreshVisibleModels);
+  }
+  void store.getState().load(kind);
+  return () => {
+    const count = (kinds.get(kind) ?? 1) - 1;
+    if (count) kinds.set(kind, count);
+    else kinds.delete(kind);
+    if (!kinds.size) active.delete(store);
+    if (!active.size) {
+      window.clearInterval(timer);
+      timer = undefined;
+      document.removeEventListener("visibilitychange", refreshVisibleModels);
+    }
+  };
+}
+
+/** 管理员同步后，回到创作页时即使缓存尚新也要拉取最新单价。 */
+export function invalidateModelPrices() {
+  for (const store of [useModelsStore, useComposerModelsStore]) {
+    const entries = Object.entries(store.getState().byKind);
+    store.setState({
+      byKind: Object.fromEntries(entries.map(([kind, entry]) => [kind, { ...entry, loadedAt: 0 }])),
+    });
+  }
+  refreshVisibleModels();
+}

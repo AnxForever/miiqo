@@ -22,6 +22,7 @@ import { restoreAgentMerge } from "@/utils/canvas/history";
 import type { MergeEdge } from "@/utils/canvas/graph-changes";
 import { reconcileTaskIds } from "@/utils/ws/task-events";
 import { toast } from "sonner";
+import i18n from "i18next";
 
 /** 画布页交给同步的东西：当前画布内容（要是最新的）、写回的方法、保存的版本 */
 export type AgentCanvasSyncArgs = {
@@ -73,7 +74,7 @@ export function useAgentCanvasSync(args: AgentCanvasSyncArgs) {
       mergeVersion: args.mergeVersion,
       hasUnsaved: args.hasUnsaved,
       getLocal: () => ({ nodes: args.nodesRef.current, edges: args.edgesRef.current }),
-      setLocal: (graph, { quiet, taskIds, touchedIds }) => {
+      setLocal: (graph, { quiet, taskIds, touchedIds, fromImport }) => {
         // 合并前的本地画布：撤销这次 AI 修改时恢复它，保留已回填的任务字段
         const before = {
           nodes: args.nodesRef.current ?? [],
@@ -88,7 +89,9 @@ export function useAgentCanvasSync(args: AgentCanvasSyncArgs) {
         args.resetHistory();
         useAgentHighlight.getState().touch(touchedIds);
         // 合并会清空本地撤销栈，但不再静默：给一个明确的撤销入口，把这次 AI 修改退回去
-        if (touchedIds.length > 0 || graph.nodes.length !== before.nodes.length) {
+        if (fromImport) {
+          toast.success(i18n.t("generation:sendCanvas.imported"));
+        } else if (touchedIds.length > 0 || graph.nodes.length !== before.nodes.length) {
           toast("AI 已修改画布", {
             id: "agent-canvas-merge",
             action: {

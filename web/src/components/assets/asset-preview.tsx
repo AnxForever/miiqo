@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { AssetDto } from "@/api/asset/type";
 import { MediaLightbox } from "@/components/canvas/media-lightbox";
@@ -21,6 +22,7 @@ export type AssetPreviewEntry = {
  * 不传 onLocate，所以没有「定位到节点」）；音频没有画面，用带头像的播放卡（AudioPreviewDialog）直接播放。
  * 受控：弹层状态在调用方。
  * @param entries 当前列表的全部素材，顺序即翻页顺序；音频不进灯箱翻页
+ * @param countLabel 灯箱位置提示的名称，默认显示当前页
  * @param targetId 正在看的素材 ID；null 表示关着
  * @param onTargetChange 翻页后回调
  * @param onClose 关闭
@@ -29,16 +31,19 @@ export type AssetPreviewEntry = {
 export function AssetPreview({
   entries,
   targetId,
+  countLabel,
   onTargetChange,
   onClose,
   renderAction,
 }: {
   entries: AssetPreviewEntry[];
   targetId: string | null;
+  countLabel?: string;
   onTargetChange: (id: string) => void;
   onClose: () => void;
   renderAction?: (asset: AssetDto) => ReactNode;
 }) {
+  const { t } = useTranslation("canvas");
   const items = useMemo<PreviewItem[]>(
     () =>
       entries.flatMap(({ id, asset, label }) =>
@@ -71,7 +76,7 @@ export function AssetPreview({
       <MediaLightbox
         items={items}
         target={lightboxTarget}
-        countLabel="本页"
+        countLabel={countLabel ?? t("mediaLightbox.page")}
         onActiveChange={onTargetChange}
         onClose={onClose}
         renderAction={

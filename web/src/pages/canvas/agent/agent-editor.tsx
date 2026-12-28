@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
+import { ModelLogo } from "@/components/model-logo";
 import { WritingLight } from "@/components/miiqo/writing-light";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import {
-  Box,
   Clapperboard,
   FileText,
   GalleryHorizontalEnd,
@@ -64,6 +64,8 @@ export type AgentEditorHandle = {
   insertText: (text: string) => void;
   /** 整个换成这段消息文本（里面的 @[名字](类型:id) 还原成 chip），光标放到末尾 */
   setText: (text: string) => void;
+  /** 当前草稿，供异步撤回后合并使用。 */
+  getText: () => string;
   /** 清空 */
   clear: () => void;
   /** 把焦点放回编辑器 */
@@ -90,19 +92,17 @@ const KIND_ICON = {
 function ChipView({ node }: NodeViewProps) {
   const type = (node.attrs.ctype as ChipType) ?? "node";
   const Icon =
-    type === "model"
-      ? Box
-      : type === "skill"
-        ? Lightbulb
-        : type === "asset"
-          ? Paperclip
-          : node.attrs.nodeKind === "group"
-            ? Group
-            : node.attrs.nodeKind === "character"
-              ? UserRound
-              : node.attrs.nodeKind === "storyboard"
-                ? GalleryHorizontalEnd
-                : FileText;
+    type === "skill"
+      ? Lightbulb
+      : type === "asset"
+        ? Paperclip
+        : node.attrs.nodeKind === "group"
+          ? Group
+          : node.attrs.nodeKind === "character"
+            ? UserRound
+            : node.attrs.nodeKind === "storyboard"
+              ? GalleryHorizontalEnd
+              : FileText;
   return (
     <NodeViewWrapper as="span" className="inline-block align-baseline">
       <span
@@ -114,7 +114,15 @@ function ChipView({ node }: NodeViewProps) {
           CHIP_TONE[type],
         )}
       >
-        <Icon className="size-3 shrink-0 opacity-70" />
+        {type === "model" ? (
+          <ModelLogo
+            modelKey={String(node.attrs.id ?? "")}
+            name={String(node.attrs.label ?? "")}
+            className="size-4 rounded-[5px]"
+          />
+        ) : (
+          <Icon className="size-3 shrink-0 opacity-70" />
+        )}
         <span className="truncate">{String(node.attrs.label ?? "")}</span>
       </span>
     </NodeViewWrapper>
@@ -580,6 +588,7 @@ export function AgentEditor({
       insertText: (text) => {
         editor?.chain().focus().insertContent(text).run();
       },
+      getText: () => (editor ? docToMessage(editor.getJSON() as DocNode) : ""),
       setText: (text) => {
         editor?.chain().setContent(messageToDoc(text)).focus("end").run();
       },

@@ -27,6 +27,9 @@ export type VerbIcon =
   | "frame"
   | "search"
   | "web"
+  | "memory"
+  | "library"
+  | "review"
   | "other";
 
 /**
@@ -51,6 +54,9 @@ const BACKEND_VERB_IDS: Record<string, VerbIcon> = {
   截帧: "frame",
   搜索: "search",
   读网页: "web",
+  记忆: "memory",
+  查经验: "library",
+  复盘: "review",
 };
 
 /** 后端没下发动词时，按工具名识别动作（和 constants/agent 的本地动词对应） */
@@ -67,6 +73,9 @@ const TOOL_VERB_IDS: Record<string, VerbIcon> = {
   task_get: "task",
   skill_search: "skill",
   skill_read: "skill",
+  creative_memory: "memory",
+  director_library: "library",
+  director_review: "review",
   canvas_inspect_video: "video",
   canvas_capture_frame: "frame",
   web_search: "search",

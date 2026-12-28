@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { CreditAmount } from "@/components/credit-mark";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ const ITEM_CLASS =
  */
 export function ShotRowMenu({
   number,
+  imageCredits,
   onInsert,
   onDuplicate,
   onRemove,
@@ -34,6 +36,7 @@ export function ShotRowMenu({
   hasVideoNode,
 }: {
   number: number;
+  imageCredits?: number;
   onInsert: (side: "before" | "after") => void;
   onDuplicate: () => void;
   onRemove: () => void;
@@ -96,6 +99,9 @@ export function ShotRowMenu({
             <button type="button" className={ITEM_CLASS} onClick={run(onGenerateImage)}>
               {hasImageNode ? <RefreshCw /> : <Image />}
               {hasImageNode ? t("menu.regenerateImage") : t("menu.generateImage")}
+              {imageCredits !== undefined && (
+                <CreditAmount className="ml-auto text-xs">{imageCredits}</CreditAmount>
+              )}
             </button>
             <button type="button" className={ITEM_CLASS} onClick={run(onGenerateVideo)}>
               <Video />

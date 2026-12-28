@@ -46,7 +46,7 @@ func All() []any {
 		&AdminAuditLog{},
 		&SystemSetting{},
 		&SMTPSetting{},
-		&ShowcaseItem{},
+		&ShowcaseItem{}, &CreatorPage{}, &CreatorWork{},
 		&Announcement{},
 		&AgentSession{},
 		&AgentRun{},

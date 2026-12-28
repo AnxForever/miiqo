@@ -1,0 +1,32 @@
+/* 只在预检、传输或自动处理中的图片上扫过，等待手动处理时停下。 */
+.mq-filing-photo[data-scanning] {
+  box-shadow: 0 0 0 2px var(--status-running);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mq-filing-photo[data-scanning]::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 0;
+    border-bottom: 2px solid var(--beam-bright);
+    background: linear-gradient(
+      transparent 42%,
+      color-mix(in srgb, var(--beam-bright) 44%, transparent)
+    );
+    animation: mq-filing-scan 1.6s ease-in-out infinite;
+  }
+  @keyframes mq-filing-scan {
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    16%,
+    78% {
+      opacity: 1;
+    }
+    to {
+      transform: translateY(4%);
+      opacity: 0;
+    }
+  }
+}

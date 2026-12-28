@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { AssetDto, UploadOptions } from "@/api/asset/type";
 import type { LibraryItemDto } from "@/api/asset-library/type";
 
@@ -48,7 +49,7 @@ export type UploadQueue = {
 
 /** 失败原因：请求层已经把业务错误整理成 Error.message，没有就给兜底文案 */
 const reasonOf = (error: unknown) =>
-  error instanceof Error && error.message ? error.message : "上传失败";
+  error instanceof Error && error.message ? error.message : i18n.t("editor:assetsUi.uploadFailed");
 
 /**
  * 创建资产库上传队列：每个文件走 uploadAsset，传完再登记到当前文件夹。
@@ -128,10 +129,14 @@ export function createUploadQueue(
     try {
       const asset = await deps.upload(task.file, {
         signal: controller.signal,
-        onProgress: (percent) => alive(id) && patch(id, { percent }),
+        onProgress: (percent) => {
+          if (controllers.get(id) === controller) patch(id, { percent });
+        },
       });
+      controllers.delete(id);
       if (alive(id)) await register(task, asset);
     } catch (error) {
+      controllers.delete(id);
       if (alive(id) && !deps.isAborted(error)) {
         patch(id, { status: "failed", error: reasonOf(error) });
       }

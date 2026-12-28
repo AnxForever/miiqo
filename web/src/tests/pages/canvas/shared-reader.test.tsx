@@ -46,7 +46,11 @@ test("共享画布等待初始快照时显示画布加载层，快照就绪后�
       );
       expect(canvas()).not.toBeNull();
       expect(loader()?.getAttribute("aria-label")).toBe("正在打开画布「共享项目」");
-      await dom.flush(930);
+      // 加载计时从首次挂载开始，快照渲染慢时退场可能已经开始。
+      const deadline = Date.now() + 2000;
+      while (!loader()?.hasAttribute("data-leaving") && Date.now() < deadline) {
+        await dom.flush(16);
+      }
       expect(loader()?.hasAttribute("data-leaving")).toBe(true);
       expect(canvas()?.hasAttribute("data-entering")).toBe(true);
       await dom.act(async () => {

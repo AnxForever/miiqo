@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { uploadAsset } from "@/api/asset";
 import { createMarketingProject, createMarketingRound, quoteMarketing } from "@/api/marketing";
-import type { MarketingAngle, PlatformOption, Project } from "@/api/marketing/type";
+import type { MarketingAngle, PlatformOption, Project, QuoteInput } from "@/api/marketing/type";
 import type { ModelInfo } from "@/api/model/type";
 import { useMarketingOptions } from "@/hooks/use-marketing-options";
 import { useRemoteModels } from "@/hooks/use-models";
@@ -133,34 +133,48 @@ export function useMarketingComposer(project?: Project) {
     }
   }, [videoModel, platformRatio, options.refVideoMaxSeconds]);
 
-  /** 写脚本预估积分：设置变化后防抖请求；失败不拦发送，由后端兜底 */
-  const [credits, setCredits] = useState<number | null>(null);
-  const quoteKey = useMemo(
+  /** 只展示与本次输入匹配的报价。已有事实卡的项目会少算一个环节。 */
+  const quoteInput = useMemo<QuoteInput | null>(
     () =>
       videoModel
-        ? JSON.stringify([project?.id ?? "", hasRef, videoModel.key, draft, hasModelImage])
+        ? {
+            projectId: project?.id,
+            hasRef,
+            settings: toRoundSettings({ draft, hasRef, videoModel }),
+          }
         : null,
-    [videoModel, project?.id, hasRef, draft, hasModelImage],
+    [videoModel, project?.id, hasRef, draft],
   );
+  const hasFacts = !!project?.product;
+  const [estimate, setEstimate] = useState<{
+    /** 发起估价时的输入 */
+    input: QuoteInput;
+    /** 项目是否已有商品事实卡 */
+    hasFacts: boolean;
+    /** 请求失败时为 null */
+    credits: number | null;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const current =
+    estimate?.input === quoteInput && estimate.hasFacts === hasFacts ? estimate : null;
+  const credits = current?.credits ?? null;
   useEffect(() => {
-    if (!videoModel || !quoteKey) return;
+    if (!quoteInput) return;
     let alive = true;
+    const finish = (credits: number | null) => {
+      if (alive) setEstimate({ input: quoteInput, hasFacts, credits });
+    };
     const timer = window.setTimeout(() => {
-      quoteMarketing({
-        projectId: project?.id,
-        hasRef,
-        settings: toRoundSettings({ draft, hasRef, videoModel }),
-      })
-        .then((quote) => alive && setCredits(quote.credits))
-        .catch(() => alive && setCredits(null));
+      quoteMarketing(quoteInput).then(
+        (quote) => finish(quote.credits),
+        () => finish(null),
+      );
     }, QUOTE_DEBOUNCE_MS);
     return () => {
       alive = false;
       window.clearTimeout(timer);
     };
-    // quoteKey 已经包含了 draft / 模型 / 参考的全部变化
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quoteKey]);
+  }, [quoteInput, hasFacts, attempt]);
 
   /** 余额没拿到时拉一次：发送前要知道够不够 */
   useEffect(() => {
@@ -441,6 +455,11 @@ export function useMarketingComposer(project?: Project) {
     textModels: vision,
     textStatus: text.status,
     credits,
+    quoteFailed: current?.credits === null,
+    retryQuote: () => {
+      setEstimate(null);
+      setAttempt((value) => value + 1);
+    },
     available,
     state,
     sending,

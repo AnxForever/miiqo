@@ -6,15 +6,15 @@ import { SidebarBrand, HomeSidebarTrigger } from "@/components/home/sidebar-nav"
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { installDom } from "@/tests/helpers/dom";
 
-test("侧栏品牌链接展示米可兔，折叠时只隐藏品牌文字", () => {
+test("侧栏品牌链接展示 Miiqo Agent，折叠时只隐藏品牌文字", () => {
   const html = renderToStaticMarkup(
     <MemoryRouter>
       <SidebarBrand to="/" />
     </MemoryRouter>,
   );
   expect(html).toContain('href="/"');
-  expect(html).toContain('aria-label="米可"');
-  expect(html).toContain(">米可</span>");
+  expect(html).toContain('aria-label="Miiqo"');
+  expect(html).toContain(">Miiqo</span>");
   expect(html).toContain("group-data-[collapsible=icon]:hidden");
   expect(html).toContain('data-slot="logo"');
   expect(html).toContain('data-variant="rabbit"');

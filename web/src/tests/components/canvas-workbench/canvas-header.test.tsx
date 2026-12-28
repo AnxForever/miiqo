@@ -222,3 +222,48 @@ test("冲突弹窗保留尚未处理的草稿，最后一笔处理后关闭", as
     dom.restore();
   }
 });
+
+test("重新连接时同一轮点击只重试一次，失败可再次重试，状态可读", async () => {
+  const dom = await installDom();
+  const waiting = Promise.withResolvers<boolean>();
+  const retrySync = mock(async () => false).mockImplementationOnce(() => waiting.promise);
+  const base = createTerminatedCanvasSession({ mode: "collaboration-editor", reason: "revoked" });
+  const session: CanvasSession = {
+    ...base,
+    state: {
+      ...base.state,
+      ended: false,
+      termination: undefined,
+      saveStatus: "error",
+      capabilities: createCanvasCapabilities(["edit-graph"]),
+    },
+    commands: { ...base.commands, retrySync },
+  };
+  const view = await dom.mount(
+    <CanvasSessionProvider value={session}>
+      <CanvasHeader syncing />
+    </CanvasSessionProvider>,
+  );
+  try {
+    const retry = view.container.querySelector<HTMLButtonElement>(
+      'button[title="连接中断 · 重试"]',
+    )!;
+    await dom.act(async () => {
+      retry.click();
+      retry.click();
+    });
+    expect(retrySync).toHaveBeenCalledTimes(1);
+    expect(retry.getAttribute("aria-busy")).toBe("true");
+    expect(retry.disabled).toBe(true);
+    expect(retry.textContent).toContain("正在重新连接");
+    await dom.act(async () => {
+      waiting.resolve(false);
+    });
+    expect(retry.disabled).toBe(false);
+    await dom.click(retry);
+    expect(retrySync).toHaveBeenCalledTimes(2);
+  } finally {
+    await view.unmount();
+    dom.restore();
+  }
+});

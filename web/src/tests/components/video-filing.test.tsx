@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { expect, mock, spyOn, test } from "bun:test";
 
 import type { CanvasFilingRequest } from "@/components/canvas-editor/canvas-filing-dialog";
@@ -114,6 +115,20 @@ test("视频标题行统计待处理图片，清单可切换全部，处理中�
     await dom.click(button("全部 4"));
     expect(choose("101")?.disabled).toBe(true);
     expect(choose("103")?.disabled).toBe(true);
+    try {
+      await dom.act(async () => {
+        await i18n.changeLanguage("en-US");
+      });
+      expect(dialog()?.textContent).toContain("Reference image filing");
+      expect(
+        dialog()?.querySelector<HTMLInputElement>('[aria-label="Select 素材 104"]')?.disabled,
+      ).toBe(true);
+      expect(dialog()?.textContent).toContain("View history");
+    } finally {
+      await dom.act(async () => {
+        await i18n.changeLanguage("zh-CN");
+      });
+    }
     await dom.click(button("取消"));
     await dom.click(demoButton("模拟检查失败"));
     const retry = view.container.querySelector('[aria-label="重新检查参考图备案"]');

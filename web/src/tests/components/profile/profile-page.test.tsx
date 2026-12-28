@@ -58,10 +58,10 @@ async function openProfile(user: BackendMeDto | null, tab = "profile") {
 const button = (label: string) =>
   [...document.querySelectorAll("button")].find((item) => item.textContent?.trim() === label);
 
-test("注册落点展示欢迎语、登录邮箱和独立的只读米可 ID，昵称可以重复", async () => {
+test("注册落点展示欢迎语、登录邮箱和独立的只读 Miiqo ID，昵称可以重复", async () => {
   const page = await openProfile(account);
   const fallback = displayName(mapMe(account));
-  expect(page.textContent).toContain("欢迎来到米可");
+  expect(page.textContent).toContain("欢迎来到 Miiqo");
   expect(page.querySelector("h1")?.textContent).toBe(fallback);
   expect(fallback).not.toBe(account.username);
   expect(page.querySelector("#profile-nickname-hint")?.textContent).toContain(fallback);
@@ -112,7 +112,7 @@ test("从安全页编辑资料，聚焦昵称，只保存去掉首尾空格后�
     await dom.click(button("保存"));
     expect(patch).toHaveBeenCalledWith("/me", { nickname: "小风" });
     expect(page.querySelector("h1")?.textContent).toBe("小风");
-    expect(page.textContent).not.toContain("欢迎来到米可");
+    expect(page.textContent).not.toContain("欢迎来到 Miiqo");
     expect(button("保存")?.disabled).toBe(true);
     await dom.type(nickname, "");
     expect(page.querySelector("#profile-nickname-hint")?.textContent).toContain(
@@ -219,6 +219,8 @@ test("本机封面按账号恢复，选择失效后可退回天空并保留昵�
 
 test("注册落点不拉取作品，进入概览才加载作品列表", async () => {
   const get = spyOn(service, "get").mockImplementation(async (path) => {
+    if (path === "/me/creator")
+      return { id: "73", name: "", bio: "", public: false, show_avatar: false, works: [] };
     if (path === "/canvas")
       return { list: [{ id: 30, title: "晨雾", updated_at: "2026-01-01T12:00:00Z" }] };
     if (path === "/dramas" || path === "/marketing-projects") return { list: [] };
@@ -226,7 +228,7 @@ test("注册落点不拉取作品，进入概览才加载作品列表", async ()
   });
   try {
     const page = await openProfile(account);
-    expect(get).not.toHaveBeenCalled();
+    expect(get.mock.calls.some(([path]) => path === "/canvas")).toBe(false);
     await dom.click(button("概览"));
     expect(page.querySelector('a[href="/canvas/30"]')?.textContent).toContain("晨雾");
   } finally {

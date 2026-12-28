@@ -1,16 +1,26 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleAlert, Download, ImagePlus, Music, Play, RotateCw } from "lucide-react";
+import {
+  CircleAlert,
+  Workflow,
+  Loader2,
+  Download,
+  ImagePlus,
+  Music,
+  Play,
+  RotateCw,
+} from "lucide-react";
 
 import type { RecordDto } from "@/api/conversation/type";
 import type { TaskOutput } from "@/api/generation-task/type";
 import { MediaPreview, VideoPoster } from "@/components/canvas/media-preview";
+import { ResultArrival, useGenerationArrival } from "@/components/miiqo/result-arrival";
 import { GenerationStatus } from "@/components/generation-status";
-import { SoonTip } from "@/components/home/soon";
+import { canvasResults, type CanvasResult } from "@/utils/conversation/send-to-canvas";
 import { cn } from "@/lib/utils";
 import { useTask } from "@/store/tasks";
 import { useNow } from "@/hooks/use-now";
-import { cellNeedsClock, deriveCell } from "@/utils/conversation/cell";
+import { cellNeedsClock, deriveCell, recordTask } from "@/utils/conversation/cell";
 import { cellAspect, shapeOfAspect } from "@/utils/conversation/shape";
 import { useMediaAspect } from "@/hooks/use-media-aspect";
 import { downloadMedia } from "@/utils/canvas/download";
@@ -24,7 +34,7 @@ const SHAPE = {
 
 /** 悬停时出现在结果右下角的小按钮 */
 const OVERLAY_BUTTON =
-  "grid size-7 place-items-center rounded-lg bg-black/55 text-white outline-none backdrop-blur-sm hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white/70";
+  "grid size-7 [@media(hover:none)]:size-9 place-items-center rounded-lg bg-black/55 text-white outline-none backdrop-blur-sm hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white/70";
 
 /** 没有结果时的占位格：灰底、居中内容 */
 const PLACEHOLDER =
@@ -54,18 +64,26 @@ export function ResultCell({
   index,
   onPreview,
   onRetry,
+  retryDisabled,
+  retrying,
+  retryHint,
   onUseAsRef,
+  onSendToCanvas,
 }: {
   record: RecordDto;
   index: number;
   onPreview: (target: CellPreviewTarget) => void;
   onRetry: (index: number) => void;
+  retrying?: boolean;
+  retryDisabled?: boolean;
+  retryHint?: string;
   onUseAsRef: (output: TaskOutput) => void;
+  onSendToCanvas?: (result: CanvasResult) => void;
 }) {
   const { t } = useTranslation("generation");
   const initial = record.tasks[index];
   const live = useTask(initial ? String(initial.id) : undefined);
-  const task = live ?? initial ?? undefined;
+  const task = recordTask(initial, live);
   /** 任务没结束就走表：已耗时每秒刷新一次，和画布节点一致（见 cellNeedsClock） */
   const now = useNow(cellNeedsClock(task));
   const cell = deriveCell(record, index, task, now);
@@ -73,6 +91,11 @@ export function ResultCell({
   /** 视频封面是否已就绪：就绪后播放按钮才和封面一起淡入 */
   const [posterSettled, setPosterSettled] = useState(false);
   const doneOutput = cell.kind === "done" ? cell.output : null;
+  const arrived = useGenerationArrival(
+    task ? String(task.id) : undefined,
+    cellNeedsClock(task),
+    doneOutput?.url,
+  );
   const mediaType =
     doneOutput?.media_type === "image" || doneOutput?.media_type === "video"
       ? doneOutput.media_type
@@ -88,10 +111,17 @@ export function ResultCell({
   const retry = (
     <button
       type="button"
+      disabled={retryDisabled || retrying}
+      title={retryHint}
+      aria-busy={retrying || undefined}
       onClick={() => onRetry(index)}
-      className="bg-background/80 hover:bg-background mt-2 inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-xs font-medium"
+      className="bg-background/80 hover:bg-background mt-2 inline-flex h-7 items-center gap-1 rounded-lg px-2.5 text-xs font-medium disabled:opacity-55"
     >
-      <RotateCw className="size-3.5" />
+      {retrying ? (
+        <Loader2 className="size-3.5 motion-safe:animate-spin" />
+      ) : (
+        <RotateCw className="size-3.5" />
+      )}
       {t("cell.retry")}
     </button>
   );
@@ -99,8 +129,12 @@ export function ResultCell({
   switch (cell.kind) {
     case "submit_error":
       return (
-        <div className={cn(PLACEHOLDER, size)} style={frame}>
-          <div className="grid justify-items-center">
+        <div
+          role="alert"
+          className={cn(PLACEHOLDER, audio ? "min-h-28 w-full max-w-90 py-3" : size)}
+          style={frame}
+        >
+          <div className="grid max-w-full justify-items-center wrap-anywhere">
             <CircleAlert className="mb-1 size-4" />
             {t("cell.submitFailed", { message: cell.message })}
             {retry}
@@ -133,9 +167,18 @@ export function ResultCell({
     case "failed":
       return (
         <GenerationStatus
-          view={{ phase: "failed", message: cell.message, refunded: true, taskRef: cell.taskRef }}
+          view={{
+            phase: "failed",
+            message: cell.message,
+            refunded: task?.charged_credits === 0,
+            taskRef: cell.taskRef,
+          }}
           onRetry={() => onRetry(index)}
-          className={cn("rounded-xl", size)}
+          retryDisabled={retryDisabled}
+          retrying={retrying}
+          retryHint={retryHint}
+          mediaType={record.kind}
+          className={cn("rounded-xl", audio ? "min-h-36 w-full max-w-90 py-3" : size)}
           style={frame}
         />
       );
@@ -151,6 +194,7 @@ export function ResultCell({
   }
 
   const { output } = cell;
+  const current = task ? canvasResults([task]).find((item) => item.outputIndex === 0) : undefined;
   const url = output.url ?? "";
   const download = () =>
     void downloadMedia(url, `${record.prompt.slice(0, 20) || t("result.fileName")}-${index + 1}`);
@@ -158,7 +202,11 @@ export function ResultCell({
     <div
       data-slot="result-cell"
       data-media={output.media_type}
-      className={cn("group/cell relative max-w-full overflow-hidden rounded-xl", size)}
+      className={cn(
+        "group/cell relative max-w-full overflow-hidden rounded-xl",
+        size,
+        audio && "flex items-center bg-muted pr-2",
+      )}
       style={frame}
     >
       <button
@@ -178,20 +226,23 @@ export function ResultCell({
             origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
           });
         }}
-        className="focus-visible:ring-ring/60 bg-muted block size-full outline-none focus-visible:ring-3"
+        className={cn(
+          "focus-visible:ring-ring/60 bg-muted block size-full outline-none focus-visible:ring-3 focus-visible:ring-inset",
+          audio && "min-w-0 flex-1",
+        )}
       >
         {audio ? (
           <span className="flex size-full items-center gap-3 px-3.5">
-            <Music className="text-muted-foreground size-4 shrink-0" />
+            <Play className="size-4 shrink-0 fill-current" />
             <span className="h-7 flex-1 [mask-image:linear-gradient(transparent,#000_30%,#000_70%,transparent)] bg-[repeating-linear-gradient(90deg,color-mix(in_oklch,var(--foreground)_45%,transparent)_0_2px,transparent_2px_5px)]" />
-            <Play className="size-4" />
+            <Music className="text-muted-foreground size-4 shrink-0" />
           </span>
         ) : output.media_type === "video" ? (
           <>
             <VideoPoster src={url} onSettledChange={setPosterSettled} />
             <span
               className={cn(
-                "absolute inset-0 m-auto grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-opacity duration-200",
+                "absolute inset-0 m-auto grid size-11 motion-reduce:transition-none place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-opacity duration-200",
                 !posterSettled && "opacity-0",
               )}
             >
@@ -202,12 +253,21 @@ export function ResultCell({
           <MediaPreview src={url} alt={record.prompt} mode="full" draggable={false} />
         )}
       </button>
+      {arrived && <ResultArrival media={mediaType ?? record.kind} src={url} />}
       {record.count > 1 && (
         <span className="absolute top-2 left-2 inline-grid h-5 place-items-center rounded-md bg-black/50 px-1.5 text-[11px] text-white tabular-nums">
           {index + 1}
         </span>
       )}
-      <div className="absolute right-2 bottom-2 flex gap-1 opacity-0 transition-opacity group-focus-within/cell:opacity-100 group-hover/cell:opacity-100">
+      <div
+        data-slot="result-actions"
+        className={cn(
+          "flex shrink-0 gap-1",
+          audio
+            ? "[&_button]:bg-background [&_button]:text-foreground [&_button]:hover:bg-chrome-hover [&_button]:focus-visible:ring-ring"
+            : "absolute right-2 bottom-2 opacity-0 transition-opacity group-focus-within/cell:opacity-100 group-hover/cell:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none",
+        )}
+      >
         <button
           type="button"
           aria-label={t("cell.download")}
@@ -226,16 +286,17 @@ export function ResultCell({
         >
           <ImagePlus className="size-3.5" />
         </button>
-        <SoonTip className="inline-flex cursor-not-allowed">
+        {onSendToCanvas && current && (
           <button
             type="button"
-            disabled
-            aria-label={t("cell.sendToCanvasSoon")}
-            className={cn(OVERLAY_BUTTON, "opacity-60")}
+            aria-label={t("record.sendToCanvas")}
+            title={t("record.sendToCanvas")}
+            onClick={() => onSendToCanvas(current)}
+            className={OVERLAY_BUTTON}
           >
-            <span className="text-[10px] leading-none">{t("cell.canvas")}</span>
+            <Workflow className="size-3.5" />
           </button>
-        </SoonTip>
+        )}
       </div>
     </div>
   );

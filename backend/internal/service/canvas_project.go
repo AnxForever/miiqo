@@ -34,6 +34,7 @@ type CanvasProjectService struct {
 	bc ws.Broadcaster
 	// modelOps 提供模型支持的生成方式，节点级编辑据此校验 mode；nil 表示不校验。
 	modelOps CanvasModelOpsSource
+	imports  canvasImportSource
 }
 
 // CanvasProjectOption 是画布服务的可选依赖。

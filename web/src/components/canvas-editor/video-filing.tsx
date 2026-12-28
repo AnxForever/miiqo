@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Logo } from "@/components/brand/logo";
 import { FileCheck2, RefreshCw } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 
@@ -22,15 +24,21 @@ import {
 } from "@/utils/virtual-human/canvas-filing";
 import { useCanvasFiling } from "./canvas-filing";
 
-const labels: Record<string, string> = {
-  checking: "检查中…",
-  missing: "当前渠道未备案",
-  pending: "备案中",
-  processing: "备案中",
-  failed: "备案失败",
-  unavailable: "图片不可备案",
-  target_changed: "备案目标已变更",
-};
+const labels = {
+  checking: "filing.checkingState",
+  missing: "filing.missingChannel",
+  pending: "assetsUi.filingStates.pending",
+  processing: "assetsUi.filingStates.pending",
+  failed: "filing.pickFailed",
+  unavailable: "filing.unavailableImage",
+  target_changed: "filing.changed",
+} as const;
+
+function stateLabel(state: string | undefined) {
+  if (state === undefined) return labels.checking;
+  if (Object.hasOwn(labels, state)) return labels[state as keyof typeof labels];
+  return undefined;
+}
 
 function isFilingPending(state?: string) {
   return state === "pending" || state === "processing";
@@ -46,6 +54,7 @@ export function useVideoRefFiling(
   requiredRefs: string[],
   enabled: boolean,
 ) {
+  const { t } = useTranslation("editor");
   const canvasFiling = useCanvasFiling();
   if (!enabled) return undefined;
   return new Map(
@@ -55,22 +64,25 @@ export function useVideoRefFiling(
       if (!filing.check?.supported && !required) return [];
       const status =
         state === "active"
-          ? { label: "当前渠道已备案", tone: "ready" as const }
+          ? { label: t("filing.channelReady"), tone: "ready" as const }
           : isFilingPending(state)
-            ? { label: "备案中", tone: "pending" as const }
+            ? { label: t("assetsUi.filingStates.pending"), tone: "pending" as const }
             : required || hasFilingRecord(state)
               ? {
                   label: filing.checkFailed
-                    ? "无法检查备案状态"
-                    : (labels[state ?? "checking"] ?? "当前渠道不支持备案"),
+                    ? t("filing.checkUnavailable")
+                    : t(stateLabel(state) ?? "filing.unsupported"),
                   tone: "attention" as const,
                 }
               : undefined;
       const action =
         state === "missing" && canvasFiling
-          ? { label: "备案这张图", run: () => startVideoFiling(canvasFiling, vm, filing, [image]) }
+          ? {
+              label: t("filing.fileImage"),
+              run: () => startVideoFiling(canvasFiling, vm, filing, [image]),
+            }
           : hasFilingRecord(state) && canvasFiling
-            ? { label: "查看备案记录", run: () => canvasFiling.show(image.id) }
+            ? { label: t("filing.viewHistory"), run: () => canvasFiling.show(image.id) }
             : undefined;
       return image.keys.map((key) => [key, { status, action }] as const);
     }),
@@ -83,7 +95,7 @@ export function getUnfiledVideoImages<T extends { id: string }>(
 ) {
   return images.filter((image) => {
     const state = check?.images.find((item) => item.asset_id === image.id)?.state;
-    return state !== undefined && state in labels;
+    return state !== undefined && Object.hasOwn(labels, state);
   });
 }
 
@@ -134,6 +146,7 @@ export function useVideoFiling(
   images: TaskNodeModel["filingImages"],
   required: string[],
 ) {
+  const { t } = useTranslation("editor");
   const ids = [...new Set(images.map((image) => image.id))].join(",");
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{
@@ -174,12 +187,12 @@ export function useVideoFiling(
   const reason =
     blocking &&
     (!loaded
-      ? "正在检查参考图备案"
+      ? t("filing.checkingRef")
       : !check
-        ? "无法检查备案状态"
+        ? t("filing.checkUnavailable")
         : !check.supported
-          ? "当前模型渠道不支持备案引用"
-          : `${blocking.label ?? "参考图"}尚未在当前渠道备案可用`);
+          ? t("filing.modelUnsupported")
+          : t("filing.blockedRef", { name: blocking.label ?? t("filing.reference") }));
   return { check, reason, reload, checkFailed: loaded && !check };
 }
 
@@ -197,6 +210,7 @@ export function VideoFiling({
   const [selected, setSelected] = useState<string[]>([]);
   const trigger = useRef<HTMLButtonElement>(null);
   const fallbackFocus = useRef<HTMLElement | null>(null);
+  const { t } = useTranslation("editor");
   const canvasFiling = useCanvasFiling();
   const reduceMotion = useReducedMotion();
   const check = filing.check;
@@ -212,8 +226,8 @@ export function VideoFiling({
         <motion.button
           ref={trigger}
           type="button"
-          aria-label={`查看待备案图片 ${unfiled.length} 张`}
-          title="查看待备案图片"
+          aria-label={t("filing.openPending", { count: unfiled.length })}
+          title={t("filing.reviewPending")}
           aria-haspopup="dialog"
           aria-expanded={open}
           disabled={disabled}
@@ -229,19 +243,21 @@ export function VideoFiling({
           className={cn(BADGE_CLASS, "text-status-warning")}
         >
           <FileCheck2 className="size-3" aria-hidden="true" />
-          <span className="tabular-nums">{unfiled.length} 张待备案</span>
+          <span className="tabular-nums">
+            {t("filing.unfiledCount", { count: unfiled.length })}
+          </span>
         </motion.button>
       )}
       {filing.checkFailed && vm.filingImages.length > 0 && (
         <button
           type="button"
-          aria-label="重新检查参考图备案"
-          title="暂时无法检查参考图备案，点击重试"
+          aria-label={t("filing.recheckRef")}
+          title={t("filing.retryCheck")}
           className={cn(BADGE_CLASS, "text-muted-foreground")}
           onClick={filing.reload}
         >
           <RefreshCw className="size-3" aria-hidden="true" />
-          状态未知
+          {t("filing.unknown")}
         </button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -250,15 +266,18 @@ export function VideoFiling({
           finalFocus={() => trigger.current ?? fallbackFocus.current}
           className="top-auto bottom-0 flex max-h-[88svh] max-w-full translate-y-0 flex-col rounded-b-none p-5 motion-reduce:animate-none sm:top-1/2 sm:bottom-auto sm:max-h-[min(88svh,34rem)] sm:max-w-[35rem] sm:-translate-y-1/2 sm:rounded-2xl"
         >
-          <DialogHeader>
-            <DialogTitle>参考图备案</DialogTitle>
-            <DialogDescription>
-              {check?.site === "cn-beijing"
-                ? "方舟 · 当前模型渠道"
-                : check?.site === "ap-southeast-1"
-                  ? "BytePlus · 当前模型渠道"
-                  : "查看当前模型渠道的备案状态"}
-            </DialogDescription>
+          <DialogHeader className="flex-row items-center gap-3 pr-7">
+            <Logo size={40} />
+            <div>
+              <DialogTitle>{t("filing.referenceTitle")}</DialogTitle>
+              <DialogDescription>
+                {check?.site === "cn-beijing"
+                  ? t("filing.ark") + " · " + t("filing.modelChannel")
+                  : check?.site === "ap-southeast-1"
+                    ? "BytePlus · " + t("filing.modelChannel")
+                    : t("filing.channelStatus")}
+              </DialogDescription>
+            </div>
           </DialogHeader>
           <div className="flex items-center gap-1">
             <Button
@@ -267,7 +286,7 @@ export function VideoFiling({
               aria-pressed={!showAll}
               onClick={() => setShowAll(false)}
             >
-              待备案 {unfiled.length}
+              {t("filing.toFile")} {unfiled.length}
             </Button>
             <Button
               size="sm"
@@ -275,11 +294,11 @@ export function VideoFiling({
               aria-pressed={showAll}
               onClick={() => setShowAll(true)}
             >
-              全部 {vm.filingImages.length}
+              {t("filing.all")} {vm.filingImages.length}
             </Button>
             {filing.checkFailed && (
               <Button size="sm" variant="ghost" onClick={filing.reload}>
-                重新检查
+                {t("filing.checkAgain")}
               </Button>
             )}
           </div>
@@ -289,15 +308,19 @@ export function VideoFiling({
               const linked = vm.refItems.find((item) => image.key === `source:${item.id}`);
               const manual = vm.manualRefItems.find((item) => item.assetId === image.id);
               const src = linked?.src ?? manual?.asset?.url;
-              const name = image.label ?? manual?.asset?.fileName ?? `参考图 ${index + 1}`;
+              const name =
+                image.label ??
+                manual?.asset?.fileName ??
+                t("filing.referenceNum", { index: index + 1 });
               return (
                 <div
                   key={`${image.key}:${image.id}`}
-                  className="hover:bg-muted/50 flex min-h-14 items-center gap-2 rounded-lg px-2"
+                  className="hover:bg-muted/50 flex min-h-14 items-center gap-2 rounded-xl px-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:py-2"
                 >
-                  <label className="flex min-w-0 flex-1 items-center gap-2">
+                  <label className="flex min-w-0 flex-1 items-center gap-2 max-sm:col-span-2">
                     <input
                       type="checkbox"
+                      className="size-4 shrink-0 accent-foreground"
                       checked={selectedIds.includes(image.id)}
                       disabled={state !== "missing" || disabled}
                       onChange={(event) =>
@@ -307,7 +330,7 @@ export function VideoFiling({
                             : ids.filter((id) => id !== image.id),
                         )
                       }
-                      aria-label={`选择${name}`}
+                      aria-label={t("filing.selectImage", { name })}
                     />
                     <span className="bg-muted size-9 shrink-0 overflow-hidden rounded-md">
                       {src && <img src={src} alt="" className="size-full object-cover" />}
@@ -324,18 +347,21 @@ export function VideoFiling({
                         : "text-muted-foreground text-xs"
                     }
                   >
-                    {state === "active" ? "已备案" : (labels[state ?? "checking"] ?? "待确认")}
+                    {state === "active"
+                      ? t("filing.loaded")
+                      : t(stateLabel(state) ?? "filing.notConfirmed")}
                   </span>
                   {hasFilingRecord(state) && canvasFiling && (
                     <Button
                       size="xs"
+                      className="max-sm:h-9"
                       variant="ghost"
                       onClick={() => {
                         setOpen(false);
                         canvasFiling.show(image.id);
                       }}
                     >
-                      查看记录
+                      {t("filing.history")}
                     </Button>
                   )}
                 </div>
@@ -344,18 +370,18 @@ export function VideoFiling({
             {visibleImages.length === 0 && (
               <p className="text-muted-foreground px-2 py-6 text-center text-sm">
                 {filing.checkFailed
-                  ? "暂时无法检查备案状态"
+                  ? t("filing.checkUnavailable")
                   : !check
-                    ? "正在检查备案状态…"
+                    ? t("filing.loadingCheck")
                     : !check.supported
-                      ? "当前模型渠道不支持备案引用"
-                      : "没有待处理的参考图"}
+                      ? t("filing.modelUnsupported")
+                      : t("filing.nothingPending")}
               </p>
             )}
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-row justify-end bg-transparent *:rounded-full max-sm:*:h-11">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              取消
+              {t("assetsUi.cancel")}
             </Button>
             <Button
               disabled={disabled || selectedIds.length === 0 || !canvasFiling || !check?.supported}
@@ -366,7 +392,10 @@ export function VideoFiling({
                 startVideoFiling(canvasFiling, vm, filing, submitted);
               }}
             >
-              去备案{selectedIds.length > 0 ? ` · ${selectedIds.length} 张` : ""}
+              {t("filing.startFiling")}
+              {selectedIds.length > 0
+                ? " · " + t("filing.pickCount", { count: selectedIds.length })
+                : ""}
             </Button>
           </DialogFooter>
         </DialogContent>

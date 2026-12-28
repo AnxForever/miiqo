@@ -218,15 +218,18 @@ test("步数用尽暂停时同样扣着：暂停期间不读，点「继续」�
       const r = await e.start({ maxSteps: 1 });
       await until(() => e.go.modelRequests.length === 2, "第二次请求已发出");
       await e.engine.interject("1", r.id, "用双剑的");
+      await e.engine.interject("1", r.id, "先临时加一行");
       await e.engine.idle();
       await sleep(300);
       assert.equal(e.run(r.id).status, "step_limit");
       assert.equal(e.go.modelRequests.length, 2, "暂停了，模型不能被再请求");
       assert.deepEqual(e.persisted("steer.read"), []);
 
+      await e.engine.withdrawInterjection("1", r.id, steers(e)[1].id);
       await e.engine.resume("1", r.id);
       await e.engine.idle();
       assert.match(JSON.stringify(e.go.modelRequests[2].body.messages), /用双剑的/);
+      assert.doesNotMatch(JSON.stringify(e.go.modelRequests[2].body.messages), /先临时加一行/);
       assert.deepEqual(e.persisted("steer.read"), [{ ids: [steers(e)[0].id] }]);
       assert.equal(e.run(r.id).status, "succeeded");
     },

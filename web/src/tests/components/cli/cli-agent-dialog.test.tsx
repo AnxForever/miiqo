@@ -24,12 +24,15 @@ function mountDialog(copy: () => Promise<boolean>) {
   );
 }
 
-describe("米可 CLI 弹窗", () => {
+describe("Miiqo CLI 弹窗", () => {
   test("顶部是一排主流 Agent 的图标，每个都有可读的名字", async () => {
     const { unmount } = await mountDialog(async () => true);
     for (const agent of CLI_AGENTS) {
       expect(body().querySelector(`[aria-label="${agent.name}"]`)).not.toBeNull();
     }
+    await dom.click(body().querySelector('[aria-label="Codex"]'));
+    expect(body().querySelector('[aria-label="Codex"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(body().textContent).toContain("Codex");
     expect(CLI_AGENTS.length).toBeGreaterThanOrEqual(5);
     expect(CLI_AGENTS.map((a) => a.name)).toContain("Claude Code");
     await unmount();
@@ -38,7 +41,7 @@ describe("米可 CLI 弹窗", () => {
   test("只有一张 CLI 卡片：标题、复制按钮与能力清单，不放详细指南", async () => {
     const { unmount } = await mountDialog(async () => true);
     const text = body().textContent ?? "";
-    expect(text).toContain("在你的 Agent 里用米可创作");
+    expect(text).toContain("在你的 Agent 里用 Miiqo 创作");
     expect(text).toContain("画布 CLI");
     for (const item of CLI_FEATURE_GROUPS.flat()) expect(text).toContain(item);
     expect(copyButton()).toBeDefined();

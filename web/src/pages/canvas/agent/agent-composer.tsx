@@ -3,8 +3,10 @@ import { useState, type Ref } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowUp, Check, ChevronDown, Square } from "lucide-react";
 
-import type { AgentModelDto } from "@/api/agent/type";
+import type { AgentMode, AgentModelDto } from "@/api/agent/type";
+import { AGENT_MODES } from "@/constants/agent";
 import { ChromeTooltip } from "@/components/canvas/chrome/chrome";
+import { CreditAmount } from "@/components/credit-mark";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ModelLogo } from "@/components/model-logo";
 import { vendorOf } from "@/constants/vendors";
@@ -50,11 +52,12 @@ function AgentModelMenu({
           )}
         >
           <ModelLogo
+            modelKey={current?.key}
             vendor={current?.vendor}
             name={current?.name ?? ""}
             className="size-4 rounded-[5px]"
           />
-          <span className="min-w-0 leading-tight wrap-anywhere">
+          <span className="agent-model-name min-w-0 leading-tight wrap-anywhere">
             {current?.name ?? t("composer.unselected")}
           </span>
           <ChevronDown className="size-3.5 shrink-0" />
@@ -88,7 +91,7 @@ function AgentModelMenu({
               }}
               className="hover:bg-chrome-hover focus-visible:ring-node-ring/60 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2"
             >
-              <ModelLogo vendor={m.vendor} name={m.name} className="size-7" />
+              <ModelLogo modelKey={m.key} vendor={m.vendor} name={m.name} className="size-7" />
               <span className="min-w-0 flex-1">
                 <span className="block wrap-anywhere">{m.name}</span>
                 {vendorOf(m.vendor) && (
@@ -101,6 +104,66 @@ function AgentModelMenu({
                 <span className="text-muted-foreground text-[11px]">{t("composer.noVision")}</span>
               )}
               {m.key === modelKey && <Check className="size-4" />}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** 选择下次提交的任务模式。正在生成时保持本轮模式，避免误导。 */
+function ModeMenu({
+  mode,
+  disabled,
+  onMode,
+}: {
+  mode: AgentMode;
+  disabled: boolean;
+  onMode: (mode: AgentMode) => void;
+}) {
+  const { t } = useTranslation("agent");
+  const [open, setOpen] = useState(false);
+  const current = AGENT_MODES.find((m) => m.value === mode) ?? AGENT_MODES[0];
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <ChromeTooltip label={current.hint} side="top">
+        <PopoverTrigger
+          aria-label={t("reader.mode")}
+          disabled={disabled}
+          className={cn(AGENT_BAR_BTN, "min-w-0 shrink gap-0.5 px-1")}
+        >
+          <span className="truncate">{current.label}</span>
+          <ChevronDown className="size-3 shrink-0" />
+        </PopoverTrigger>
+      </ChromeTooltip>
+      <PopoverContent
+        side="top"
+        align="start"
+        className={cn(
+          AGENT_POP,
+          "agent-scroll w-[min(282px,calc(100vw-24px))] max-h-(--available-height) gap-1 p-2",
+        )}
+      >
+        <div role="radiogroup" aria-label={t("reader.mode")}>
+          {AGENT_MODES.map((item) => (
+            <button
+              key={item.value}
+              role="radio"
+              aria-checked={mode === item.value}
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                onMode(item.value);
+                setOpen(false);
+              }}
+              className="hover:bg-chrome-hover flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-medium">{item.label}</span>
+                <span className="text-muted-foreground block text-xs leading-5">{item.hint}</span>
+              </span>
+              {mode === item.value && <Check className="size-4" />}
             </button>
           ))}
         </div>
@@ -136,6 +199,9 @@ export function AgentComposer({
   models,
   modelKey,
   context,
+  callCredits,
+  mode,
+  onMode,
   selection,
   refNodes,
   editorRef,
@@ -161,6 +227,10 @@ export function AgentComposer({
   modelKey: string;
   /** 当前会话的上下文用量和模型的上限（Token） */
   context: { tokens: number; window: number };
+  /** 选中模型单次调用的预估胡萝卜，后台助手和价格未知时省略。 */
+  callCredits?: number;
+  mode?: AgentMode;
+  onMode?: (mode: AgentMode) => void;
   /** 画布上选中的节点 id（含组）：输入框光标处显示浅色占位，激活输入框后变成引用 */
   selection: readonly string[];
   /** 解析选中节点标题用的列表（含组） */
@@ -224,7 +294,7 @@ export function AgentComposer({
         skills={canSkill}
       />
       {/* 窄栏里让模型和发送按钮一起换行，避免把长模型名挤成竖排。 */}
-      <div className="flex min-w-0 flex-wrap items-center gap-0.5">
+      <div className={cn("flex min-w-0 flex-wrap items-center gap-0.5", mode && "agent-input-bar")}>
         {canAttach && (
           <>
             <AttachPopover
@@ -236,6 +306,7 @@ export function AgentComposer({
             <span aria-hidden className="bg-foreground/8 mx-1 h-3.5 w-px shrink-0" />
           </>
         )}
+        {mode && onMode && <ModeMenu mode={mode} disabled={busy || sending} onMode={onMode} />}
         {(canPickModel || canSkill) && (
           <div
             role="group"
@@ -246,12 +317,28 @@ export function AgentComposer({
             {canSkill && <SkillPopover onPick={(chip) => handle.current?.insertChip(chip)} />}
           </div>
         )}
-        <div className="ml-auto flex min-w-0 max-w-max grow basis-48 items-center gap-0.5">
+        <div
+          className={cn(
+            "ml-auto flex min-w-0 max-w-max grow basis-48 items-center gap-0.5",
+            mode && "agent-model-area",
+          )}
+        >
           <AgentModelMenu models={models} modelKey={modelKey} busy={busy} />
           <ContextRing tokens={context.tokens} window={context.window} />
+          {callCredits !== undefined && !stopMode && (
+            <CreditAmount
+              data-slot="agent-cost"
+              title={t("composer.callEstimateHint", { count: callCredits })}
+              aria-label={t("composer.callEstimateHint", { count: callCredits })}
+              className="text-muted-foreground mx-1 text-xs font-medium whitespace-nowrap"
+            >
+              {t("composer.callEstimate", { count: callCredits })}
+            </CreditAmount>
+          )}
           <ChromeTooltip label={sendLabel} shortcut={stopMode ? "Esc" : "Enter"} side="top">
             <motion.button
               type="button"
+              data-sending={sending || undefined}
               aria-label={sendLabel}
               disabled={!stopMode && (empty || sending || !!blocked)}
               whileTap={reduce ? undefined : TAP}
@@ -268,7 +355,7 @@ export function AgentComposer({
               {stopMode ? (
                 <Square className="size-3.5 fill-current" />
               ) : (
-                <ArrowUp className="size-4.5" />
+                <ArrowUp className="agent-send-arrow size-4.5" />
               )}
             </motion.button>
           </ChromeTooltip>

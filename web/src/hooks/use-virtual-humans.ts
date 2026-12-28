@@ -25,14 +25,33 @@ export function useVirtualHumans(enabled = true) {
   const [reloadKey, setReloadKey] = useState(0);
   /** 下一次请求是否带 refresh：首次加载不带（先尽快出列表），之后的轮询都带 */
   const refreshNext = useRef(false);
+  /** 本次读取期间本地操作已更新的真人，旧响应只能补齐其余记录。 */
+  const edited = useRef(new Set<string>());
 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
+    const changes = new Set<string>();
+    edited.current = changes;
     listVirtualHumans(refreshNext.current)
       .then((list) => {
         if (!active) return;
-        setHumans(list.items);
+        if (changes.size === 0) setHumans(list.items);
+        else {
+          const keep = new Set(changes);
+          setHumans((current) => {
+            const incoming = new Map(list.items.map((person) => [person.id, person]));
+            const local = (current ?? []).filter((person) => keep.has(person.id));
+            const added = local.filter((person) => !incoming.has(person.id));
+            const updated = new Map(local.map((person) => [person.id, person]));
+            return [
+              ...added,
+              ...list.items.flatMap((person) =>
+                keep.has(person.id) ? (updated.get(person.id) ?? []) : person,
+              ),
+            ];
+          });
+        }
         setFilingReady(list.filingReady);
         setFilingChannels(list.filingChannels ?? []);
         setError(false);
@@ -61,6 +80,7 @@ export function useVirtualHumans(enabled = true) {
 
   /** 就地写入一个真人（新建的放最前，已有的原位替换） */
   const upsert = useCallback((human: VirtualHumanDto) => {
+    edited.current.add(human.id);
     setHumans((prev) => {
       const list = prev ?? [];
       return list.some((h) => h.id === human.id)
@@ -71,6 +91,7 @@ export function useVirtualHumans(enabled = true) {
 
   /** 就地删掉一个真人 */
   const drop = useCallback((id: string) => {
+    edited.current.add(id);
     setHumans((prev) => (prev ? prev.filter((h) => h.id !== id) : prev));
   }, []);
 

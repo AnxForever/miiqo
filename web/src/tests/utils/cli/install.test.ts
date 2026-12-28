@@ -12,7 +12,7 @@ const API_BASE = "https://canvas.example.com/api/v1";
 describe("一键安装命令", () => {
   test("手动安装命令：npm 直接装 GitHub 最新 Release 的安装包", () => {
     expect(CLI_INSTALL_COMMAND).toBe(
-      "npm i -g https://github.com/zaylora/video-canvas/releases/latest/download/video-canvas-cli.tgz",
+      "npm i -g https://github.com/AnxForever/miiqo/releases/latest/download/video-canvas-cli.tgz",
     );
   });
 
@@ -34,6 +34,7 @@ describe("一键安装命令", () => {
 describe("给 Agent 的安装提示", () => {
   test("按系统列出三条安装命令，再给本站的登录命令", () => {
     const prompt = buildCLIAgentPrompt(API_BASE);
+    expect(prompt).toContain("请帮我安装 Miiqo");
     const cmds = cliInstallCommands(API_BASE);
     expect(prompt).toContain(`macOS / Linux: ${cmds.unix}`);
     expect(prompt).toContain(`Windows PowerShell: ${cmds.powershell}`);

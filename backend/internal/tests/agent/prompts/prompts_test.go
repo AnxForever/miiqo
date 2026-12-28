@@ -19,17 +19,17 @@ func TestSystem_VersionHeaderMatchesConst(t *testing.T) {
 func TestSystem_SelfAwareness(t *testing.T) {
 	all := prompts.System("all")
 	for _, must := range []string{
-		"米可兔",        // 自己的名字
-		"「米可」",       // 产品名
-		"让想法变成镜头",    // 产品理念，解释为什么连线和节点一样重要
-		"创作者",        // 用户是谁
-		"副导演",        // 自己的角色
-		"model_list", // 模型和价格由管理员配置，只能用列表里的
-		"访客余额为 0",    // 首页试配模型与真正生成的边界
-		"镜头带",        // 画布里快速定位已有媒体的入口
-		"画布主题",       // 画布与站点的外观偏好独立
-		"成片",         // 暂未上线的能力要如实告知
-		"撤销本轮",       // 用户能撤销自己的改动
+		"「Miiqo Agent」", // 自己的名字
+		"「Miiqo」",       // 产品名
+		"让想法变成镜头",       // 产品理念，解释为什么连线和节点一样重要
+		"创作者",           // 用户是谁
+		"副导演",           // 自己的角色
+		"model_list",    // 模型和价格由管理员配置，只能用列表里的
+		"访客余额为 0",       // 首页试配模型与真正生成的边界
+		"镜头带",           // 画布里快速定位已有媒体的入口
+		"画布主题",          // 画布与站点的外观偏好独立
+		"成片",            // 暂未上线的能力要如实告知
+		"撤销本轮",          // 用户能撤销自己的改动
 	} {
 		if !strings.Contains(all, must) {
 			t.Errorf("基础提示词应让 Agent 认清自己所在的产品，缺少 %q", must)
@@ -38,7 +38,7 @@ func TestSystem_SelfAwareness(t *testing.T) {
 	// 模式附加说明不能丢掉这份自我认知
 	for _, mode := range []string{"script", "storyboard", "prompt"} {
 		got := prompts.System(mode)
-		if !strings.Contains(got, "「米可」") || !strings.Contains(got, "米可兔") {
+		if !strings.Contains(got, "「Miiqo」") || !strings.Contains(got, "「Miiqo Agent」") {
 			t.Errorf("模式 %s 的提示词也应包含产品名和自己的名字", mode)
 		}
 	}
@@ -303,12 +303,12 @@ func TestAssistantGreeting(t *testing.T) {
 			if mode == "admin" {
 				got = prompts.AdminLocale(nil, locale)
 			}
-			for _, want := range []string{"米可兔", "「米可」", "Miiqo Agent", "打招呼", "历史对话"} {
+			for _, want := range []string{"你是「Miiqo Agent」，「Miiqo」", "你好，我是 Miiqo Agent", "打招呼", "历史对话"} {
 				if !strings.Contains(got, want) {
 					t.Errorf("%s/%s 的身份与问候缺少 %q", locale, mode, want)
 				}
 			}
-			for _, old := range []string{"小镜", "连镜", "Kule Agent", "用中文介绍自己"} {
+			for _, old := range []string{"米可", "小镜", "连镜", "Kule Agent", "用中文介绍自己"} {
 				if strings.Contains(got, old) {
 					t.Errorf("%s/%s 沿用了旧称呼或固定语言 %q", locale, mode, old)
 				}
@@ -317,15 +317,26 @@ func TestAssistantGreeting(t *testing.T) {
 	}
 }
 
-func TestStudioIdentityOnlyChangesBuiltInPrompt(t *testing.T) {
-	const custom = "米可兔的自定义技能"
+func TestSiteIdentityOnlyChangesBuiltInPrompt(t *testing.T) {
+	const custom = "米可兔、Miiqo Agent、Miiqo 的自定义技能"
 	skills := []prompts.SkillItem{{Name: "demo", Description: custom}}
-	for _, prompt := range []string{
-		prompts.SystemForSite("storyboard", skills, "zh-CN", "studio"),
-		prompts.AdminForSite([]byte(custom), "en-US", "studio"),
+	for _, tc := range []struct{ site, identity, greeting string }{
+		{"miiqo", "你是「Miiqo Agent」，「Miiqo」", "你好，我是 Miiqo Agent，Miiqo 的"},
+		{"studio", "你是「小镜」，「连镜」Kule", "你好，我是小镜，连镜的"},
 	} {
-		if !strings.Contains(prompt, "你是「小镜」，「连镜」") || !strings.Contains(prompt, custom) || strings.Count(prompt, "米可兔") != 1 {
-			t.Error("Studio 应使用自己的助手名称并保留外部数据")
+		for _, prompt := range []string{
+			prompts.SystemForSite("storyboard", skills, "zh-CN", tc.site),
+			prompts.AdminForSite([]byte(custom), "en-US", tc.site),
+		} {
+			if !strings.Contains(prompt, tc.identity) || !strings.Contains(prompt, tc.greeting) {
+				t.Errorf("%s 的身份或问候不正确", tc.site)
+			}
+			if !strings.Contains(prompt, custom) || strings.Count(prompt, "米可兔") != 1 {
+				t.Errorf("%s 应保留技能目录和模型字段内容", tc.site)
+			}
+			if tc.site == "studio" && (!strings.Contains(prompt, "英文自称 Kule Agent") || strings.Count(prompt, "Miiqo Agent") != 1) {
+				t.Error("Studio 应保留英文助手名")
+			}
 		}
 	}
 }

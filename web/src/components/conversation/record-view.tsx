@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import {
   CircleStop,
@@ -24,7 +24,8 @@ import { MediaLightbox, type LightboxTarget } from "@/components/canvas/media-li
 import { PreviewDialog } from "@/components/conversation/preview-dialog";
 import { ResultCell, type CellPreviewTarget } from "@/components/conversation/result-cell";
 import { CreditAmount } from "@/components/credit-mark";
-import { SoonTip } from "@/components/home/soon";
+import { SendToCanvasDialog } from "@/components/conversation/send-to-canvas-dialog";
+import { canvasResults, type CanvasResult } from "@/utils/conversation/send-to-canvas";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,6 +36,7 @@ import {
 import { MODE_NAME } from "@/constants/creation";
 import { isModelOffline, useRecordActions, useRecordTasks } from "@/hooks/use-record-actions";
 import { useComposerModels } from "@/hooks/use-models";
+import { copyToClipboard } from "@/utils/admin/clipboard";
 import { TAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useConversationRecordsStore } from "@/store/conversation-records";
@@ -44,7 +46,8 @@ import { recordPreviewItems } from "@/utils/conversation/preview-items";
 import { restoreComposer } from "@/utils/conversation/restore";
 import { isCancelableTask } from "@/utils/tasks/status";
 import { useAssetUrls } from "@/hooks/use-asset-urls";
-import { paramSummary } from "@/utils/tasks/capabilities";
+import { quoteBatch } from "@/utils/pricing/quote";
+import { paramSummary, priceSpecOf } from "@/utils/tasks/capabilities";
 
 /** 记录底部操作按钮的公共样式 */
 const ACTION =
@@ -119,7 +122,7 @@ const LONG_PROMPT = 140;
 /**
  * 对话里的一条生成记录：参考图数量 + 「模式 | 模型 | 参数 | 积分」，提示词，结果格子，操作。
  * 操作：重新编辑（填回输入卡片）、再次生成（用同一份快照新提交一条）、取消进行中的任务、
- * 更多（复制提示词、下载全部、发到画布、删除）。发到画布要等阶段 2，先禁用。
+ * 更多（复制提示词、下载全部、发到画布、删除）。
  * @param record 记录
  * @param conversationId 所在对话 ID
  * @param onUseAsRef 把某个结果用作参考图
@@ -127,20 +130,26 @@ const LONG_PROMPT = 140;
 export function RecordView({
   record,
   conversationId,
+  conversationTitle,
   onUseAsRef,
 }: {
   record: RecordDto;
   conversationId: string;
+  conversationTitle?: string;
   onUseAsRef: (output: TaskOutput) => void;
 }) {
   const { t } = useTranslation("generation");
   const tasks = useRecordTasks(record);
   const { models, status } = useComposerModels(record.kind);
   const actions = useRecordActions(conversationId);
+  const reduce = useReducedMotion();
+  const tap = reduce ? undefined : TAP;
   /** 图片、视频的灯箱目标；null 表示关着 */
   const [lightbox, setLightbox] = useState<LightboxTarget | null>(null);
   /** 音频没有画面，放不进灯箱，仍用播放弹窗 */
   const [audioPreview, setAudioPreview] = useState<TaskOutput | null>(null);
+  const [sendingResults, setSendingResults] = useState<CanvasResult[] | null>(null);
+  const available = canvasResults(tasks);
   const [expanded, setExpanded] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -166,6 +175,16 @@ export function RecordView({
   const refCount = refs.length;
   const long = record.prompt.length > LONG_PROMPT;
   const summary = model ? paramSummary(model.capabilities, record.input) : "";
+  /** 历史实扣留在记录头部；再次生成按当前模型价格和原始规格报价。 */
+  const nextPrice =
+    model?.pricing && !model.pricing.pending
+      ? quoteBatch(
+          model.pricing,
+          model.capabilities,
+          priceSpecOf(model.capabilities, record.input),
+          record.count,
+        )
+      : undefined;
 
   const remove = async () => {
     setDeleting(true);
@@ -244,8 +263,12 @@ export function RecordView({
             record={record}
             index={index}
             onPreview={openPreview}
-            onRetry={() => void actions.retryCell(record)}
+            onRetry={(slot) => void actions.retryCell(record, slot)}
+            retrying={actions.operation === index}
+            retryDisabled={actions.busy || offline || deleting}
+            retryHint={offline ? t("record.regenerateOffline") : undefined}
             onUseAsRef={onUseAsRef}
+            onSendToCanvas={deleting ? undefined : (result) => setSendingResults([result])}
           />
         ))}
       </div>
@@ -253,7 +276,7 @@ export function RecordView({
       <div className="mt-2.5 flex flex-wrap gap-2">
         <motion.button
           type="button"
-          whileTap={TAP}
+          whileTap={tap}
           onClick={() => actions.reEdit(record)}
           className={ACTION}
         >
@@ -262,34 +285,50 @@ export function RecordView({
         </motion.button>
         <motion.button
           type="button"
-          whileTap={TAP}
-          disabled={offline || actions.busy}
+          whileTap={tap}
+          disabled={offline || actions.busy || deleting}
+          aria-busy={actions.operation === "regenerate" || undefined}
           title={offline ? t("record.regenerateOffline") : t("record.regenerateTitle")}
           onClick={() => void actions.regenerate(record)}
           className={ACTION}
         >
-          {actions.busy ? (
-            <Loader2 className="size-4 animate-spin" />
+          {actions.operation === "regenerate" ? (
+            <Loader2 className="size-4 motion-safe:animate-spin" />
           ) : (
             <RotateCw className="size-4" />
           )}
           {t("record.regenerate")}
+          {nextPrice && (
+            <CreditAmount
+              data-slot="regenerate-cost"
+              className="text-muted-foreground"
+              aria-label={t("home:miiqo.cost", { count: nextPrice.total })}
+              title={t("home:miiqo.cost", { count: nextPrice.total })}
+            >
+              {nextPrice.total}
+            </CreditAmount>
+          )}
         </motion.button>
         {cancelable && (
           <motion.button
             type="button"
-            whileTap={TAP}
-            disabled={actions.busy}
+            whileTap={tap}
+            disabled={actions.busy || deleting}
+            aria-busy={actions.operation === "cancel" || undefined}
             onClick={() => void actions.cancel(record)}
             className={ACTION}
           >
-            <CircleStop className="size-4" />
+            {actions.operation === "cancel" ? (
+              <Loader2 className="size-4 motion-safe:animate-spin" />
+            ) : (
+              <CircleStop className="size-4" />
+            )}
             {t("record.cancel")}
           </motion.button>
         )}
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
-            render={<motion.button type="button" whileTap={TAP} />}
+            render={<motion.button type="button" whileTap={tap} />}
             aria-label={t("record.more")}
             className={cn(ACTION, "w-8 justify-center px-0")}
           >
@@ -298,9 +337,10 @@ export function RecordView({
           <DropdownMenuContent side="top" sideOffset={6} className="w-48">
             <DropdownMenuItem
               onClick={() => {
-                void navigator.clipboard
-                  ?.writeText(record.prompt)
-                  .then(() => toast.success(t("record.promptCopied")));
+                void copyToClipboard(record.prompt).then((ok) => {
+                  if (ok) toast.success(t("record.promptCopied"));
+                  else toast.error(t("record.copyFailed"));
+                });
               }}
             >
               <Copy />
@@ -310,14 +350,19 @@ export function RecordView({
               <Download />
               {t("record.downloadAll")}
             </DropdownMenuItem>
-            <SoonTip side="right" className="block cursor-not-allowed">
-              <DropdownMenuItem disabled>
-                <Workflow />
-                {t("record.sendToCanvas")}
-              </DropdownMenuItem>
-            </SoonTip>
+            <DropdownMenuItem
+              disabled={!available.length || deleting}
+              onClick={() => setSendingResults(available)}
+            >
+              <Workflow />
+              {t("record.sendToCanvas")}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={actions.busy || deleting}
+              onClick={() => setConfirmDelete(true)}
+            >
               <Trash2 />
               {t("record.delete")}
             </DropdownMenuItem>
@@ -325,6 +370,14 @@ export function RecordView({
         </DropdownMenu>
       </div>
 
+      {sendingResults && (
+        <SendToCanvasDialog
+          recordId={record.id}
+          title={conversationTitle || Array.from(record.prompt).slice(0, 24).join("")}
+          results={sendingResults}
+          onClose={() => setSendingResults(null)}
+        />
+      )}
       <MediaLightbox
         items={previewItems}
         target={lightbox}

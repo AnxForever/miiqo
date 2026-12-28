@@ -1,13 +1,15 @@
 import i18n from "i18next";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState, type MutableRefObject } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { Check, ChevronRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import type { AssetDto } from "@/api/asset/type";
 import type { AssetKind, LibraryItemDto } from "@/api/asset-library/type";
-import { listAllOfficialVoices, peekOfficialVoices } from "@/api/official-voice";
+import { useVoiceLibrary } from "@/hooks/use-voice-library";
+import { FolderLoadError } from "./folder-load-error";
+import { VoiceLoadError } from "./voice-load-error";
 import { EmptyMark } from "@/components/home/empty-mark";
 import { TAP_CARD } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -239,7 +241,12 @@ export function LibraryPane({
   /** 该位置正在上传的任务；搜索结果里不显示，它们不属于搜索结果 */
   const pendingUploads = searching ? [] : tasks.filter((task) => task.folderId === folder);
   /** 根目录要等文件夹卡片一起到，不然会先闪一下「还没有资产」 */
-  const foldersPending = folder === null && !searching && folders.loading;
+  const foldersPending =
+    folder === null &&
+    !searching &&
+    folders.loading &&
+    items.length === 0 &&
+    pendingUploads.length === 0;
   const folderList = folder === null && !searching ? (folders.folders ?? []) : [];
 
   const crumb =
@@ -285,10 +292,16 @@ export function LibraryPane({
   }
 
   const empty = items.length === 0 && pendingUploads.length === 0 && folderList.length === 0;
+  const foldersFailed = folders.error && !searching;
   return (
     <>
       {crumb}
-      {empty ? (
+      {foldersFailed && (
+        <div className="mb-3">
+          <FolderLoadError retry={folders.reload} />
+        </div>
+      )}
+      {empty && foldersFailed ? null : empty ? (
         searching ? (
           <EmptyMark
             className={EMPTY_CLASS}
@@ -446,43 +459,20 @@ export function OfficialPane({
   rules: PickRules;
   onToggle: (asset: AssetDto) => void;
 }) {
-  // 有缓存就直接出音色，后台再刷新一次；首次打开才显示加载中
-  const [items, setItems] = useState<AssetDto[] | null>(() => peekOfficialVoices());
+  const { items, status, load } = useVoiceLibrary();
   const { t } = useTranslation("editor");
-  const [error, setError] = useState(false);
   const [lang, setLang] = useState<VoiceLangFilter>("all");
   const [group, setGroup] = useState<VoiceGroupFilter>("all");
 
-  useEffect(() => {
-    let alive = true;
-    listAllOfficialVoices()
-      .then((all) => {
-        if (alive) setItems(all);
-      })
-      .catch(() => {
-        if (alive) setError(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
+  if (status === "error" && !items?.length) return <VoiceLoadError cached={false} retry={load} />;
   if (items === null) return <PaneLoading />;
-  if (error) {
-    return (
-      <EmptyMark
-        className={EMPTY_CLASS}
-        title={t("assetsUi.loadFailed")}
-        hint={t("assetsUi.voiceLoadFailed")}
-      />
-    );
-  }
   const query = q.trim();
   // 和资产页「音色库」共用一套过滤规则：大类别（语言）+ 子类别（人群）+ 关键词
   const shown = filterOfficialVoices(items, { query, lang, group });
   const filtering = query !== "" || lang !== "all" || group !== "all";
   return (
     <div className="flex flex-col gap-3">
+      {status === "error" && <VoiceLoadError cached retry={load} />}
       <div className="-mx-3 flex items-center gap-1">
         <FilterMenu
           label={t("assetsUi.voiceLanguage")}
@@ -532,6 +522,7 @@ const estimatePickRow = (cellWidth: number) => cellWidth + 18 + PICK_GRID_SPEC.g
 
 /** 紧凑的音色选择卡：整张卡都是点击区，点头像或名字都能勾选；方形缩略图 + 名字常显在下方，选中描边并标勾选序号。 */
 export function OfficialVoicePickCard({ asset, select }: { asset: AssetDto; select: CardSelect }) {
+  const reduce = useReducedMotion();
   return (
     <motion.button
       type="button"
@@ -542,7 +533,7 @@ export function OfficialVoicePickCard({ asset, select }: { asset: AssetDto; sele
       aria-pressed={select.selected}
       disabled={select.disabled}
       onClick={select.onToggle}
-      whileTap={select.disabled ? undefined : TAP_CARD}
+      whileTap={select.disabled || reduce ? undefined : TAP_CARD}
       className={cn(
         "bg-card group/card relative flex w-full min-w-0 flex-col gap-1 rounded-lg border p-1.5 text-center transition-opacity",
         "focus-visible:ring-ring/60 focus-visible:ring-2",

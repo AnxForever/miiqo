@@ -68,7 +68,12 @@
   },
   "result": {
     "empty": "No result was generated",
-    "fileName": "Generated result"
+    "fileName": "Generated result",
+    "ready": {
+      "image": "Image ready",
+      "video": "Video ready",
+      "audio": "Audio ready"
+    }
   },
   "task": {
     "status": {
@@ -164,7 +169,28 @@
     "deleteTitle": "Delete this record?",
     "deleteActiveDesc": "Active generations will be canceled and carrots refunded. Generated media stays in your asset library.",
     "deleteDesc": "Generated media stays in your asset library.",
-    "deleteConfirm": "Delete"
+    "deleteConfirm": "Delete",
+    "copyFailed": "Couldn’t copy. Select the prompt and copy it manually.",
+    "modelSwitched": "The original model is unavailable. Switched to {{model}}.",
+    "asset": "Asset {{id}}",
+    "unusable": "This result has no media to use as a reference."
+  },
+  "sendCanvas": {
+    "imported": "Results added from generation history",
+    "summary": "{{selected}} selected · Prompt and settings included",
+    "limit": "{{selected}} selected · Up to {{max}} per transfer",
+    "select": "Select result {{index}}",
+    "create": "Create and open canvas",
+    "untitled": "Untitled canvas",
+    "search": "Search canvases by title",
+    "recent": "Recent canvases",
+    "results": "Search results",
+    "empty": "Create your first canvas above.",
+    "noMatch": "No matching canvases",
+    "loading": "Loading canvases…",
+    "retry": "Reload canvases",
+    "sent": "Sent to “{{title}}”",
+    "open": "Open"
   },
   "cell": {
     "retry": "Retry",
@@ -177,9 +203,7 @@
     "viewImage": "View image",
     "download": "Download",
     "useAsRef": "Use as reference",
-    "useAsRefTitle": "Use an image, video, or audio file as a reference",
-    "sendToCanvasSoon": "Send to canvas (coming soon)",
-    "canvas": "Canvas"
+    "useAsRefTitle": "Use an image, video, or audio file as a reference"
   },
   "placeholder": {
     "cancel": "Cancel",
@@ -200,9 +224,11 @@
     "copyTitle": "Copy task ID",
     "ariaLabel": "Copy task ID {{id}}",
     "label": "Task ID: {{id}}",
-    "copied": "Task ID copied"
+    "copied": "Task ID copied",
+    "failed": "Copy failed. Select {{id}} to copy it."
   },
   "parameterPanel": {
+    "mode": "Generation mode",
     "trigger": "Generation settings",
     "settings": "Settings",
     "select": "Select an option",

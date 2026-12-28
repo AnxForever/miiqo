@@ -79,12 +79,13 @@ export const previewFilingBatch = (input: FilingBatchInput) =>
 export const submitFilingBatch = (input: FilingBatchInput) =>
   service.post<FilingBatch>(BATCHES, input);
 export const listFilingBatches = (status: string, before?: string) =>
-  service.get<FilingBatchPage>(BATCHES, { status, before });
+  service.get<FilingBatchPage>(BATCHES, { status, before }, { silent: true });
 export const getFilingBatch = (id: string, silent = false) =>
   service.get<FilingBatch>(`${BATCHES}/${id}`, undefined, { silent });
 export const actOnFilingBatch = (id: string, action: FilingBatchAction) =>
   service.post<FilingBatch>(`${BATCHES}/${id}/actions/${action}`);
-export const exportFilingBatch = (id: string) => service.get<string>(`${BATCHES}/${id}/export`);
+export const exportFilingBatch = (id: string) =>
+  service.get<string>(`${BATCHES}/${id}/export`, undefined, { silent: true });
 export const getAdminFilingBatch = (id: string, signal?: AbortSignal) =>
   service.get<FilingBatch>(`/admin/ai/filing-batches/${encodeURIComponent(id)}`, undefined, {
     signal,

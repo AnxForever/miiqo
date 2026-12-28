@@ -1,4 +1,11 @@
-import { useEffect, type ComponentType, type ReactNode, type SVGProps } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  type ComponentType,
+  type ReactNode,
+  type SVGProps,
+} from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,7 +22,6 @@ import { CanvasCover } from "@/components/home/canvas-cover";
 import { ConversationList } from "@/components/home/conversation-list";
 import { ListItem, ListSection, ListSkeleton } from "@/components/home/sidebar-list";
 import { NAV_LINK_CLASS, NavActiveHighlight, SidebarBrand } from "@/components/home/sidebar-nav";
-import { SidebarAccount } from "@/components/home/sidebar-account";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   Sidebar,
@@ -32,6 +38,11 @@ import {
 import { useMarketingBusy } from "@/hooks/use-marketing-busy";
 import { useRecentCanvases } from "@/hooks/use-recent-canvases";
 import { useCanEnterAdmin } from "@/components/canvas-workbench/canvas-account-toolbar";
+
+/** 游客不需要加载账号菜单和命令行接入弹窗。 */
+const SidebarAccount = lazy(() =>
+  import("./sidebar-account").then(({ SidebarAccount }) => ({ default: SidebarAccount })),
+);
 
 /** 侧栏里的一项导航 */
 type NavItem = {
@@ -135,14 +146,16 @@ function SignedInSidebar({ pathname }: { pathname: string }) {
       marketingBusy={marketingBusy}
       footer={
         <SidebarFooter className="px-2 pb-3 group-data-[collapsible=icon]:px-1">
-          <SidebarAccount>
-            {isAdmin && (
-              <DropdownMenuItem onClick={() => navigate("/admin/ai")}>
-                <ShieldCheck />
-                {t("sidebar.admin")}
-              </DropdownMenuItem>
-            )}
-          </SidebarAccount>
+          <Suspense fallback={<div className="h-10" aria-hidden />}>
+            <SidebarAccount>
+              {isAdmin && (
+                <DropdownMenuItem onClick={() => navigate("/admin/ai")}>
+                  <ShieldCheck />
+                  {t("sidebar.admin")}
+                </DropdownMenuItem>
+              )}
+            </SidebarAccount>
+          </Suspense>
         </SidebarFooter>
       }
     >

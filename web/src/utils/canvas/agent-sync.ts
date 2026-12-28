@@ -36,7 +36,7 @@ export type AgentSyncDeps<N extends MergeNode, E extends MergeEdge> = {
    */
   setLocal: (
     graph: MergeGraph<N, E>,
-    meta: { quiet: boolean; taskIds: string[]; touchedIds: string[] },
+    meta: { quiet: boolean; taskIds: string[]; touchedIds: string[]; fromImport?: boolean },
   ) => void;
   /** 这张画布上现在有没有进行中的 Agent 运行 */
   isAgentActive: () => boolean;
@@ -84,7 +84,7 @@ export function createAgentSync<N extends MergeNode, E extends MergeEdge>(
     base = { graph: { nodes: r.nodes, edges: r.edges }, version };
   };
 
-  const applyRemote = (changes: GraphChange[]) => {
+  const applyRemote = (changes: GraphChange[], fromImport = false) => {
     if (changes.length === 0) return;
     const quiet = !deps.hasUnsaved();
     const r = applyChanges(deps.getLocal(), changes, { guard: true, ...deps.merge });
@@ -93,15 +93,18 @@ export function createAgentSync<N extends MergeNode, E extends MergeEdge>(
       const touchedIds = changes
         .filter((c) => c.kind === "node" && c.op !== "delete" && alive.has(c.id))
         .map((c) => c.id);
-      deps.setLocal({ nodes: r.nodes, edges: r.edges }, { quiet, taskIds: r.taskIds, touchedIds });
+      deps.setLocal(
+        { nodes: r.nodes, edges: r.edges },
+        { quiet, taskIds: r.taskIds, touchedIds, ...(fromImport ? { fromImport: true } : {}) },
+      );
     }
   };
 
   /** 拉最新画布并并进本地；服务端没有比本地更新的版本返回 null */
-  const resync = async (): Promise<CanvasVersion | null> => {
+  const resync = async (fromImport = false): Promise<CanvasVersion | null> => {
     const latest = await deps.fetchLatest();
     if (compareCanvasVersions(latest.version, deps.getVersion()) <= 0) return null;
-    applyRemote(diffGraph(base.graph, latest.graph));
+    applyRemote(diffGraph(base.graph, latest.graph), fromImport);
     base = { graph: latest.graph, version: latest.version };
     deps.mergeVersion(latest.version);
     return latest.version;
@@ -114,13 +117,13 @@ export function createAgentSync<N extends MergeNode, E extends MergeEdge>(
         const version = deps.getVersion();
         if (compareCanvasVersions(patch.revision_after, version) <= 0) return; // 已经包含在本地版本里
         if (patch.revision_before === version) {
-          applyRemote(patch.changes);
+          applyRemote(patch.changes, patch.kind === "import");
           advanceBase(patch.changes, patch.revision_after);
           deps.mergeVersion(patch.revision_after);
           return;
         }
         // 接不上：拉最新的补齐；拉失败不要紧，下一次改动或保存冲突时会再来
-        await resync().catch(() => undefined);
+        await resync(patch.kind === "import").catch(() => undefined);
       }),
 
     autoMerge: () =>

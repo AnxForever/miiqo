@@ -1,9 +1,12 @@
-import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
+import { useLocale } from "@/i18n/use-locale";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Check,
   ExternalLink,
   FolderInput,
   FolderPlus,
+  GalleryVerticalEnd,
   Library,
   Music2,
   Pencil,
@@ -178,6 +181,7 @@ export function HistoryAssetCard({
   onPreview,
   onAddToLibrary,
   onOpenCanvas,
+  onPublish,
   onDelete,
   select,
   natural,
@@ -187,20 +191,24 @@ export function HistoryAssetCard({
   onPreview?: () => void;
   onAddToLibrary?: () => void;
   onOpenCanvas?: (canvasId: string) => void;
+  onPublish?: () => void;
   onDelete?: () => void;
   select?: CardSelect;
 }) {
+  const { t } = useTranslation("editor");
+  const { locale } = useLocale();
+  const reduce = useReducedMotion();
   const { asset, canvas } = item;
   const inLibrary = item.libraryItemId !== null;
   const duration = asset.kind === "image" ? null : formatMediaDuration(asset.durationMs);
-  const label = item.prompt || asset.fileName || "生成结果";
+  const label = item.prompt || asset.fileName || t("assetsUi.generated");
 
   return (
     <motion.div
       data-slot="history-card"
       data-in-library={inLibrary || undefined}
       {...selectAttrs(select)}
-      whileTap={select?.disabled ? undefined : TAP_CARD}
+      whileTap={reduce || select?.disabled ? undefined : TAP_CARD}
       className={cn(CARD_FRAME, frameOf(asset, natural).className, selectFrame(select))}
       style={frameOf(asset, natural).style}
     >
@@ -226,45 +234,56 @@ export function HistoryAssetCard({
           {inLibrary && (
             <span data-slot="in-library-badge" className={CHIP}>
               <Library className="size-3" />
-              已在资产库
+              {t("assetsUi.inLibrary")}
             </span>
           )}
         </span>
       )}
-      <span className="from-cover-scrim text-cover-foreground pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t to-transparent px-2.5 pt-7 pb-2 text-xs opacity-0 transition-opacity duration-120 group-focus-within/card:opacity-100 group-hover/card:opacity-100">
+      <span className="from-cover-scrim text-cover-foreground pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t to-transparent px-2.5 pt-7 pb-2 text-xs opacity-0 transition-opacity duration-120 group-focus-within/card:opacity-100 group-hover/card:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none">
         <span className="line-clamp-2 leading-snug">{item.prompt}</span>
         <span className="text-[11px] opacity-70">
-          {[item.modelLabel, formatAssetDay(item.createdAt)].filter(Boolean).join(" · ")}
+          {[item.modelLabel, formatAssetDay(item.createdAt, undefined, locale)]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </span>
-      {!select && onAddToLibrary && onOpenCanvas && (!inLibrary || canvas || onDelete) && (
-        <CardMenu>
-          {!inLibrary && (
-            <DropdownMenuItem onClick={onAddToLibrary}>
-              <FolderPlus />
-              加入资产库…
-            </DropdownMenuItem>
-          )}
-          {canvas &&
-            (canvas.deleted ? (
-              <DropdownMenuItem disabled>
-                <Unlink />
-                已删除的画布
+      {!select &&
+        onAddToLibrary &&
+        onOpenCanvas &&
+        (!inLibrary || canvas || onDelete || onPublish) && (
+          <CardMenu>
+            {onPublish && (
+              <DropdownMenuItem onClick={onPublish}>
+                <GalleryVerticalEnd />
+                {t("profile:creator.toPage")}
               </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={() => onOpenCanvas(canvas.id)}>
-                <ExternalLink />
-                在画布中打开
+            )}
+            {!inLibrary && (
+              <DropdownMenuItem onClick={onAddToLibrary}>
+                <FolderPlus />
+                {t("assetsUi.assetAdd")}
               </DropdownMenuItem>
-            ))}
-          {onDelete && (
-            <DropdownMenuItem variant="destructive" onClick={onDelete}>
-              <Trash2 />
-              删除
-            </DropdownMenuItem>
-          )}
-        </CardMenu>
-      )}
+            )}
+            {canvas &&
+              (canvas.deleted ? (
+                <DropdownMenuItem disabled>
+                  <Unlink />
+                  {t("assetsUi.deletedCanvas")}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onClick={() => onOpenCanvas(canvas.id)}>
+                  <ExternalLink />
+                  {t("assetsUi.openCanvas")}
+                </DropdownMenuItem>
+              ))}
+            {onDelete && (
+              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                <Trash2 />
+                {t("assetsUi.delete")}
+              </DropdownMenuItem>
+            )}
+          </CardMenu>
+        )}
     </motion.div>
   );
 }
@@ -307,15 +326,17 @@ export function LibraryAssetCard({
   filingLabel?: string;
   select?: CardSelect;
 }) {
+  const { t } = useTranslation("editor");
+  const reduce = useReducedMotion();
   const { asset } = item;
-  const name = item.name || asset.fileName || "未命名";
+  const name = item.name || asset.fileName || t("assetsUi.untitled");
   const duration = asset.kind === "image" ? null : formatMediaDuration(asset.durationMs);
 
   return (
     <motion.div
       data-slot="library-card"
       {...selectAttrs(select)}
-      whileTap={select?.disabled ? undefined : TAP_CARD}
+      whileTap={reduce || select?.disabled ? undefined : TAP_CARD}
       className={cn(CARD_FRAME, frameOf(asset, natural).className, selectFrame(select))}
       style={frameOf(asset, natural).style}
     >
@@ -341,7 +362,7 @@ export function LibraryAssetCard({
         <span className={cn(CHIP, "pointer-events-none absolute top-2 left-2 max-w-[70%]")}>
           <UserRound className="size-3 shrink-0" />
           <span className="truncate">
-            {filingLabel ?? "真人"} · {humanName}
+            {filingLabel ?? t("assetsUi.person")} · {humanName}
           </span>
         </span>
       )}
@@ -353,27 +374,27 @@ export function LibraryAssetCard({
           {onEnroll && (
             <DropdownMenuItem onClick={onEnroll}>
               <UserRound />
-              加入真人库
+              {t("assetsUi.enroll")}
             </DropdownMenuItem>
           )}
           {onRename && (
             <DropdownMenuItem onClick={onRename}>
               <Pencil />
-              重命名
+              {t("assetsUi.rename")}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onClick={onMove}>
             <FolderInput />
-            移动到…
+            {t("assetsUi.moveDialog")}
           </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onClick={onRemove}>
             <Trash2 />
-            删除
+            {t("assetsUi.delete")}
           </DropdownMenuItem>
           {onDeleteAsset && (
             <DropdownMenuItem variant="destructive" onClick={onDeleteAsset}>
               <Trash2 />
-              永久删除音色
+              {t("assetsUi.deleteVoice")}
             </DropdownMenuItem>
           )}
         </CardMenu>

@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 
 import { MediaPreview } from "@/components/canvas/media-preview";
+import { CreditAmount } from "@/components/credit-mark";
 import { cn } from "@/lib/utils";
 import { useLinkedNodeView } from "@/hooks/use-linked-node-view";
 import type { StoryboardShot } from "@/types";
@@ -22,16 +23,22 @@ type CellAction = {
   key: string;
   title: string;
   label: string;
+  /** 仅生成操作有胡萝卜预估。 */
+  credits?: number;
   icon: ReactNode;
   onClick: () => void;
 };
 
 function CellActionButton({ action }: { action: CellAction }) {
+  const { t } = useTranslation("storyboard");
   return (
     <button
       type="button"
       title={action.title}
       aria-label={action.title}
+      aria-description={
+        action.credits === undefined ? undefined : t("home:miiqo.cost", { count: action.credits })
+      }
       onClick={(event) => {
         event.stopPropagation();
         action.onClick();
@@ -40,6 +47,7 @@ function CellActionButton({ action }: { action: CellAction }) {
     >
       {action.icon}
       {action.label}
+      {action.credits !== undefined && <CreditAmount>{action.credits}</CreditAmount>}
     </button>
   );
 }
@@ -83,6 +91,7 @@ function CellActions({ primary, rest }: { primary?: CellAction; rest: CellAction
  */
 export function ShotImageCell({
   shot,
+  credits,
   number,
   uploading,
   dragging,
@@ -93,6 +102,7 @@ export function ShotImageCell({
   onPreview,
 }: {
   shot: StoryboardShot;
+  credits?: number;
   number: number;
   uploading?: number;
   dragging?: boolean;
@@ -178,6 +188,7 @@ export function ShotImageCell({
                   key: "generate",
                   title: regenerate ? t("image.regenerate") : t("image.generateTitle"),
                   label: regenerate ? t("image.regenerate") : t("image.generate"),
+                  credits,
                   icon: regenerate ? <RefreshCw /> : <Image />,
                   onClick: onGenerate,
                 }

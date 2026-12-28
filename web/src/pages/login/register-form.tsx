@@ -31,17 +31,20 @@ const EMPTY: RegisterValues = { email: "", code: "", password: "", confirm: "" }
  * @param emailDomain 当前入口允许的注册邮箱域名
  * @param onSuccess 传回是否成为首个超级管理员
  * @param onSignIn 转到登录并带入已注册的邮箱
+ * @param resumeDraft 完成注册后继续编辑已有草稿
  * @param onSubmittingChange 注册时锁定表单切换
  */
 export function RegisterForm({
   needCode,
+  resumeDraft = false,
   emailDomain,
   onSuccess,
   onSignIn,
   onSubmittingChange,
 }: {
   needCode: boolean;
-  emailDomain?: string;
+  resumeDraft?: boolean;
+  emailDomain?: string | string[];
   onSuccess: (firstUser: boolean) => void;
   onSignIn?: (email: string) => void;
   onSubmittingChange?: (busy: boolean) => void;
@@ -56,7 +59,7 @@ export function RegisterForm({
   const { emailInput, sending, remaining, switchAddress, isPending, isCurrent, send } =
     useEmailCode(values.email);
   const emailError = validateRegisterEmail(values.email, emailDomain);
-  const emailExample = emailDomain ? `you@${emailDomain}` : t("register.email");
+  const emailExample = typeof emailDomain === "string" ? `you@${emailDomain}` : t("register.email");
   const changeEmail = (input: string) => {
     const email = input.trim();
     if (!switchAddress(email)) {
@@ -163,7 +166,9 @@ export function RegisterForm({
               id="reg-domain"
               className="min-w-0 text-right text-xs leading-relaxed wrap-anywhere text-[color:var(--faint)]"
             >
-              {t("register.domainHint", { domain: emailDomain })}
+              {typeof emailDomain === "string"
+                ? t("register.domainHint", { domain: emailDomain })
+                : t("register.personalHint")}
             </span>
           )
         }
@@ -308,7 +313,8 @@ export function RegisterForm({
           </>
         ) : (
           <>
-            {t("register.submit")} <Play aria-hidden className="size-4 fill-current" />
+            {t(resumeDraft ? "stage.joinAndResume" : "register.submit")}{" "}
+            <Play aria-hidden className="size-4 fill-current" />
           </>
         )}
       </Button>

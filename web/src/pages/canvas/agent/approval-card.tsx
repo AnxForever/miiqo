@@ -18,6 +18,7 @@ import type {
   AdminTestRunPayload,
   DecideAgentApprovalReq,
 } from "@/api/agent/type";
+import { ModelLogo } from "@/components/model-logo";
 import { CreditAmount } from "@/components/credit-mark";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { AgentController } from "@/hooks/use-agent-controller";
@@ -42,6 +43,7 @@ import { editChanges, editPayload, type EditPayload } from "@/utils/agent/drama"
 import { AdminChangeDetail } from "./admin-change-detail";
 import { AdminSecretDetail, AdminTestRunDetail } from "./admin-approval-detail";
 import { AskForm } from "./ask-form";
+import { DirectorForm, directorForm } from "./director-form";
 import { approvalTitle, deletePayload } from "./approval-title";
 import { MoreButton, useFold } from "./fold-list";
 
@@ -49,6 +51,7 @@ import { MoreButton, useFold } from "./fold-list";
 type Option = {
   key: string;
   label: string;
+  modelKey?: string;
   /** 次要说明（选模型时的简介） */
   sub?: string;
   /** 右侧的积分 */
@@ -155,10 +158,16 @@ function EditDiff({ edit }: { edit: EditPayload }) {
 export function ApprovalCard({
   approval,
   ctl,
+  creative = false,
 }: {
   approval: AgentApprovalDto;
   ctl: AgentController;
+  creative?: boolean;
 }) {
+  const special =
+    creative && approval.kind === "ask" && directorForm(approval.payload as AgentAskPayload);
+  if (special)
+    return <DirectorForm key={approval.id} approval={approval} ctl={ctl} kind={special} />;
   // 提问里要填写、多选或一次答几题的，用表单；单题点选即提交的沿用下面的快速选项
   if (approval.kind === "ask" && !isQuickAsk(askQuestions(approval.payload as AgentAskPayload)))
     return <AskForm key={approval.id} approval={approval} ctl={ctl} />;
@@ -301,7 +310,13 @@ function DecisionCard({ approval, ctl }: { approval: AgentApprovalDto; ctl: Agen
     });
     if (q.kind === "model") {
       for (const m of q.models ?? [])
-        options.push({ key: m.key, label: m.name, sub: m.hint, decide: () => reply(m.key) });
+        options.push({
+          key: m.key,
+          modelKey: m.key,
+          label: m.name,
+          sub: m.hint,
+          decide: () => reply(m.key),
+        });
     } else {
       for (const o of q.options ?? [])
         options.push({ key: o.label, label: o.label, decide: () => reply(o.label) });
@@ -531,6 +546,13 @@ function DecisionCard({ approval, ctl }: { approval: AgentApprovalDto; ctl: Agen
                     />
                   )}
                   <Num n={i + 1} className="relative mt-px" />
+                  {option.modelKey && (
+                    <ModelLogo
+                      modelKey={option.modelKey}
+                      name={option.label}
+                      className="relative size-5 rounded-md"
+                    />
+                  )}
                   <span className="relative min-w-0 leading-5 wrap-anywhere">{option.label}</span>
                   {option.sub && (
                     <span className="text-muted-foreground relative min-w-0 text-xs leading-5 wrap-anywhere">

@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { useReactFlow } from "@xyflow/react";
-import { AnimatePresence } from "motion/react";
 import type { ReactNode } from "react";
 
 import { useCanvasEditorNodes } from "@/components/canvas-editor/editor-api";
@@ -150,23 +149,22 @@ export function AgentDock() {
     [nodes],
   );
   return (
-    <AnimatePresence>
-      {open && models && models.length > 0 && (
-        <AgentPanel
-          key="agent-panel"
-          ctl={ctl}
-          models={models}
-          selection={selection}
-          nodes={nodeOptions}
-          refNodes={refOptions}
-          onClose={toggle}
-          mascot={
-            petActive ? (
-              <PetPeek busy={ctl.busy} pending={ctl.pending !== null} available />
-            ) : undefined
-          }
-        />
-      )}
-    </AnimatePresence>
+    models &&
+    models.length > 0 && (
+      <AgentPanel
+        open={open}
+        ctl={ctl}
+        models={models}
+        selection={selection}
+        nodes={nodeOptions}
+        refNodes={refOptions}
+        onClose={toggle}
+        mascot={
+          petActive ? (
+            <PetPeek busy={ctl.busy} pending={ctl.pending !== null} available />
+          ) : undefined
+        }
+      />
+    )
   );
 }

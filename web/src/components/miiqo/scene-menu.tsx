@@ -22,33 +22,6 @@ async function selectScene(selected: keyof typeof icons) {
   useSettingsStore.getState().updateSettings("theme", selected === "night" ? "dark" : "light");
 }
 
-/** 弹窗内直接展示三个场景和跟随时间选项。 */
-export function SceneChoices() {
-  const { t } = useTranslation("home");
-  const mode = useScene((state) => state.mode);
-  return (
-    <div className="mq-scene-choices" role="group" aria-label={t("miiqo.scene")}>
-      {([...scenes, "auto"] as const).map((key) => {
-        const Icon = icons[key];
-        const label = t(`miiqo.${key}`);
-        return (
-          <button
-            type="button"
-            key={key}
-            aria-pressed={mode === key}
-            aria-label={label}
-            title={label}
-            onClick={() => void selectScene(key)}
-          >
-            <Icon aria-hidden size={18} />
-            {key !== "auto" && <span>{label}</span>}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 /** 游客和登录后的首页共用此菜单。仅手动选景时同步全站明暗偏好。 */
 export function SceneMenu() {
   const { t } = useTranslation("home");

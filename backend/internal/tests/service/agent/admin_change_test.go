@@ -274,7 +274,7 @@ func TestAdminReadToolsAndPrepare(t *testing.T) {
 	b := NewAgentBridge(BridgeDeps{Admin: svc, Agent: e.svc, Registry: e.reg, Secrets: fakeSecrets{"channel:ch1": "test-key"}})
 	rc.ModelKey = "claude"
 	setup, err := b.PrepareRun(context.Background(), rc, PrepareRequest{Message: "调整价格", PageContext: json.RawMessage(`{"route":"/admin/ai/channels"}`)})
-	if err != nil || !strings.Contains(setup.FirstMessage, "/admin/ai/channels") || !strings.Contains(setup.FirstMessage, "100") || !strings.Contains(setup.SystemPrompt, "米可兔") || strings.Contains(setup.FirstMessage, "画布目录") {
+	if err != nil || !strings.Contains(setup.FirstMessage, "/admin/ai/channels") || !strings.Contains(setup.FirstMessage, "100") || !strings.Contains(setup.SystemPrompt, "你是「Miiqo Agent」") || strings.Contains(setup.FirstMessage, "画布目录") {
 		t.Fatalf("%+v %v", setup, err)
 	}
 	for _, tc := range []struct{ name, args string }{

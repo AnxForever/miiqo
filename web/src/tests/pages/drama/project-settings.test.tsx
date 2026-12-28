@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import type { Drama, PromptSettings, UpdateDramaInput } from "@/api/drama/type";
 import type { PromptLibrary } from "@/components/drama/prompts/use-prompt-library";
-import { installDom, type DomEnv } from "@/tests/helpers/dom";
+import { installDom, buttonText, type DomEnv } from "@/tests/helpers/dom";
 import type {
   ProjectSettingsBody as ProjectSettingsBodyType,
   changedImageModels as changedImageModelsType,
@@ -174,7 +174,7 @@ const chip = (c: HTMLElement, name: string) =>
     .find((el) => el.textContent === name)
     ?.parentElement?.querySelector("button") as HTMLButtonElement;
 const byText = (c: HTMLElement, text: string) =>
-  [...c.querySelectorAll("button")].find((b) => (b.textContent ?? "").trim() === text);
+  [...c.querySelectorAll("button")].find((b) => buttonText(b) === text);
 
 describe("项目设置：纯逻辑", () => {
   test("比较出改了哪几类资产的图片模型", () => {
@@ -389,7 +389,7 @@ describe("项目设置：弹窗内容", () => {
 describe("项目设置：资产图片模型", () => {
   const menuRow = (name: string) =>
     [...dom.win.document.body.querySelectorAll("button")].find(
-      (b) => b.className.includes("min-h-10") && (b.textContent ?? "").startsWith(name),
+      (b) => b.className.includes("min-h-10") && buttonText(b).startsWith(name),
     );
 
   test("三类都跟随默认时胶囊显示默认模型；换了人物的模型，完成时保存并让还没生成的人物卡跟着换", async () => {
@@ -438,7 +438,7 @@ describe("项目设置：资产图片模型", () => {
 describe("项目设置：Agent 模型", () => {
   const agentRow = (name: string) =>
     [...dom.win.document.body.querySelectorAll("button")].find((b) =>
-      (b.textContent ?? "").startsWith(name),
+      buttonText(b).startsWith(name),
     ) as HTMLButtonElement | undefined;
 
   test("跟随默认时显示第一个 Agent 模型；换成别的，完成时保存 textModel", async () => {

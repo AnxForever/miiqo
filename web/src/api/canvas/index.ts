@@ -232,3 +232,21 @@ export function previewDramaLayout(
     { nodes, only },
   );
 }
+
+/** 发送原始任务和产物下标，由服务端校验归属，并从生成快照构建可编辑节点。 */
+export async function importCanvasResults(
+  recordId: string,
+  results: { taskId: number; outputIndex: number }[],
+  target: { id: string } | { title: string },
+) {
+  const path = "id" in target ? `/canvas/${target.id}/imports` : "/canvas/imports";
+  const data = await service.post<{ canvas_id: string }>(path, {
+    record_id: recordId,
+    items: results.map(({ taskId, outputIndex }) => ({
+      task_id: taskId,
+      output_index: outputIndex,
+    })),
+    ...("title" in target ? { title: target.title } : {}),
+  });
+  return data.canvas_id;
+}

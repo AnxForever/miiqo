@@ -69,6 +69,22 @@
   border-color: color-mix(in oklab, var(--group-orange) 42%, transparent);
 }
 
+.mq-auth .mq-auth-method {
+  background: color-mix(in oklab, var(--background) 56%, transparent);
+  color: var(--foreground);
+  border-color: var(--chrome-border);
+  box-shadow: none;
+}
+
+.mq-auth .mq-auth-method svg {
+  color: var(--auth-accent);
+}
+
+.mq-auth .mq-auth-method:enabled:hover {
+  background: var(--background);
+  border-color: var(--auth-accent);
+}
+
 .mq-auth .mq-auth-submit {
   box-shadow: 0 3px 9px color-mix(in oklab, var(--primary) 13%, transparent);
 }
@@ -115,5 +131,143 @@
   .mq-auth .mq-auth-submit:active,
   .mq-auth .mq-auth-send:active {
     translate: none;
+  }
+}
+
+.mq-entry .mq-entry-form {
+  margin-top: 22px;
+}
+.mq-entry[data-mode] .mq-entry-form .mq-auth-field {
+  margin-bottom: 0;
+}
+.mq-entry-address {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 0;
+  font-size: 14px;
+}
+.mq-entry-address svg {
+  color: var(--status-success);
+}
+.mq-entry-address .mq-auth-link {
+  min-height: 36px;
+  color: var(--auth-focus);
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+.mq-entry .mq-entry-form .mq-entry-code {
+  height: 58px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.42em;
+  padding-inline: 0.65em 0.23em;
+}
+.mq-entry[data-mode] .mq-entry-form .mq-auth-send {
+  flex: 0 0 auto;
+  background: transparent;
+  height: 40px;
+  font-weight: 550;
+}
+.mq-entry-form .mq-auth-send:disabled {
+  color: var(--muted-foreground);
+}
+
+/* 米可首页与弹窗共用杏色主按钮，所有登录方式与官方 Google 大号按钮对齐。 */
+.mq-guest-auth,
+.mq-entry .mq-auth {
+  --auth-peach: #ffc293;
+  --auth-cocoa: #532910;
+  --auth-height: 40px;
+}
+.mq-guest-auth {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  flex-shrink: 0;
+  gap: 6px;
+}
+.mq-guest-auth button:is(.mq-login, .mq-register) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--auth-height);
+  min-width: 76px;
+  padding-inline: 14px;
+  white-space: nowrap;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--frost);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 3px 9px var(--shadow);
+}
+.mq-entry .mq-auth .mq-auth-modes {
+  margin-top: 16px;
+  background: var(--control);
+  box-shadow: none;
+}
+.mq-auth-modes [role="tab"][aria-selected="true"] > span:first-child {
+  background: var(--mq-panel);
+}
+.mq-entry .mq-auth .mq-auth-modes [role="tab"] {
+  width: 50%;
+  font-weight: 600;
+}
+.mq-entry .mq-auth:has(.mq-auth-modes) form {
+  margin-top: 16px;
+}
+.mq-entry .mq-auth :is(.mq-auth-submit, .mq-auth-method) {
+  width: 100%;
+  min-height: var(--auth-height);
+  height: var(--auth-height);
+  padding-block: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.mq-entry .mq-auth .mq-auth-method {
+  color: var(--foreground);
+  background: var(--mq-panel);
+  border-color: color-mix(in srgb, var(--foreground) 18%, transparent);
+  cursor: pointer;
+}
+.mq-guest-auth button.mq-register,
+.mq-guest-auth button.mq-login:only-child,
+.mq-entry .mq-auth .mq-auth-submit {
+  color: var(--auth-cocoa);
+  background: var(--auth-peach);
+  box-shadow:
+    inset 0 0 0 1px #d4753026,
+    0 3px 9px #bb60221a;
+}
+.mq-entry .mq-auth .mq-auth-submit .lucide-play {
+  color: currentColor;
+}
+.mq-guest-auth button.mq-register:hover,
+.mq-guest-auth button.mq-login:only-child:hover,
+.mq-entry .mq-auth .mq-auth-submit:enabled:hover {
+  background: #ffb682;
+}
+.mq-entry .mq-auth .mq-auth-method:enabled:hover {
+  border-color: var(--auth-accent);
+}
+@media (max-width: 520px) {
+  .mq-guest-auth {
+    gap: 4px;
+  }
+  [data-slot="site-header"] .mq-guest-auth button:is(.mq-login, .mq-register) {
+    min-width: 60px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  [data-slot="site-header"]:has(.mq-register) :is([data-slot="guest-balance"], [role="separator"]) {
+    display: none;
   }
 }

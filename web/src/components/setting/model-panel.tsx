@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
+import { ModelLogo } from "@/components/model-logo";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,6 +22,7 @@ export type SettingModelOption = {
   label: string;
   credits: number;
   hint?: string;
+  vendor?: string;
 };
 
 /** 按节点种类分好的模型清单，由调用方喂进来 */
@@ -62,7 +64,12 @@ export function ModelPanel({ groups }: ModelPanelProps) {
                 )}
                 aria-label={`选择${group.label}节点的默认模型`}
               >
-                {group.icon}
+                <ModelLogo
+                  modelKey={current.id}
+                  vendor={current.vendor}
+                  name={current.label}
+                  className="size-5 rounded-md"
+                />
                 <span className="min-w-0 truncate">{current.label}</span>
                 <ChevronDown className="opacity-60" />
               </DropdownMenuTrigger>
@@ -74,6 +81,12 @@ export function ModelPanel({ groups }: ModelPanelProps) {
                   >
                     {group.models.map((item) => (
                       <DropdownMenuRadioItem key={item.id} value={item.id}>
+                        <ModelLogo
+                          modelKey={item.id}
+                          vendor={item.vendor}
+                          name={item.label}
+                          className="size-5 rounded-md"
+                        />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate">{item.label}</span>
                           {item.hint && (

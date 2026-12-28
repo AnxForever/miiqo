@@ -1,14 +1,10 @@
-import i18n from "i18next";
 import { useTranslation } from "react-i18next";
-import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-
-import {
-  listAllOfficialVoices,
-  peekOfficialVoices,
-  type OfficialVoicePageDto,
-} from "@/api/official-voice";
+import { motion, useReducedMotion } from "motion/react";
+import { useMemo, useState } from "react";
+import { useVoiceLibrary } from "@/hooks/use-voice-library";
+import { VoiceLoadError } from "@/components/assets/voice-load-error";
+import { Button } from "@/components/ui/button";
+import { AssetGridSkeleton } from "@/components/assets/asset-grid";
 import type { AssetDto } from "@/api/asset/type";
 import { AssetCover } from "@/components/assets/asset-card";
 import { AssetPreview, type AssetPreviewEntry } from "@/components/assets/asset-preview";
@@ -35,6 +31,7 @@ const VOICE_GRID_SPEC = { minCell: 116, gap: 12, minColumns: 3 };
 const estimateVoiceRow = (cellWidth: number) => cellWidth + 21 + VOICE_GRID_SPEC.gap;
 
 function OfficialVoiceCard({ asset, onPreview }: { asset: AssetDto; onPreview: () => void }) {
+  const reduced = useReducedMotion();
   const name = voiceDisplayName(asset);
   // 角标是子类别（男孩/女生…）；没有性别信息的音色不显示角标
   const badge = voiceGroupLabel(asset);
@@ -43,11 +40,11 @@ function OfficialVoiceCard({ asset, onPreview }: { asset: AssetDto; onPreview: (
       type="button"
       data-slot="official-voice-card"
       aria-label={name}
-      whileTap={TAP_CARD}
+      whileTap={reduced ? undefined : TAP_CARD}
       onClick={onPreview}
-      className="bg-card hover:bg-accent flex w-full min-w-0 flex-col gap-1.5 rounded-lg border p-1.5 text-left transition-colors"
+      className="bg-card hover:bg-accent focus-visible:ring-ring/60 flex w-full min-w-0 flex-col gap-1.5 rounded-2xl border p-1.5 text-left outline-none transition-colors focus-visible:ring-2 motion-reduce:transition-none"
     >
-      <span className="bg-muted relative block aspect-square w-full overflow-hidden rounded-md">
+      <span className="bg-muted relative block aspect-square w-full overflow-hidden rounded-xl">
         <AssetCover asset={asset} />
         {badge && (
           <span className="bg-cover-scrim text-cover-foreground pointer-events-none absolute top-1 right-1 rounded-full px-1.5 text-[9px] leading-4">
@@ -55,7 +52,9 @@ function OfficialVoiceCard({ asset, onPreview }: { asset: AssetDto; onPreview: (
           </span>
         )}
       </span>
-      <span className="block truncate px-0.5 text-center text-xs leading-tight">{name}</span>
+      <span title={name} className="block w-full truncate px-0.5 text-center text-xs leading-tight">
+        {name}
+      </span>
     </motion.button>
   );
 }
@@ -69,45 +68,29 @@ function OfficialVoiceCard({ asset, onPreview }: { asset: AssetDto; onPreview: (
  */
 export function OfficialView() {
   const { t } = useTranslation("editor");
-  // 有上次的缓存就直接出卡片，后台再刷新一次；首次进入才从空白加载
-  const [page, setPage] = useState<OfficialVoicePageDto | null>(() => {
-    const cached = peekOfficialVoices();
-    return cached && { items: cached, total: cached.length };
-  });
+  const { items: voices, status, load } = useVoiceLibrary();
   const [input, setInput] = useState("");
   const [lang, setLang] = useState<VoiceLangFilter>("all");
   const [group, setGroup] = useState<VoiceGroupFilter>("all");
   const [previewId, setPreviewId] = useState<string | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    listAllOfficialVoices()
-      .then((items) => {
-        if (alive) setPage({ items, total: items.length });
-      })
-      .catch(() => {
-        if (alive) toast.error(i18n.t("editor:assetsUi.voiceLoadFailed"));
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
   const query = input.trim();
   const filtering = query !== "" || lang !== "all" || group !== "all";
   const items = useMemo(
-    () => filterOfficialVoices(page?.items ?? [], { query, lang, group }),
-    [page, query, lang, group],
+    () => filterOfficialVoices(voices ?? [], { query, lang, group }),
+    [voices, query, lang, group],
   );
 
+  const loading = status === "loading" && !voices?.length;
+  const showEmpty = items.length === 0 && (status === "ready" || !!voices?.length);
   const entries = useMemo<AssetPreviewEntry[]>(
     () =>
       items.map((asset) => ({
         id: asset.id,
         asset,
-        label: voiceDisplayName(asset),
+        label: asset.fileName?.trim() ? voiceDisplayName(asset) : t("assetsUi.voice"),
       })),
-    [items],
+    [items, t],
   );
 
   return (
@@ -127,16 +110,31 @@ export function OfficialView() {
           groups={[{ options: VOICE_GROUP_OPTIONS }]}
           onChange={(value) => setGroup(value as VoiceGroupFilter)}
         />
-        <div className="ml-auto">
+        <div className="ml-auto min-w-0 max-sm:w-full max-sm:[&_[data-slot=asset-search]]:w-full">
           <AssetSearch value={input} onChange={setInput} placeholder={t("assetsUi.voiceSearch")} />
         </div>
       </AssetsToolbar>
 
-      {items.length === 0 && page !== null ? (
+      {status === "error" && <VoiceLoadError cached={!!voices?.length} retry={load} />}
+      {loading && <AssetGridSkeleton count={6} />}
+      {showEmpty ? (
         filtering ? (
           <EmptyMark
             title={query ? t("assetsUi.noSearch", { query }) : t("assetsUi.emptyVoices")}
-            hint={t("assetsUi.voiceSearchHint")}
+            hint={
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                onClick={() => {
+                  setInput("");
+                  setLang("all");
+                  setGroup("all");
+                }}
+              >
+                {t("assetsUi.clearFilters")}
+              </Button>
+            }
           />
         ) : (
           <EmptyMark title={t("assetsUi.noVoices")} hint={t("assetsUi.noVoicesHint")} />

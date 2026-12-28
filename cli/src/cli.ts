@@ -48,6 +48,8 @@ import { taskCancel } from "./commands/task.ts";
 import { agentControl, agentHistory, agentSessions } from "./commands/agent.ts";
 import {
   agentApprove,
+  agentGrowth,
+  agentWithdraw,
   agentCancel,
   agentEvents,
   agentRun,
@@ -216,7 +218,9 @@ const USAGE = cliText(
   agent sessions <画布编号>
   agent history <会话编号> [--before 序号] [--limit N]
   agent events <会话编号> [--after 序号]      看已经发生的事（含审批条目）
-  agent approve <审批编号> [--session 会话编号] [--items 0,1] [--reject] [--answer 文本]
+  agent approve <审批编号> [--session 会话编号] [--items 0,1] [--reject] [--answer 文本 | --answers JSON或@文件]
+  agent growth <画布编号>
+  agent withdraw <运行编号> <插话编号>
                                         批准前会列出将批准的条目（需要 --session）；终端里还要再确认一次
   agent cancel <运行编号>
                                         只提交时打印运行编号；--watch 跟到结束或等到需要审批
@@ -417,6 +421,10 @@ async function runAgent(ctx: Ctx, positional: string[], flags: Flags): Promise<v
       return agentSessions(ctx, args);
     case "history":
       return agentHistory(ctx, args);
+    case "growth":
+      return agentGrowth(ctx, args);
+    case "withdraw":
+      return agentWithdraw(ctx, args);
     case "approve":
       return agentApprove(ctx, args);
     case "cancel":

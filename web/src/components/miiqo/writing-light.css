@@ -9,12 +9,7 @@
   width: min(9rem, 58%);
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(
-    90deg,
-    var(--play, var(--beam)),
-    var(--status-running) 58%,
-    transparent
-  );
+  background: linear-gradient(90deg, var(--play, var(--beam)), var(--credit) 58%, transparent);
   opacity: 0;
   transform-origin: left;
   transform: scaleX(0.62);
@@ -36,6 +31,11 @@
   height: 8px;
   clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
   background: var(--play, var(--beam));
+}
+[data-slot="asset-search"] [data-slot="writing-light"] {
+  bottom: 0;
+  left: 1.25rem;
+  width: min(7rem, 55%);
 }
 [data-pane="paste"] [data-slot="writing-light"] {
   bottom: 10px;

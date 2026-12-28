@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useTranslation } from "react-i18next";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -149,6 +150,7 @@ function PickerBody({
   onConfirm,
 }: AssetPickerOptions & { onConfirm: (assets: AssetDto[]) => void }) {
   const { t } = useTranslation("editor");
+  const compact = !useMediaQuery("(min-width: 640px)");
   const rules = useMemo<PickRules>(() => ({ limit, reasonOf }), [limit, reasonOf]);
   const [state, setState] = useState<PickerState>({
     view: kind ? { ...INITIAL_PICKER_VIEW, kind } : INITIAL_PICKER_VIEW,
@@ -224,7 +226,11 @@ function PickerBody({
   const sourceOptions = SOURCES.filter(
     (source) =>
       (withHumans || source !== "humans") && (withOfficialVoices || source !== "official"),
-  ).map((value) => ({ value, label: t(`assetsUi.${value}`) }));
+  ).map((value) => ({
+    value,
+    label: compact ? t(`assetsUi.compact.${value}`) : t(`assetsUi.${value}`),
+    ariaLabel: t(`assetsUi.${value}`),
+  }));
 
   return (
     <>
@@ -232,12 +238,13 @@ function PickerBody({
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
             variant="chrome"
+            className="min-w-0 max-w-full max-sm:w-full max-sm:[&_[role=tab]]:flex-1 max-sm:[&_[role=tab]]:px-1"
             label={t("assetsUi.sourceLabel")}
             options={sourceOptions}
             value={view.source}
             onChange={changeSource}
           />
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 max-sm:w-full max-sm:[&_[data-slot=asset-search]]:flex-1">
             <AssetSearch
               value={input}
               onChange={setInput}

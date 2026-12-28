@@ -35,7 +35,7 @@ import { activeWatches, ensureNotificationPermission, summarizeWatches } from "@
 /** 没有会话时共用的空数组，免得每次渲染都是新引用 */
 const NO_SESSIONS: AgentSessionDto[] = [];
 
-/** 输入框不再提供任务模式切换：画布按全能创作运行（后端的另外几种模式和接口保留）；短剧助手传 drama */
+/** 普通画布新建对话时默认全能创作；短剧、后台入口固定自己的模式。 */
 const DEFAULT_MODE: AgentMode = "all";
 
 /** 可用的 Agent 模型：打开浮窗时拉一次；没有已发布的模型时入口按钮变淡 */
@@ -104,6 +104,9 @@ export function useAgentController({
   const state =
     useAgentStore((s) => (sessionId ? s.sessions[sessionId] : undefined)) ?? emptySession();
   const session = sessions.find((s) => s.id === sessionId) ?? null;
+  const [draftModes, setDraftModes] = useState(new Map<string, AgentMode>());
+  const canChooseMode = mode === "all";
+  const currentMode = canChooseMode ? (draftModes.get(draftKey) ?? session?.mode ?? mode) : mode;
   const sendingRef = useRef(false);
   /** 本机发起的运行带的页面上下文（运行 id → 上下文）：事件里没带 page_context 时，消息下面的引用靠它 */
   const [sentContexts, setSentContexts] = useState<Record<string, AdminPageContext>>({});
@@ -215,13 +218,13 @@ export function useAgentController({
     if (session) return session;
     const created = admin
       ? await createAdminAssistantSession({ model_key: modelKey || undefined })
-      : await createAgentSession(canvasId, { mode, model_key: modelKey || undefined });
+      : await createAgentSession(canvasId, { mode: currentMode, model_key: modelKey || undefined });
     useAgentStore.getState().upsertSession(created);
     setCreatedDrafts((keys) => new Map(keys).set(created.id, draftKey));
     activeSession.current = created.id;
     setSessionId(created.id);
     return created;
-  }, [admin, canvasId, draftKey, mode, modelKey, session]);
+  }, [admin, canvasId, draftKey, currentMode, modelKey, session]);
 
   /** 对审批做决定；接口失败的提示由全局请求拦截器弹出，返回是否成功 */
   const decide = useCallback(
@@ -232,8 +235,8 @@ export function useAgentController({
       }
       try {
         const decided = await decideAgentApproval(approvalId, req);
-        // 后台助手：决定的结果立刻并进会话，变更单马上从「待审核」变成结果
-        if (admin && sessionId && decided?.id) {
+        // 快速合并提问和后台审批回执，实时事件已经更新过的决定不会被覆盖。
+        if (sessionId && decided?.id && (admin || decided.kind === "ask")) {
           useAgentStore.getState().ingestApproval(sessionId, decided);
         }
         if (!admin) void useCreditsStore.getState().refresh();
@@ -273,7 +276,7 @@ export function useAgentController({
         const target = await ensureSession();
         const run = await startAgentRun(target.id, {
           message,
-          mode,
+          mode: currentMode,
           // 选中的节点不再整批带上：要引用哪个，就在输入框里变成消息里的 node: chip
           viewport: getViewport?.(),
           agent_model_key: modelKey || undefined,
@@ -300,12 +303,14 @@ export function useAgentController({
       enabled,
       ensureSession,
       getViewport,
-      mode,
+      currentMode,
       modelKey,
       opening,
       openFailed,
       pageContext,
       pending,
+      setSending,
+      setSentContexts,
     ],
   );
 
@@ -327,15 +332,18 @@ export function useAgentController({
   }, []);
 
   /** 撤销本轮；返回结果（成功）或 null */
-  const undo = useCallback(async (runId: string) => {
-    try {
-      const result = await undoAgentRun(runId);
-      setUndone((prev) => new Set(prev).add(runId));
-      return result;
-    } catch {
-      return null;
-    }
-  }, []);
+  const undo = useCallback(
+    async (runId: string) => {
+      try {
+        const result = await undoAgentRun(runId);
+        setUndone((prev) => new Set(prev).add(runId));
+        return result;
+      } catch {
+        return null;
+      }
+    },
+    [setUndone],
+  );
 
   /** 给一轮已结束的运行打分；返回是否保存成功（失败的回滚和提示在 store 里） */
   const rateRun = useCallback(
@@ -394,12 +402,13 @@ export function useAgentController({
 
   const hidePlan = useCallback(
     (runId: string) => setHiddenPlans((prev) => new Set(prev).add(runId)),
-    [],
+    [setHiddenPlans],
   );
 
   return {
     /** 展示卡片里的 ref 能去哪：后台助手跳后台页面，其余在画布里定位节点 */
     scope: (admin ? "admin" : "canvas") as "admin" | "canvas",
+    canvasId,
     sessions,
     session,
     draftKey,
@@ -422,6 +431,13 @@ export function useAgentController({
     olderFailed: state.historyReady && state.loadError,
     loadOlder,
     modelKey,
+    currentMode,
+    chooseMode: canChooseMode
+      ? (value: AgentMode) => {
+          if (activeRun || sendingRef.current || value === "admin" || value === "drama") return;
+          setDraftModes((previous) => new Map(previous).set(draftKey, value));
+        }
+      : undefined,
     undone,
     send,
     stop,

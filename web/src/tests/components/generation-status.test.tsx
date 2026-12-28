@@ -173,3 +173,22 @@ test("生成状态以真实媒体和阶段驱动，队列与保存都保留明�
   );
   expect(failed).not.toContain('data-slot="generation-motion"');
 });
+
+test("切换英文时画布标题行和任务卡同时更新，进度越界时都按 100% 展示", async () => {
+  const { NodeStatusLabel } = await import("@/components/canvas-editor/video-node");
+  const language = (await import("i18next")).default;
+  try {
+    await language.changeLanguage("en-US");
+    const result = renderToStaticMarkup(
+      <NodeStatusLabel view={{ phase: "running", progress: 115 }} />,
+    );
+    expect(result).toContain("Generating");
+    expect(result).toContain("100%");
+    expect(result).not.toContain("115%");
+    expect(
+      renderToStaticMarkup(<NodeStatusLabel view={{ phase: "running", progress: NaN }} />),
+    ).not.toContain("%");
+  } finally {
+    await language.changeLanguage("zh-CN");
+  }
+});

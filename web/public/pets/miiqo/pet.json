@@ -1,7 +1,7 @@
 {
   "id": "miiqo",
-  "displayName": "米可兔",
-  "description": "粉耳朵、金星发夹的米可兔小导演，帮你盯着每一条片子。",
+  "displayName": "Miiqo Bunny",
+  "description": "戴着金星发夹的粉耳小导演 Miiqo Bunny，帮你盯着每一条片子。",
   "spritesheetPath": "spritesheet.webp",
   "extensions": ["sleeping"],
   "rows": {

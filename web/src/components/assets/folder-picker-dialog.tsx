@@ -1,21 +1,26 @@
-import { useState, type FormEvent } from "react";
-import { Check, Folder, FolderPlus, Home, Loader2 } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, Folder, FolderPlus, Home, Loader2, X } from "lucide-react";
 
-import { DialogSession } from "@/components/dialog-session";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { DialogClose, DialogFooter } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { FolderLoadError } from "./folder-load-error";
 import { useAssetFolders } from "@/hooks/use-asset-folders";
+import { moveChoice } from "@/lib/choice-keys";
 import { cn } from "@/lib/utils";
-import { FOLDER_NAME_MAX, validateAssetName, validateFolderName } from "@/utils/assets/folder-name";
+import {
+  ASSET_NAME_MAX,
+  FOLDER_NAME_MAX,
+  validateAssetName,
+  validateFolderName,
+} from "@/utils/assets/folder-name";
+import {
+  FolderDialog,
+  LibraryNameField,
+  useFolderAction,
+  type FolderAction,
+} from "./folder-dialog";
 
 /** 文件夹选择器的参数 */
 export type FolderPickerProps = {
@@ -33,6 +38,8 @@ export type FolderPickerProps = {
   currentFolderId?: string | null;
   /** 入库时提供默认文件名作为名称占位提示；未传则只选位置。 */
   assetName?: string;
+  /** 创建成功时同步刷新弹窗外的文件夹列表，即使用户稍后取消移动。 */
+  onFolderCreated?: () => void;
   /** 确认：拿到选中的位置（null 是根目录）；失败抛错，弹窗保持打开 */
   onConfirm: (folderId: string | null, name?: string) => Promise<unknown>;
 };
@@ -43,16 +50,17 @@ export type FolderPickerProps = {
  * 每次打开都重新拉一遍文件夹（先显示旧数据），确认失败（请求层已弹提示）时保持打开。
  */
 export function FolderPickerDialog(props: FolderPickerProps) {
-  const { open, onOpenChange } = props;
+  const { t } = useTranslation("editor");
+  const action = useFolderAction(() => props.onOpenChange(false));
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        {/* 每次打开重新挂载内容：选中项、新建输入框都从初始状态开始；关闭时留给退出动画 */}
-        <DialogSession open={open}>
-          <PickerBody {...props} />
-        </DialogSession>
-      </DialogContent>
-    </Dialog>
+    <FolderDialog
+      open={props.open}
+      action={action}
+      title={props.title}
+      description={t("assetsUi.pickFolder")}
+    >
+      <PickerBody {...props} {...action} />
+    </FolderDialog>
   );
 }
 
@@ -62,12 +70,16 @@ function LocationRow({
   name,
   hint,
   selected,
+  disabled,
+  tabStop = selected,
   onSelect,
 }: {
   icon: React.ReactNode;
   name: string;
   hint?: string;
   selected: boolean;
+  disabled: boolean;
+  tabStop?: boolean;
   onSelect: () => void;
 }) {
   return (
@@ -75,204 +87,272 @@ function LocationRow({
       type="button"
       role="radio"
       aria-checked={selected}
+      tabIndex={tabStop ? 0 : -1}
+      disabled={disabled}
+      title={name}
       onClick={onSelect}
       className={cn(
-        "text-foreground flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm transition-colors outline-none",
-        "hover:bg-muted focus-visible:ring-ring/50 focus-visible:ring-3",
-        selected && "bg-muted font-medium",
+        "text-foreground flex h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm transition-colors outline-none",
+        "enabled:hover:bg-chrome-hover focus-visible:ring-ring/60 focus-visible:ring-2 motion-reduce:transition-none",
+        selected && "bg-beam/10 font-medium",
       )}
     >
-      <span className="text-muted-foreground [&_svg]:size-4">{icon}</span>
+      <span
+        aria-hidden
+        className={cn("[&_svg]:size-4", selected ? "text-beam" : "text-muted-foreground")}
+      >
+        {icon}
+      </span>
       <span className="min-w-0 flex-1 truncate">{name}</span>
       {hint && <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{hint}</span>}
-      {selected && <Check className="size-4 shrink-0" />}
+      {selected && <Check aria-hidden className="text-beam size-4 shrink-0" />}
     </button>
   );
 }
 
 function PickerBody({
   onOpenChange,
-  title,
-  confirmLabel = "确定",
+  confirmLabel,
   initialFolderId = null,
   currentFolderId,
   assetName,
   onConfirm,
-}: FolderPickerProps) {
-  const { folders, loading, error, reload, create } = useAssetFolders(true);
+  onFolderCreated,
+  pending,
+  run,
+}: FolderPickerProps & FolderAction) {
+  const { t } = useTranslation("editor");
+  const { folders, loading, error, reload, create } = useAssetFolders();
   const [selected, setSelected] = useState<string | null>(initialFolderId);
   const [name, setName] = useState("");
-  const [saving, setSaving] = useState(false);
-  /** 就地新建：null 没展开，字符串是输入框里的内容 */
   const [draft, setDraft] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [draftError, setDraftError] = useState("");
-
+  const [touched, setTouched] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [focusNew, setFocusNew] = useState(false);
+  const locations = useRef<HTMLDivElement>(null);
+  const focusCreated = useRef(false);
   const enteredName = name.trim();
   const nameResult = enteredName ? validateAssetName(enteredName) : null;
-  const isCurrent = currentFolderId !== undefined && selected === currentFolderId;
+  const draftResult = draft === null ? null : validateFolderName(draft);
+  const missing =
+    selected !== null && folders !== null && !folders.some((folder) => folder.id === selected);
+  const picking = draft === null && !pending && !!folders;
+  const moving = currentFolderId !== undefined;
+  const canConfirm =
+    picking && !missing && selected !== currentFolderId && nameResult?.ok !== false;
 
-  const handleCreate = async (event: FormEvent) => {
-    event.preventDefault();
-    if (draft === null || creating) return;
-    const result = validateFolderName(draft);
-    if (!result.ok) {
-      setDraftError(result.message);
-      return;
-    }
-    setCreating(true);
-    try {
-      const folder = await create(result.name);
-      setSelected(folder.id);
-      setDraft(null);
-      setDraftError("");
-    } catch {
-      // 重名、数量上限等业务错误由请求层弹出，输入框保持展开让用户改名
-    } finally {
-      setCreating(false);
-    }
+  // 列表可能先于创建请求的 finally 更新。等按钮可用后再将焦点交给新增项。
+  useLayoutEffect(() => {
+    if (!picking || !focusCreated.current) return;
+    locations.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+    focusCreated.current = false;
+  }, [picking]);
+
+  const select = (id: string | null) => {
+    setSelected(id);
+    setFailed(false);
   };
 
-  const handleConfirm = async () => {
-    if (saving || isCurrent || nameResult?.ok === false) return;
-    setSaving(true);
-    try {
-      await onConfirm(selected, enteredName || undefined);
-      onOpenChange(false);
-    } catch {
-      // 提示由请求层统一弹，弹窗保持打开
-    } finally {
-      setSaving(false);
-    }
+  const cancelDraft = () => {
+    if (pending) return;
+    setDraft(null);
+    setFailed(false);
+    setFocusNew(true);
+  };
+
+  const handleCreate = (event: FormEvent) => {
+    event.preventDefault();
+    setTouched(true);
+    if (!draftResult?.ok) return;
+    run("create", async () => {
+      setFailed(false);
+      try {
+        const folder = await create(draftResult.name);
+        focusCreated.current = true;
+        select(folder.id);
+        setDraft(null);
+        onFolderCreated?.();
+      } catch {
+        setFailed(true);
+      }
+    });
+  };
+
+  const handleConfirm = () => {
+    if (!canConfirm) return;
+    run("save", async () => {
+      setFailed(false);
+      try {
+        await onConfirm(selected, enteredName || undefined);
+        onOpenChange(false);
+      } catch {
+        setFailed(true);
+      }
+    });
   };
 
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>选择一个位置，文件夹只有一层。</DialogDescription>
-      </DialogHeader>
-
       {assetName !== undefined && (
-        <label className="grid gap-1.5">
-          素材名称（可选）
-          <Input
-            value={name}
-            autoComplete="off"
-            placeholder={assetName || "默认文件名"}
-            disabled={saving}
-            aria-invalid={nameResult?.ok === false}
-            onChange={(event) => setName(event.target.value)}
-          />
-          {nameResult?.ok === false && (
-            <span role="alert" className="text-destructive text-xs">
-              {nameResult.message}
-            </span>
-          )}
-        </label>
+        <LibraryNameField
+          value={name}
+          label={t("assetsUi.optionalName")}
+          onEnter={handleConfirm}
+          limit={ASSET_NAME_MAX}
+          placeholder={assetName || t("assetsUi.defaultName")}
+          disabled={!!pending}
+          error={nameResult?.ok === false ? nameResult.message : undefined}
+          onChange={(value) => {
+            setName(value);
+            if (draft === null) setFailed(false);
+          }}
+        />
       )}
 
-      <div
-        role="radiogroup"
-        aria-label="位置"
-        className="-mx-1 grid max-h-72 gap-0.5 overflow-y-auto px-1"
-      >
-        <LocationRow
-          icon={<Home />}
-          name="根目录"
-          hint={currentFolderId === null ? "当前位置" : undefined}
-          selected={selected === null}
-          onSelect={() => setSelected(null)}
-        />
-        {loading && (
-          <div aria-busy className="grid gap-1 py-1">
-            <Skeleton className="h-9 rounded-lg" />
-            <Skeleton className="h-9 rounded-lg" />
-          </div>
-        )}
-        {error && (
-          <div className="text-muted-foreground flex items-center justify-between gap-2 px-2.5 py-2 text-[13px]">
-            文件夹加载失败
-            <Button variant="outline" size="xs" onClick={reload}>
-              重试
-            </Button>
-          </div>
-        )}
-        {folders?.map((folder) => (
+      {loading && (
+        <div aria-busy aria-label={t("assetsUi.loading")} className="grid gap-1 py-1">
+          <Skeleton className="h-10 rounded-lg" />
+          <Skeleton className="h-10 rounded-lg" />
+        </div>
+      )}
+      {error && <FolderLoadError retry={reload} />}
+      {missing && (
+        <div role="alert" className="text-destructive text-sm">
+          {t("assetsUi.folderMissing")}
+        </div>
+      )}
+      {folders && (
+        <div
+          ref={locations}
+          role="radiogroup"
+          aria-label={t("assetsUi.destination")}
+          onKeyDown={moveChoice}
+          className="-mx-1 grid max-h-[min(35dvh,18rem)] grid-cols-[minmax(0,1fr)] gap-1 overflow-y-auto overscroll-contain p-1"
+        >
           <LocationRow
-            key={folder.id}
-            icon={<Folder />}
-            name={folder.name}
-            hint={folder.id === currentFolderId ? "当前位置" : `${folder.itemCount} 项`}
-            selected={selected === folder.id}
-            onSelect={() => setSelected(folder.id)}
+            icon={<Home />}
+            name={t("assetsUi.root")}
+            hint={currentFolderId === null ? t("assetsUi.location") : undefined}
+            selected={selected === null}
+            tabStop={missing || selected === null}
+            disabled={!picking}
+            onSelect={() => select(null)}
           />
-        ))}
-      </div>
+          {folders.map((folder) => (
+            <LocationRow
+              key={folder.id}
+              icon={<Folder />}
+              name={folder.name}
+              hint={
+                folder.id === currentFolderId
+                  ? t("assetsUi.location")
+                  : t("assetsUi.items", { count: folder.itemCount })
+              }
+              selected={selected === folder.id}
+              disabled={!picking}
+              onSelect={() => select(folder.id)}
+            />
+          ))}
+        </div>
+      )}
 
       {draft === null ? (
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="text-muted-foreground justify-start"
-          disabled={error || loading}
-          onClick={() => setDraft("")}
+          className="text-muted-foreground justify-start rounded-xl max-sm:h-11"
+          autoFocus={focusNew}
+          disabled={!picking}
+          onClick={() => {
+            setFailed(false);
+            setTouched(false);
+            setFocusNew(false);
+            setDraft("");
+          }}
         >
-          <FolderPlus />
-          新建文件夹
+          <FolderPlus aria-hidden />
+          {t("assetsUi.newFolder")}
         </Button>
       ) : (
-        <form onSubmit={handleCreate} className="grid gap-1.5">
-          <div className="flex gap-2">
-            <Input
-              autoFocus
-              value={draft}
-              aria-label="新文件夹名称"
-              aria-invalid={draftError !== ""}
-              placeholder={`新文件夹名称（最多 ${FOLDER_NAME_MAX} 字）`}
-              onChange={(event) => {
-                setDraft(event.target.value);
-                setDraftError("");
-              }}
-              onKeyDown={(event) => {
-                // Esc 只收起输入框，不关闭整个弹窗
-                if (event.key === "Escape") {
-                  event.stopPropagation();
-                  setDraft(null);
-                  setDraftError("");
-                }
-              }}
-            />
-            <Button type="submit" variant="outline" disabled={creating}>
-              {creating && <Loader2 className="animate-spin" />}
-              创建
+        <form
+          onSubmit={handleCreate}
+          className="grid min-w-0 gap-2"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            cancelDraft();
+          }}
+        >
+          <LibraryNameField
+            autoFocus
+            disabled={!!pending}
+            value={draft}
+            label={t("assetsUi.newFolderName")}
+            placeholder={t("assetsUi.exampleFolder")}
+            limit={FOLDER_NAME_MAX}
+            error={
+              draftResult?.ok === false && (touched || draft.trim())
+                ? draftResult.message
+                : undefined
+            }
+            onChange={(value) => {
+              setFailed(false);
+              setDraft(value);
+            }}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={!!pending}
+              aria-label={t("assetsUi.discardFolder")}
+              onClick={cancelDraft}
+            >
+              <X aria-hidden />
+            </Button>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={!!pending}
+              aria-busy={pending === "create"}
+            >
+              {pending === "create" && (
+                <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+              )}
+              {t(pending === "create" ? "assetsUi.creating" : "assetsUi.create")}
             </Button>
           </div>
-          {draftError && (
-            <span role="alert" className="text-destructive text-xs">
-              {draftError}
-            </span>
-          )}
         </form>
       )}
-
-      <DialogFooter>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => onOpenChange(false)}
-          disabled={saving}
-        >
-          取消
-        </Button>
+      {failed && (
+        <div role="alert" className="text-destructive text-sm">
+          {t(
+            draft !== null
+              ? "assetsUi.createFailed"
+              : moving
+                ? "assetsUi.moveFailed"
+                : "assetsUi.addFailed",
+          )}
+        </div>
+      )}
+      <DialogFooter className="flex-row items-center justify-end bg-transparent *:rounded-full max-sm:*:h-11 max-sm:*:flex-1">
+        <DialogClose render={<Button type="button" variant="outline" disabled={!!pending} />}>
+          {t("assetsUi.cancel")}
+        </DialogClose>
         <Button
           type="button"
           onClick={handleConfirm}
-          disabled={saving || isCurrent || nameResult?.ok === false}
+          disabled={!canConfirm}
+          aria-busy={pending === "save"}
         >
-          {saving && <Loader2 className="animate-spin" />}
-          {confirmLabel}
+          {pending === "save" && (
+            <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+          )}
+          {pending === "save"
+            ? t(moving ? "assetsUi.moving" : "assetsUi.adding")
+            : (confirmLabel ?? t("assetsUi.ok"))}
         </Button>
       </DialogFooter>
     </>

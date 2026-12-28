@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import type { AgentStatsGroup } from "@/api/admin/agent-run/type.d";
 import { FilterSelect } from "@/components/admin-ui/filter-select";
+import { ModelLogo } from "@/components/model-logo";
 import { TableToolbar } from "@/components/admin-ui/table-toolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -135,7 +136,19 @@ export function RunFilterBar({
         aria-label={t("agentRuns.model")}
         value={filters.modelKey}
         options={modelOptions(models, filters.modelKey).map(
-          ([v, l]) => [v, v ? l : t("agentRuns.allModels")] as const,
+          ([value, label]) =>
+            [
+              value,
+              value ? label : t("agentRuns.allModels"),
+              value ? (
+                <ModelLogo
+                  key={value}
+                  modelKey={value}
+                  name={label}
+                  className="size-4 rounded-[5px]"
+                />
+              ) : undefined,
+            ] as const,
         )}
         onValueChange={(v) => onChange({ modelKey: v })}
       />

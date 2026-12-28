@@ -24,13 +24,18 @@ export interface ReturnNotice {
 }
 
 /**
- * 从回跳地址的查询串里取订单号。渠道可能在后面追加自己的参数，只认 order_no；
+ * 从回跳地址读取本站 order_no 或 ZPAY 返回的 out_trade_no。两者同时出现时必须一致；
  * 格式不对（含脚本字符、过长）一律当作没有，不去请求后端。
  * @param search location.search，如 "?order_no=VC1"
  * @returns 订单号；没有或格式不对返回 null
  */
 export function parseReturnOrderNo(search: string): string | null {
-  const value = new URLSearchParams(search).get("order_no")?.trim() ?? "";
+  const query = new URLSearchParams(search);
+  const local = query.getAll("order_no");
+  const upstream = query.getAll("out_trade_no");
+  if (local.length > 1 || upstream.length > 1) return null;
+  const value = (local[0] ?? upstream[0] ?? "").trim();
+  if (upstream.length && upstream[0]?.trim() !== value) return null;
   return ORDER_NO_RE.test(value) ? value : null;
 }
 

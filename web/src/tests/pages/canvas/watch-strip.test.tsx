@@ -78,7 +78,7 @@ describe("监听条", () => {
 
   test("已全部结束、排队等当前运行：换文案，不再给「不用等了」之外的进度", () => {
     const html = render({ state: "deliverable", settled: 2 });
-    expect(html).toContain("生成已结束，米可兔将在本轮结束后继续");
+    expect(html).toContain("生成已结束，Miiqo Agent 将在本轮结束后继续");
     expect(html).not.toContain("后台等待生成");
   });
 

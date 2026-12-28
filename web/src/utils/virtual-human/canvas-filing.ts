@@ -5,10 +5,10 @@ import type { FlowNode } from "@/types";
 export type ImageFilingSummary = "pending" | "attention" | "active";
 
 export const IMAGE_FILING_SUMMARY_LABELS = {
-  active: "已备案",
-  attention: "需处理",
-  pending: "备案中",
-} satisfies Record<ImageFilingSummary, string>;
+  active: "filing.loaded",
+  attention: "filing.attention",
+  pending: "assetsUi.filingStates.pending",
+} as const satisfies Record<ImageFilingSummary, string>;
 
 const FILING_SUMMARY_PRIORITY = { pending: 0, attention: 1, active: 2 } as const;
 

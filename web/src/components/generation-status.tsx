@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, type ComponentProps } from "react";
 
 import { FailedPlaceholder, PendingPlaceholder } from "@/components/generation-placeholder";
@@ -22,7 +23,10 @@ type GenerationStatusProps = {
   ComponentProps<typeof PendingPlaceholder>,
   "className" | "style" | "onCancel" | "cancelling"
 > &
-  Pick<ComponentProps<typeof FailedPlaceholder>, "onRetry" | "retryDisabled" | "retryHint">;
+  Pick<
+    ComponentProps<typeof FailedPlaceholder>,
+    "onRetry" | "retryDisabled" | "retryHint" | "retrying"
+  >;
 
 /** 画布、首页和片场共用的状态展示；转存阶段不再提供取消操作。 */
 export function GenerationStatus({
@@ -34,8 +38,10 @@ export function GenerationStatus({
   cancelling,
   onRetry,
   retryDisabled,
+  retrying,
   retryHint,
 }: GenerationStatusProps) {
+  useTranslation("generation");
   if (view.phase === "failed") {
     return (
       <FailedPlaceholder
@@ -44,6 +50,7 @@ export function GenerationStatus({
         taskRef={view.taskRef}
         onRetry={onRetry}
         retryDisabled={retryDisabled}
+        retrying={retrying}
         retryHint={retryHint}
         className={className}
         style={style}

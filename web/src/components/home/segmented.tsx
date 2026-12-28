@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { moveChoice } from "@/lib/choice-keys";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 import { SoonTip } from "@/components/home/soon";
 import { SPRING, TAP } from "@/lib/motion";
@@ -88,6 +88,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   const layoutId = useId();
+  const reduce = useReducedMotion();
   const active =
     options.find((option) => option.value === value && !option.soon) ??
     options.find((option) => !option.soon);
@@ -113,7 +114,7 @@ export function Segmented<T extends string>({
             aria-selected={selected}
             aria-label={option.ariaLabel}
             disabled={option.soon}
-            whileTap={option.soon ? undefined : TAP}
+            whileTap={option.soon || reduce ? undefined : TAP}
             onClick={() => onChange(option.value)}
             className={cn(
               "text-muted-foreground relative inline-flex items-center justify-center whitespace-nowrap outline-none select-none",
@@ -128,8 +129,8 @@ export function Segmented<T extends string>({
           >
             {selected && (
               <motion.span
-                layoutId={layoutId}
-                transition={SPRING}
+                layoutId={reduce ? undefined : layoutId}
+                transition={reduce ? { duration: 0 } : SPRING}
                 className={cn("absolute inset-0", style.thumb)}
               />
             )}

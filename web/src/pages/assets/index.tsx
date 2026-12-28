@@ -1,3 +1,5 @@
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { DURATION, EASE_OUT } from "@/lib/motion";
 import { useTranslation } from "react-i18next";
 import { MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
@@ -28,6 +30,7 @@ const TAB_ORDER: readonly AssetsTab[] = ["history", "library", "official", "huma
  */
 export default function AssetsPage() {
   const { t } = useTranslation("editor");
+  const compact = !useMediaQuery("(min-width: 640px)");
   const [params, setParams] = useSearchParams();
   const parsed = parseAssetsParams(params);
   const humansHidden = useFilingUnconfigured();
@@ -52,25 +55,25 @@ export default function AssetsPage() {
     [go],
   );
 
+  const tabs = TAB_ORDER.filter((tab) => tab !== "humans" || !humansHidden);
   return (
     <div className="mx-auto w-full max-w-320 px-4 pb-24 md:px-10">
-      <div className="flex flex-wrap items-center gap-5 pt-3 md:pt-5">
+      <div className="flex flex-wrap items-center gap-5 pt-3 max-sm:gap-3 md:pt-5">
         <h1 className="text-[28px] font-semibold tracking-[-0.025em] md:text-[34px]">
           {t("assetsUi.title")}
         </h1>
         <Segmented<AssetsTab>
           variant="track"
-          className="max-w-full overflow-x-auto [scrollbar-width:none] [&_[role=tab]]:shrink-0"
+          className="max-w-full overflow-x-auto [scrollbar-width:none] max-sm:w-full max-sm:[&_[role=tab]]:min-w-0 max-sm:[&_[role=tab]]:flex-1 max-sm:[&_[role=tab]]:px-1 max-sm:[&_[role=tab]]:text-[13px]"
           size="md"
           label={t("assetsUi.scope")}
           value={route.tab}
           onChange={(tab) => go({ tab, folder: null })}
-          options={[
-            { value: "history", label: t("assetsUi.history") },
-            { value: "library", label: t("assetsUi.library") },
-            { value: "official", label: t("assetsUi.official") },
-            ...(humansHidden ? [] : [{ value: "humans" as const, label: t("assetsUi.humans") }]),
-          ]}
+          options={tabs.map((value) => ({
+            value,
+            label: compact ? t(`assetsUi.compact.${value}`) : t(`assetsUi.${value}`),
+            ariaLabel: t(`assetsUi.${value}`),
+          }))}
         />
       </div>
 
@@ -79,7 +82,7 @@ export default function AssetsPage() {
           key={route.tab}
           initial={{ opacity: 0, x: prev.from }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: DURATION.slow, ease: EASE_OUT }}
         >
           {route.tab === "history" && <HistoryView />}
           {route.tab === "library" && (

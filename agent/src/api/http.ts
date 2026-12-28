@@ -256,6 +256,15 @@ export function createApiApp(o: ApiOptions): FastifyInstance {
         ),
       ),
     );
+    app.get("/canvas/:id/agent/growth", async (req: Req, reply) =>
+      ok(reply, await service.growth(user(req), id(req, "id"), req.headers["x-agent-site"])),
+    );
+    app.put("/canvas/:id/agent/growth", async (req: Req, reply) =>
+      ok(
+        reply,
+        await service.growth(user(req), id(req, "id"), req.headers["x-agent-site"], body(req)),
+      ),
+    );
     app.get("/canvas/:id/agent/sessions", async (req: Req, reply) =>
       ok(reply, await service.listSessions(user(req), id(req, "id"))),
     );
@@ -331,6 +340,14 @@ export function createApiApp(o: ApiOptions): FastifyInstance {
       const b = validateBody(body(req), INTERJECT);
       await service.interject(user(req), rid, b.message, b.attachments);
       return ok(reply);
+    });
+    app.delete("/agent/runs/:rid/interject/:mid", async (req: Req, reply) => {
+      if (req.headers["x-agent-site"] !== "miiqo")
+        throw new AgentError(10004, 403, "请从米可画布操作");
+      return ok(
+        reply,
+        await service.withdrawInterjection(user(req), id(req, "rid"), req.params.mid),
+      );
     });
     app.post("/agent/runs/:rid/cancel", async (req: Req, reply) =>
       ok(reply, await service.cancel(user(req), id(req, "rid"))),

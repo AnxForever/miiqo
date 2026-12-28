@@ -38,9 +38,9 @@ func TestPrepareRun_AssistantIdentityBySite(t *testing.T) {
 	b := newBridgeEnv(t)
 	rc := platformCtx(920020, "all")
 	for _, tc := range []struct{ site, name, other string }{
-		{"studio", "小镜", "米可兔"},
-		{"miiqo", "米可兔", "小镜"},
-		{"", "米可兔", "小镜"},
+		{"studio", "你是「小镜」", "你是「Miiqo Agent」"},
+		{"miiqo", "你是「Miiqo Agent」", "小镜"},
+		{"", "你是「Miiqo Agent」", "小镜"},
 	} {
 		rc.Site = tc.site
 		for _, message := range []string{"你好你好", ""} {

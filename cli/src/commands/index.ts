@@ -102,3 +102,4 @@ export { boolFlag, intFlag, parseArgs, stringFlag, toInt } from "./args.ts";
 export { askYes } from "./shared.ts";
 export type { AskIO } from "./shared.ts";
 export { deriveComposeAssets } from "./compose.ts";
+export { agentGrowth, agentWithdraw } from "./agent.ts";

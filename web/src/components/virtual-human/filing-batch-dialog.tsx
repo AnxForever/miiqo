@@ -1,6 +1,15 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Check, Loader2, ScanFace } from "lucide-react";
+import monitor from "@/assets/auth/monitor.webp";
+import jump from "@/assets/auth/jump.webp";
+import look from "@/assets/auth/look.webp";
+import { Logo } from "@/components/brand/logo";
+import { WritingLight } from "@/components/miiqo/writing-light";
+import { useDialogAction } from "@/hooks/use-dialog-action";
+import { LibraryNameField } from "@/components/assets/folder-dialog";
 import type { AssetDto } from "@/api/asset/type";
-import { VIRTUAL_HUMAN_MAX_IMAGES } from "@/api/virtual-human";
+import { VIRTUAL_HUMAN_MAX_IMAGES, VIRTUAL_HUMAN_NAME_MAX } from "@/api/virtual-human";
 import {
   previewFilingBatch,
   submitFilingBatch,
@@ -24,7 +33,8 @@ import {
 } from "@/utils/virtual-human/filing-batch";
 import { validateHumanName } from "@/utils/virtual-human/virtual-human";
 
-import { FilingChannelPicker } from "./filing-channel-picker";
+import { currentFilingChannels, FilingChannelPicker } from "./filing-channel-picker";
+import "./filing-motion.css";
 
 type FilingBatchDialogProps = {
   assets: AssetDto[] | null;
@@ -42,13 +52,18 @@ type FilingBatchDialogProps = {
 
 export function FilingBatchDialog(props: FilingBatchDialogProps) {
   const { assets, onClose } = props;
+  const action = useDialogAction<"preview" | "submit" | "check">(onClose);
   const [shown, setShown] = useState(assets);
   if (assets && assets !== shown) setShown(assets);
   return (
-    <Dialog open={assets !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-xl">
+    <Dialog open={assets !== null} onOpenChange={(open) => !open && action.close()}>
+      <DialogContent
+        variant="chrome"
+        showCloseButton={!action.pending}
+        className="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col gap-3 sm:max-w-xl motion-reduce:transition-none"
+      >
         <DialogSession open={assets !== null}>
-          {shown && <FilingBatchForm {...props} assets={shown} />}
+          {shown && <FilingBatchForm {...props} assets={shown} action={action} />}
         </DialogSession>
       </DialogContent>
     </Dialog>
@@ -63,11 +78,17 @@ function FilingBatchForm({
   skippedLabels,
   openRecordsOnSubmit,
   channels = [],
+  action,
   onClose,
   onAccepted,
   onDone,
-}: Omit<FilingBatchDialogProps, "assets"> & { assets: AssetDto[] }) {
-  const [selectedChannels, setSelectedChannels] = useState(() => channels.map(({ key }) => key));
+}: Omit<FilingBatchDialogProps, "assets"> & {
+  assets: AssetDto[];
+  action: ReturnType<typeof useDialogAction<"preview" | "submit" | "check">>;
+}) {
+  const { t } = useTranslation("editor");
+  const [pickedChannels, setSelectedChannels] = useState(() => channels.map(({ key }) => key));
+  const selectedChannels = currentFilingChannels(channels, pickedChannels);
   const [mode, setMode] = useState<FilingBatchMode>(fixedHuman ? "existing" : "each");
   const [humanId, setHumanId] = useState(fixedHuman?.id ?? "");
   const [names, setNames] = useState(() =>
@@ -75,88 +96,133 @@ function FilingBatchForm({
   );
   const [name, setName] = useState(() => defaultFilingName(assets[0]?.fileName ?? null));
   const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
-  const [preview, setPreview] = useState<FilingBatchItem[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [requestKey, setRequestKey] = useState<string | null>(null);
+  const [checked, setPreview] = useState<{ target: string; rows: FilingBatchItem[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState<FilingBatchInput | null>(null);
+  const busy = !!action.pending;
   const [result, setResult] = useState<FilingBatch | null>(null);
-  const frozen = busy || requestKey !== null;
+  const frozen = busy || !!unconfirmed;
+  const target = JSON.stringify([
+    modelKey,
+    selectedChannels,
+    assets.map((asset) => asset.id),
+    mode,
+    humanId,
+  ]);
+  const preview = checked && (unconfirmed || checked.target === target) ? checked.rows : null;
+  const selectedCount = assets.filter((asset) => !excluded.has(asset.id)).length;
+  const nameResult = validateHumanName(name);
   const selectedHuman = fixedHuman ?? humans.find((human) => human.id === humanId);
   const free =
     mode === "each"
       ? null
-      : Math.max(0, VIRTUAL_HUMAN_MAX_IMAGES - (selectedHuman?.images.length ?? 0));
+      : Math.max(
+          0,
+          VIRTUAL_HUMAN_MAX_IMAGES -
+            (mode === "existing" ? (selectedHuman?.images.length ?? 0) : 0),
+        );
   const canPreview =
-    (channels.length < 2 || selectedChannels.length > 0) &&
-    (mode === "each" || (mode === "new" ? validateHumanName(name).ok : Boolean(selectedHuman)));
+    selectedCount > 0 &&
+    (!channels.length || selectedChannels.length > 0) &&
+    (mode === "each" || (mode === "new" ? nameResult.ok : Boolean(selectedHuman)));
   const ready = preview?.filter((item) => item.state === "ready").length ?? 0;
   const resetPreview = () => {
     setPreview(null);
-    setRequestKey(null);
+    setUnconfirmed(null);
+    setFailed(false);
   };
 
-  const run = async () => {
-    const input: FilingBatchInput = {
-      mode,
-      channels: selectedChannels,
-      model_key: modelKey,
-      human_id: mode === "existing" ? humanId : undefined,
-      name: mode === "new" ? name : undefined,
-      items: assets.map((asset, index) => ({
-        asset_id: Number(asset.id),
-        name: mode === "each" ? names[index] : undefined,
-        skip: excluded.has(asset.id),
-      })),
-    };
-    setBusy(true);
-    try {
-      if (!preview) {
-        setPreview(await previewFilingBatch(input));
-        return;
+  const run = () => {
+    if (!unconfirmed && (!canPreview || (preview && !ready))) return;
+    void action.run(unconfirmed ? "check" : preview ? "submit" : "preview", async () => {
+      setFailed(false);
+      const input: FilingBatchInput = {
+        mode,
+        channels: selectedChannels,
+        model_key: modelKey,
+        human_id: mode === "existing" ? humanId : undefined,
+        name: mode === "new" ? name.trim() : undefined,
+        items: assets.map((asset, index) => ({
+          asset_id: Number(asset.id),
+          name: mode === "each" ? names[index]?.trim() : undefined,
+          skip: excluded.has(asset.id),
+        })),
+      };
+      try {
+        if (!preview) {
+          const rows = await previewFilingBatch(input);
+          // 预检结果与提交项按序配对，响应缺行或顺序有误时不得错配图片。
+          if (
+            rows.length !== assets.length ||
+            rows.some((row, index) => row.asset_id !== assets[index]?.id)
+          ) {
+            setFailed(true);
+            return;
+          }
+          setPreview({ target, rows });
+          return;
+        }
+        const request = unconfirmed ?? {
+          ...input,
+          items: filingSubmissionItems(input.items, preview),
+          request_key: crypto.randomUUID(),
+        };
+        setUnconfirmed(request);
+        const batch = await submitFilingBatch(request);
+        setUnconfirmed(null);
+        const accepted = batch.items.some((item) => item.image_id && item.state !== "skipped");
+        if (accepted) onAccepted?.(batch);
+        if (accepted && openRecordsOnSubmit) onDone(batch);
+        else setResult(batch);
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          error.status !== 408
+        ) {
+          resetPreview();
+        }
+        setFailed(true);
       }
-      const key = requestKey ?? crypto.randomUUID();
-      setRequestKey(key);
-      const batch = await submitFilingBatch({
-        ...input,
-        items: filingSubmissionItems(input.items, preview),
-        request_key: key,
-      });
-      const accepted = batch.items.some((item) => item.image_id && item.state !== "skipped");
-      if (accepted) onAccepted?.(batch);
-      if (accepted && openRecordsOnSubmit) {
-        onDone(batch);
-      } else {
-        setResult(batch);
-      }
-    } catch (error) {
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-        resetPreview();
-      }
-    } finally {
-      setBusy(false);
-    }
+    });
   };
 
   if (result) {
     const accepted = new Set(
-      result.items.filter((item) => item.state !== "skipped").map((item) => item.asset_id),
+      result.items
+        .filter((row) => row.image_id && row.state !== "skipped")
+        .map((row) => row.asset_id),
     ).size;
+    const skipped = result.items.filter((row) => row.reason);
     return (
       <>
-        <DialogTitle>
-          {accepted > 0 ? `${accepted} 张已加入备案队列` : "本次没有图片入队"}
-        </DialogTitle>
-        <DialogDescription>关闭页面后，后台会继续处理已入队的图片。</DialogDescription>
-        <ul className="max-h-52 space-y-1 overflow-auto text-sm">
-          {result.items
-            .filter((item) => item.reason)
-            .map((item, index) => (
-              <li key={`${item.asset_id}-${index}`}>
+        <div className="flex items-center gap-3 pr-8" role="status">
+          <Logo
+            size={60}
+            src={accepted ? jump : look}
+            className="motion-safe:animate-in motion-safe:zoom-in-90 motion-safe:duration-200"
+          />
+          <div className="grid min-w-0 gap-1">
+            <DialogTitle>
+              {accepted ? t("filing.submittedImages", { count: accepted }) : t("filing.noQueued")}
+            </DialogTitle>
+            <DialogDescription>
+              {t(accepted ? "filing.continue" : "filing.checkSkipped")}
+            </DialogDescription>
+          </div>
+        </div>
+        {skipped.length > 0 && (
+          <ul className="divide-chrome-border max-h-56 divide-y overflow-auto text-sm">
+            {skipped.map((item, index) => (
+              <li key={index} className="py-2 wrap-anywhere">
                 {assets.find((asset) => asset.id === item.asset_id)?.fileName ?? item.name} ·{" "}
                 {filingItemReason(item.reason!)}
               </li>
             ))}
-        </ul>
-        <div className="flex justify-end gap-2">
+          </ul>
+        )}
+        <div className="flex flex-wrap justify-end gap-2 pt-2 [&_button]:rounded-full max-sm:[&_button]:h-11 max-sm:[&_button]:flex-1 max-sm:[&_button:nth-child(3)]:basis-full">
           {result.items.some((item) => item.state === "skipped") && (
             <Button
               variant="outline"
@@ -165,13 +231,13 @@ function FilingBatchForm({
                 resetPreview();
               }}
             >
-              调整选图
+              {t("filing.adjust")}
             </Button>
           )}
           <Button variant="ghost" onClick={onClose}>
-            完成
+            {t("filing.done")}
           </Button>
-          <Button onClick={() => onDone(result)}>查看备案进度</Button>
+          <Button onClick={() => onDone(result)}>{t("filing.view")}</Button>
         </div>
       </>
     );
@@ -179,160 +245,230 @@ function FilingBatchForm({
 
   return (
     <>
-      <DialogTitle>{assets.length === 1 ? "备案虚拟人像" : "批量备案"}</DialogTitle>
-      {!!skippedLabels?.length && (
-        <ul className="text-muted-foreground max-h-24 overflow-auto text-xs">
-          {skippedLabels.map((label, index) => (
-            <li key={`${index}:${label}`}>跳过 · {label}</li>
-          ))}
-        </ul>
-      )}
-      <DialogDescription>
-        已选 {assets.length} 张{free === null ? "" : ` · 可用名额 ${free} 张`}
-      </DialogDescription>
-      <FilingChannelPicker
-        channels={channels}
-        selected={selectedChannels}
-        disabled={frozen}
-        onChange={(next) => {
-          setSelectedChannels(next);
-          resetPreview();
-        }}
-      />
-      {!fixedHuman && (
-        <label className="grid gap-1.5 text-sm">
-          图片归属
+      <div className="flex items-center gap-3 pr-9">
+        <Logo
+          src={preview ? monitor : look}
+          size={44}
+          animated={busy}
+          className="motion-reduce:animate-none"
+        />
+        <div className="grid gap-0.5">
+          <DialogTitle>
+            {t(assets.length === 1 ? "filing.fileOne" : "assetsUi.batchFiling")}
+          </DialogTitle>
+          <DialogDescription className="text-xs tabular-nums">
+            {t("filing.selected", { count: selectedCount })}
+            {free !== null && " · " + t("filing.space", { count: free })}
+          </DialogDescription>
+        </div>
+      </div>
+      <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-1 [scrollbar-width:thin]">
+        {!!skippedLabels?.length && (
+          <ul className="text-muted-foreground space-y-1 text-xs">
+            {skippedLabels.map((label, index) => (
+              <li key={index}>
+                {t("filing.skipped")} · {label}
+              </li>
+            ))}
+          </ul>
+        )}
+        <FilingChannelPicker
+          channels={channels}
+          selected={unconfirmed?.channels ?? selectedChannels}
+          disabled={frozen}
+          onChange={(next) => {
+            setSelectedChannels(next);
+            resetPreview();
+          }}
+        />
+        {fixedHuman ? (
+          <p className="text-sm wrap-anywhere">{t("filing.joinName", { name: fixedHuman.name })}</p>
+        ) : (
+          <label className="text-muted-foreground grid min-w-0 gap-1.5 text-xs">
+            {t("filing.dest")}
+            <OptionSelect
+              aria-label={t("filing.dest")}
+              className="h-11 rounded-xl text-base sm:text-sm"
+              disabled={frozen}
+              value={mode}
+              onValueChange={(next) => {
+                setMode(next as FilingBatchMode);
+                resetPreview();
+              }}
+              options={[
+                { value: "each", label: t("filing.each") },
+                { value: "new", label: t("filing.sameNew") },
+                { value: "existing", label: t("filing.sameExisting"), disabled: !humans.length },
+              ]}
+            />
+          </label>
+        )}
+        {!fixedHuman && mode === "existing" && (
           <OptionSelect
-            aria-label="图片归属"
+            aria-label={t("filing.existingPerson")}
+            className="h-11 rounded-xl text-base sm:text-sm"
             disabled={frozen}
-            value={mode}
+            value={humanId}
             onValueChange={(next) => {
-              setMode(next as FilingBatchMode);
+              setHumanId(next);
               resetPreview();
             }}
             options={[
-              { value: "each", label: "每张图新建一个真人" },
-              { value: "new", label: "全部加入同一个新真人" },
-              { value: "existing", label: "全部加入同一个已有真人" },
+              { value: "", label: t("filing.personPick") },
+              ...humans.map((human) => ({
+                value: human.id,
+                label:
+                  human.name +
+                  " · " +
+                  t("filing.space", {
+                    count: Math.max(0, VIRTUAL_HUMAN_MAX_IMAGES - human.images.length),
+                  }),
+              })),
             ]}
           />
-        </label>
-      )}
-      {!fixedHuman && mode === "existing" && (
-        <OptionSelect
-          aria-label="已有真人"
-          disabled={frozen}
-          value={humanId}
-          onValueChange={(next) => {
-            setHumanId(next);
-            resetPreview();
-          }}
-          options={[
-            { value: "", label: "选择真人" },
-            ...humans.map((human) => ({
-              value: human.id,
-              label: `${human.name} · 剩余 ${Math.max(0, VIRTUAL_HUMAN_MAX_IMAGES - human.images.length)} 张`,
-            })),
-          ]}
-        />
-      )}
-      {fixedHuman && <p className="text-sm">加入「{fixedHuman.name}」</p>}
-      {mode === "new" && (
-        <Input
-          aria-label="真人名称"
-          value={name}
-          disabled={frozen}
-          placeholder="真人名称"
-          onChange={(event) => {
-            setName(event.target.value);
-            resetPreview();
-          }}
-        />
-      )}
-      <ul className="min-h-0 divide-y overflow-auto">
-        {assets.map((asset, index) => {
-          const item = preview?.[index];
-          return (
-            <li key={asset.id} className="flex items-center gap-3 py-2 text-sm">
-              <input
-                type="checkbox"
-                disabled={frozen}
-                aria-label={`提交 ${asset.fileName ?? `图片 ${index + 1}`}`}
-                checked={!excluded.has(asset.id)}
-                onChange={(event) => {
-                  const next = new Set(excluded);
-                  if (event.target.checked) next.delete(asset.id);
-                  else next.add(asset.id);
-                  setExcluded(next);
-                  resetPreview();
-                }}
-              />
-              <div className="bg-muted relative size-10 shrink-0 overflow-hidden rounded">
-                <AssetCover asset={asset} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate">{asset.fileName ?? `图片 ${index + 1}`}</p>
-                {item && (
-                  <p className="text-muted-foreground text-xs">
-                    {item.reason ? filingItemReason(item.reason) : "可提交"}
-                  </p>
-                )}
-                {item?.state === "ready" &&
-                  mode === "each" &&
-                  (names.some(
-                    (other, position) =>
-                      position !== index &&
-                      other.trim() === names[index]?.trim() &&
-                      !excluded.has(assets[position]!.id),
-                  ) ||
-                    humans.some((human) => human.name === names[index]?.trim())) && (
-                    <p className="text-muted-foreground text-xs">有同名真人</p>
+        )}
+        {mode === "new" && (
+          <LibraryNameField
+            label={t("filing.person")}
+            value={name}
+            limit={VIRTUAL_HUMAN_NAME_MAX}
+            disabled={frozen}
+            error={nameResult.ok ? undefined : nameResult.message}
+            onChange={(next) => {
+              setName(next);
+              resetPreview();
+            }}
+          />
+        )}
+        <ul className="divide-chrome-border min-w-0 divide-y">
+          {assets.map((asset, index) => {
+            const item = preview?.[index];
+            const filename = asset.fileName || t("filing.image", { id: index + 1 });
+            const value = names[index] ?? "";
+            const selected = !excluded.has(asset.id);
+            const duplicate =
+              mode === "each" &&
+              item?.state === "ready" &&
+              (names.some(
+                (other, position) =>
+                  position !== index &&
+                  other.trim() === value.trim() &&
+                  !excluded.has(assets[position]!.id),
+              ) ||
+                humans.some((human) => human.name === value.trim()));
+            return (
+              <li key={asset.id} className="flex min-w-0 items-center gap-3 py-3 text-sm">
+                <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2">
+                  <input
+                    className="accent-foreground size-4"
+                    type="checkbox"
+                    disabled={frozen}
+                    aria-label={t("filing.include", { name: filename })}
+                    checked={selected}
+                    onChange={(event) => {
+                      const next = new Set(excluded);
+                      if (event.target.checked) next.delete(asset.id);
+                      else next.add(asset.id);
+                      setExcluded(next);
+                      resetPreview();
+                    }}
+                  />
+                  <span
+                    data-scanning={(busy && selected) || undefined}
+                    className="mq-filing-photo bg-chrome-hover relative block size-14 overflow-hidden rounded-xl"
+                  >
+                    <AssetCover asset={asset} />
+                  </span>
+                </label>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <p className="min-w-24 flex-1 truncate text-xs" title={filename}>
+                      {filename}
+                    </p>
+                    {mode === "each" && (
+                      <div className="relative min-w-32 flex-1">
+                        <Input
+                          aria-label={t("filing.imageName", { index: index + 1 })}
+                          className="h-10 rounded-xl max-sm:text-base"
+                          value={value}
+                          disabled={frozen || !selected}
+                          onChange={(event) => {
+                            const next = event.target.value;
+                            setNames((current) =>
+                              current.map((entry, pos) => (pos === index ? next : entry)),
+                            );
+                            resetPreview();
+                          }}
+                        />
+                        <WritingLight />
+                      </div>
+                    )}
+                  </div>
+                  {item && (
+                    <p className="text-muted-foreground flex items-center gap-1 text-xs motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
+                      {item.state === "ready" && (
+                        <Check aria-hidden className="size-3.5 text-emerald-500" />
+                      )}
+                      {item.reason
+                        ? filingItemReason(item.reason)
+                        : t(item.state === "ready" ? "filing.ready" : "filing.skipped")}
+                    </p>
                   )}
-              </div>
-              {mode === "each" && (
-                <Input
-                  className="w-1/3"
-                  aria-label={`第 ${index + 1} 张图的真人名称`}
-                  value={names[index] ?? ""}
-                  disabled={frozen}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setNames((current) =>
-                      current.map((entry, position) => (position === index ? value : entry)),
-                    );
-                    resetPreview();
-                  }}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {requestKey && !busy && (
+                  {duplicate && (
+                    <p className="text-muted-foreground text-xs">{t("filing.duplicate")}</p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      {unconfirmed && !busy ? (
         <p role="status" className="text-muted-foreground text-sm">
-          提交结果尚未确认。再次确认会沿用本次提交编号。
+          {t("filing.unclear")}
         </p>
+      ) : (
+        failed && (
+          <p role="alert" className="text-destructive text-sm">
+            {t("filing.checkFailed")}
+          </p>
+        )
       )}
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+      <div className="border-chrome-border flex flex-wrap items-center justify-end gap-2 border-t pt-3 [&_button]:rounded-full max-sm:[&_button]:h-11">
         {preview && (
-          <span aria-live="polite" className="text-muted-foreground mr-auto text-sm tabular-nums">
-            可提交 {ready} · 跳过 {assets.length - ready}
+          <span
+            aria-live="polite"
+            className="text-muted-foreground mr-auto text-sm tabular-nums max-sm:w-full"
+          >
+            {t("filing.summary", { ready, skipped: assets.length - ready })}
           </span>
         )}
-        <Button variant="outline" onClick={onClose} disabled={busy}>
-          取消
+        <Button variant="outline" onClick={action.close} disabled={busy}>
+          {t("assetsUi.cancel")}
         </Button>
         <Button
-          onClick={() => void run()}
-          disabled={busy || !canPreview || (!!preview && ready === 0)}
+          onClick={run}
+          aria-busy={busy}
+          disabled={busy || (!unconfirmed && (!canPreview || (!!preview && ready === 0)))}
         >
+          {busy ? (
+            <Loader2 aria-hidden className="size-4 motion-safe:animate-spin" />
+          ) : (
+            <ScanFace aria-hidden />
+          )}
           {busy
-            ? "处理中…"
-            : requestKey
-              ? "确认提交结果"
+            ? t(
+                action.pending === "check"
+                  ? "filing.confirming"
+                  : action.pending === "preview"
+                    ? "filing.checking"
+                    : "filing.submitPending",
+              )
+            : unconfirmed
+              ? t("filing.confirm")
               : preview
-                ? `提交 ${ready} 张`
-                : "检查并预览"}
+                ? t("filing.submit", { count: ready })
+                : t("filing.check")}
         </Button>
       </div>
     </>

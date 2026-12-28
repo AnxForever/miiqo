@@ -1,0 +1,169 @@
+/* 普通画布的阅读偏好只调整正文。输入、审批、工具提示各自使用原有字号。 */
+.creative-panel [data-agent-list] {
+  scrollbar-width: thin;
+  mask-image: none;
+}
+.creative-panel [data-reading-size] {
+  --reading-size: 15px;
+  --reading-line: 1.82;
+  --reading-gap: 0.82em;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  scroll-padding-block: 52px 24px;
+}
+.creative-panel [data-reading-size="small"] {
+  --reading-size: 14px;
+}
+.creative-panel [data-reading-size="large"] {
+  --reading-size: 17px;
+}
+.creative-panel [data-reading-spacing="compact"] {
+  --reading-line: 1.62;
+  --reading-gap: 0.62em;
+}
+.creative-panel [data-reading-spacing="loose"] {
+  --reading-line: 2.02;
+  --reading-gap: 1.05em;
+}
+.creative-panel .agent-prose,
+.creative-panel [data-reader-bubble] {
+  font-size: var(--reading-size);
+  line-height: var(--reading-line);
+  line-break: strict;
+  letter-spacing: 0.008em;
+  overflow-wrap: anywhere;
+}
+.creative-panel .agent-prose :is(h3, h4) {
+  font-size: calc(var(--reading-size) + 2px);
+  line-height: 1.5;
+  margin-block: 1.05em 0.4em;
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 48px;
+}
+.creative-panel .agent-prose :is(p, ul, ol, blockquote) {
+  margin-block: var(--reading-gap);
+  text-wrap: pretty;
+}
+.creative-panel .agent-prose > :first-child {
+  margin-top: 0;
+}
+.creative-panel .agent-prose > :last-child {
+  margin-bottom: 0;
+}
+.creative-panel .agent-prose table {
+  font-size: calc(var(--reading-size) - 1px);
+  line-height: 1.6;
+}
+.creative-panel .agent-prose ::highlight(agent-quote) {
+  background-color: color-mix(in oklab, var(--beam-bright) 38%, transparent);
+}
+.creative-panel [data-source-mark],
+.creative-panel .agent-prose ::selection {
+  background: color-mix(in oklab, var(--beam-bright) 29%, transparent);
+}
+.creative-panel [data-reader-bubble] {
+  font-size: calc(var(--reading-size) - 0.5px);
+  line-height: calc(var(--reading-line) - 0.08);
+}
+.creative-panel .agent-composer {
+  background-color: var(--panel);
+  transition: box-shadow var(--motion-base) var(--motion-ease);
+}
+.creative-panel [role="textbox"] {
+  min-height: 48px;
+  max-height: min(22dvh, 144px);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.creative-panel.creative-focus [role="textbox"] {
+  min-height: 30px;
+}
+.creative-panel .agent-input-bar {
+  flex-wrap: wrap;
+}
+.creative-panel .agent-model-area {
+  flex: 0 1 auto;
+  min-width: min(100%, 180px);
+}
+.creative-panel .agent-model-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.creative-panel [data-agent-list][data-preview-vote="A"] [data-pair-side="A"],
+.creative-panel [data-agent-list][data-preview-vote="B"] [data-pair-side="B"] {
+  background-color: color-mix(in oklab, var(--beam-bright) 20%, transparent);
+}
+.creative-panel [data-pair-side] {
+  border-radius: var(--radius-md);
+  transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.creative-panel .agent-prose :is(h3, h4):focus {
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--edge);
+}
+@container (width < 387px) {
+  .creative-panel .agent-model-name {
+    max-width: 0;
+  }
+  .creative-panel .agent-model-area {
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  .creative-panel .agent-input-bar {
+    column-gap: 0;
+  }
+  .creative-panel .agent-input-bar button {
+    padding-inline: 2px;
+  }
+}
+@media (pointer: coarse) {
+  .creative-panel [role="textbox"] {
+    font-size: 16px;
+  }
+  .creative-panel [data-slot="run-feedback"] button {
+    min-height: 34px;
+    min-width: 34px;
+  }
+  .creative-panel header button {
+    min-height: 36px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .creative-panel [data-sending] .agent-send-arrow {
+    animation: agent-send-up var(--motion-base) var(--motion-ease);
+  }
+  .creative-panel [data-vote-complete],
+  .creative-panel [data-director-form] input:checked + span {
+    animation: agent-choice var(--motion-base) var(--motion-ease);
+  }
+}
+@keyframes agent-send-up {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-7px);
+    opacity: 0;
+  }
+}
+@keyframes agent-choice {
+  0% {
+    transform: scale(0.95);
+  }
+  68% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .creative-panel .agent-composer,
+  .creative-panel [data-pair-side] {
+    transition: none;
+  }
+}

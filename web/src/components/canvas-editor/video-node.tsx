@@ -80,7 +80,7 @@ import { useSharedCanvas } from "@/utils/canvas/read-only";
 import { useCurrentCanvasId } from "@/utils/canvas/canvas-id";
 import { useCanvasGeneration } from "@/hooks/canvas-generation-adapter";
 import { segmentVideoPreview } from "@/utils/drama/segment-video";
-import { deriveVideoNodeView } from "@/utils/tasks/node-view";
+import { deriveVideoNodeView, normalizeProgress } from "@/utils/tasks/node-view";
 
 import { useRegisterNodeActions } from "./node-actions";
 import { useNodeExtensions } from "./extensions";
@@ -103,6 +103,7 @@ const PRESET_KINDS_OF: Partial<Record<NodeKind, readonly PresetKind[]>> = {
 
 /** 换模型会丢参数时的确认框；挂在 Portal 里，事件别冒泡回节点 */
 function SwitchModelDialog({ vm }: { vm: TaskNodeModel }) {
+  const { t, i18n } = useTranslation("canvas");
   const pending = vm.pendingSwitch;
   return (
     <Dialog open={!!pending} onOpenChange={(open) => !open && vm.cancelSwitch()}>
@@ -111,30 +112,23 @@ function SwitchModelDialog({ vm }: { vm: TaskNodeModel }) {
         onPointerDown={(event) => event.stopPropagation()}
       >
         <DialogHeader>
-          <DialogTitle>切换模型</DialogTitle>
+          <DialogTitle>{t("mediaNode.switchTitle")}</DialogTitle>
           <DialogDescription>
-            新模型没有这些参数，切换后会被丢弃：
-            {pending?.droppedLabels.join("、")}。
+            {t("mediaNode.dropped", {
+              labels: pending?.droppedLabels.join(i18n.language.startsWith("zh") ? "、" : ", "),
+            })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={vm.cancelSwitch}>
-            取消
+            {t("mediaNode.keepModel")}
           </Button>
-          <Button onClick={vm.confirmSwitch}>继续切换</Button>
+          <Button onClick={vm.confirmSwitch}>{t("mediaNode.confirmModel")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
-/** 撤销恢复出来的上传中节点没有对应的上传任务，只能当作中断了 */
-const INTERRUPTED_VIEW: VideoNodeView = {
-  phase: "failed",
-  message: "上传已中断，请删除后重新上传",
-  refunded: false,
-  taskRef: null,
-};
 
 /** 节点标题行右侧的状态：上传中、生成中带进度，失败标红；uploadFailed 表示失败的是上传 */
 export function NodeStatusLabel({
@@ -144,25 +138,27 @@ export function NodeStatusLabel({
   view: Pick<VideoNodeView, "phase"> & { progress?: number | null };
   uploadFailed?: boolean;
 }) {
+  const { t } = useTranslation(["canvas", "generation"]);
+  const progress = normalizeProgress(view.progress);
   switch (view.phase) {
+    case "running":
     case "uploading":
       return (
         <span className="text-status-running font-mono tabular-nums">
-          上传中{typeof view.progress === "number" ? ` ${view.progress}%` : ""}
+          {t(view.phase === "uploading" ? "nodeVideoBody.uploading" : "generation:pending.running")}
+          {progress !== null && ` ${progress}%`}
         </span>
       );
     case "queued":
-      return <span className="text-muted-foreground">排队中</span>;
-    case "running":
+      return <span className="text-muted-foreground">{t("generation:pending.queued")}</span>;
+    case "finalizing":
+      return <span className="text-status-running">{t("generation:pending.finalizing")}</span>;
+    case "failed":
       return (
-        <span className="text-status-running font-mono tabular-nums">
-          生成中{typeof view.progress === "number" ? ` ${view.progress}%` : ""}
+        <span className="text-destructive">
+          {t(uploadFailed ? "mediaNode.uploadFailed" : "generation:task.status.failed")}
         </span>
       );
-    case "finalizing":
-      return <span className="text-status-running">即将完成</span>;
-    case "failed":
-      return <span className="text-destructive">{uploadFailed ? "上传失败" : "生成失败"}</span>;
     default:
       return null;
   }
@@ -179,13 +175,14 @@ function UpstreamStaleBadge({
   credits?: number;
   onRerun: () => void;
 }) {
+  const { t } = useTranslation("canvas");
   const hint =
     credits === undefined
-      ? "按当前参数重新生成这个节点"
-      : `按当前参数重新生成这个节点（预计 ${credits} 根胡萝卜）`;
+      ? t("mediaNode.rerunHint")
+      : t("mediaNode.rerunEstimate", { amount: credits });
   return (
     <span className="nodrag nopan bg-status-warning/12 text-status-warning pointer-events-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium">
-      上游已变更
+      {t("mediaNode.changed")}
       <button
         type="button"
         disabled={busy}
@@ -196,7 +193,7 @@ function UpstreamStaleBadge({
         }}
         className="hover:bg-status-warning/20 focus-visible:ring-status-warning/50 rounded-full px-1.5 py-0.5 font-semibold outline-none focus-visible:ring-2 disabled:opacity-50"
       >
-        重跑下游
+        {t("mediaNode.rerun")}
       </button>
     </span>
   );
@@ -265,6 +262,7 @@ export function TaskPromptPanel({
   const locked = vm.running || vm.submitting;
   const ops = vm.caps?.ops ?? [];
   const params = openParams(vm.caps);
+  const summary = paramSummary(vm.caps, vm.params) || t("generation:parameterPanel.settings");
   const videoRefKinds = kind === "video" ? refKindsOf(vm.caps, vm.op) : [];
   const referencePrompt =
     kind === "video"
@@ -293,7 +291,7 @@ export function TaskPromptPanel({
           if (voiceOp && voiceOp !== vm.op) vm.setOp(voiceOp);
           vm.addRef("audios", asset.id, {
             url: asset.url,
-            fileName: asset.fileName ?? "音色",
+            fileName: asset.fileName ?? t("mediaNode.voiceName"),
             mediaType: asset.kind,
           });
         },
@@ -372,11 +370,13 @@ export function TaskPromptPanel({
             {panelProps && params.length > 0 && (
               <Popover>
                 <PopoverTrigger
-                  className={cn(PANEL_CHIP_CLASS, "shrink-0")}
+                  title={summary}
+                  aria-description={summary}
+                  className={cn(PANEL_CHIP_CLASS, "h-auto min-h-8 max-w-full py-1 text-left")}
                   aria-label={t("generation:parameterPanel.trigger")}
                 >
-                  <span className="min-w-0 truncate">
-                    {paramSummary(vm.caps, vm.params) || t("generation:parameterPanel.settings")}
+                  <span className="line-clamp-2 min-w-0 leading-[1.4] wrap-anywhere whitespace-normal">
+                    {summary}
                   </span>
                   <ChevronDown className="opacity-50" />
                 </PopoverTrigger>
@@ -384,7 +384,7 @@ export function TaskPromptPanel({
                   side="top"
                   align="start"
                   sideOffset={10}
-                  className="nodrag nowheel w-80 rounded-xl p-3"
+                  className="nodrag nowheel max-h-[min(30rem,var(--available-height))] w-80 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-2xl p-3"
                 >
                   <VideoParamPanel {...panelProps} section="params" />
                 </PopoverContent>
@@ -398,6 +398,7 @@ export function TaskPromptPanel({
       >
         <RefStrip
           items={vm.refItems}
+          imageOrder={vm.filingImages}
           manual={vm.manualRefItems}
           candidates={() =>
             vm.mention
@@ -432,7 +433,7 @@ export function TaskPromptPanel({
                       asset.id,
                       {
                         url: asset.url,
-                        fileName: asset.fileName ?? "真人图片",
+                        fileName: asset.fileName ?? t("mediaNode.personImage"),
                         mediaType: "image",
                       },
                       true,
@@ -505,7 +506,9 @@ function MediaTaskNode({
   // 上传中的节点只有 running 状态，没有上传任务在跑时（撤销恢复的空壳）按中断处理
   const uploading = isUploading(data);
   const interrupted = uploading && !uploadRunner.isActive(id);
-  const view = interrupted ? INTERRUPTED_VIEW : vm.view;
+  const view: VideoNodeView = interrupted
+    ? { phase: "failed", message: t("mediaNode.interrupted"), refunded: false, taskRef: null }
+    : vm.view;
   // 框的画幅：成片出来后以成片实际的宽高比为准，出来之前（含生成中、失败）跟着参数面板选的比例
   const mediaType = data.mediaType ?? kind;
   const measuredAspect = useMediaAspect(view.phase === "done" ? view.src : null, mediaType);
@@ -533,8 +536,8 @@ function MediaTaskNode({
       (nodeId, update) => updateNodeData(nodeId, (node) => update(node.data)),
       generationAdapter,
     );
-    if (!started) toast("扩图的重试材料已经失效，请回到原图重新扩图");
-  }, [generationAdapter, id, updateNodeData]);
+    if (!started) toast(t("mediaNode.retryOutpaint"));
+  }, [generationAdapter, id, t, updateNodeData]);
   /** 上传失败的重试是用留着的文件重新传，不是重新提交生成任务；文件没了（刷新后）就没有重试 */
   const retry = uploadFailed
     ? uploadRunner.canRetry(id)
@@ -617,7 +620,7 @@ function MediaTaskNode({
         status={
           trimEncoding ? (
             <span className="text-status-running font-mono tabular-nums">
-              编码中 {trimProgress}%
+              {t("mediaNode.trimEncoding", { progress: trimProgress })}
             </span>
           ) : (
             <NodeStatusLabel view={view} uploadFailed={uploadFailed} />
@@ -634,6 +637,7 @@ function MediaTaskNode({
           <FrameStage src={view.src} aspect={aspect} />
         ) : (
           <NodeVideoBody
+            taskId={data.taskId}
             view={view}
             aspect={aspect}
             placeholder={t(`mediaNode.empty.${kind}`)}

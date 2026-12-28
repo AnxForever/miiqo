@@ -214,3 +214,31 @@ describe("saved：用户自己保存成功后，基准跟着走", () => {
     expect(state.local.nodes.map((n) => n.id)).toEqual(["a", "mine", "agent"]);
   });
 });
+
+test("从对话导入不依赖 Agent 会话，合并后保留本地未保存内容，重复通知只应用一次", async () => {
+  const { state, sync } = setup({ local: [node("a", { prompt: "正在编辑" })] });
+  state.unsaved = true;
+  const imported: CanvasPatchDto = {
+    canvas_id: "c1",
+    kind: "import",
+    revision_before: 3,
+    revision_after: 4,
+    changes: [
+      {
+        kind: "node",
+        op: "create",
+        id: "new",
+        after: { id: "new", type: "canvas", "data.kind": "image", "data.src": "/film.jpg" },
+      },
+    ],
+  };
+  await sync.handlePatch(imported);
+  await sync.handlePatch(imported);
+  expect(state.local.nodes.map((n) => n.id)).toEqual(["a", "new"]);
+  expect(state.local.nodes[0]?.data.prompt).toBe("正在编辑");
+  expect(state.local.nodes[1]?.data.src).toBe("/film.jpg");
+  expect(state.writes).toEqual([
+    { quiet: false, taskIds: [], touchedIds: ["new"], fromImport: true },
+  ]);
+  expect(state.version).toBe(4);
+});

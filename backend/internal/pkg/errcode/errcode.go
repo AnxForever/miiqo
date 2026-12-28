@@ -223,6 +223,12 @@ var (
 	ErrAvatarTooLarge      = def(55006, "头像文件过大", http.StatusBadRequest) // 文件超过 2MB 或尺寸超过 2048×2048，原因写进 Msg
 )
 
+// 创作者主页沿用个人中心错误码段。
+var (
+	ErrCreatorMissing  = def(55007, "主页或作品未公开，或已被移除", http.StatusNotFound)
+	ErrCreatorConflict = def(55008, "主页已在其他页面更新，请刷新后再保存", http.StatusConflict)
+)
+
 // 画布 Agent 模块 6xxxx
 var (
 	ErrAgentRunActive      = def(60001, "这个画布上已有运行中的 Agent", http.StatusConflict)
@@ -256,10 +262,11 @@ var (
 	ErrSkillTooLarge       = def(61011, "技能包超过大小限制", http.StatusRequestEntityTooLarge)
 )
 
-// 首页对话 62xxx（62003 原「默认创作不能删除」已随默认创作取消而废弃，62004 留给「发到画布」）
+// 首页对话 62xxx（62003 原「默认创作不能删除」已随默认创作取消而废弃）
 var (
 	ErrConversationNotFound = def(62001, "对话不存在", http.StatusNotFound)
 	ErrConversationLimit    = def(62002, "对话数量已达上限，请先删除不用的对话", http.StatusConflict)
+	ErrCanvasImportBusy     = def(62004, "画布正忙，请稍后再试", http.StatusConflict)
 	ErrRecordNotFound       = def(62005, "记录不存在", http.StatusNotFound)
 )
 

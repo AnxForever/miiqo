@@ -286,11 +286,12 @@ describe("发送禁用原因（按优先级）", () => {
     ).toContain("余额不足");
   });
 
-  test("余额不足写还差多少；没有预估或没拿到余额时不拦（交后端兜底）", () => {
+  test("等待当前参数的预估才能提交，余额未加载由后端校验", () => {
     const low = ev({ credits: 30, available: 12 });
     expect(low).toMatchObject({ canSend: false, tone: "bad" });
     expect(low.hint).toBe("余额不足，还差 18 根胡萝卜");
-    expect(ev({ credits: null, available: 3 }).canSend).toBe(true);
+    expect(ev({ credits: null, available: 3 }).canSend).toBe(false);
+    expect(ev({ credits: 0, available: 0 }).canSend).toBe(true);
     expect(ev({ credits: 30, available: null }).canSend).toBe(true);
   });
 

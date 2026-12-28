@@ -1,10 +1,8 @@
 import { useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Link2, Loader2, Upload, X } from "lucide-react";
 
 import { uploadAsset } from "@/api/asset";
 import type { Capabilities, GenerationOp, RefKind } from "@/api/model/type";
-import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,26 +12,23 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { RatioIcon } from "@/components/ratio-icon";
 import { cn } from "@/lib/utils";
 import type { ParamAsset } from "@/types";
+import { ParamRow } from "./param-row";
 import { MediaPreview, VideoPoster } from "./media-preview";
 import { OfficialVoicePicker } from "./official-voice-picker";
 import {
-  effectiveValue,
   manualRefs,
   openParams,
-  paramDisplayLabel,
-  paramDisplayValue,
   refKindsOf,
   refUploadError,
   REF_KEYS,
   toAssetNumber,
   type Bindings,
-  type ParamEntry,
   type RefKey,
 } from "@/utils/tasks/capabilities";
+
+export { ParamRow };
 
 /** 画布里已经有的、可以直接拿来当参考素材的素材 */
 export type AssetChoice = {
@@ -64,251 +59,6 @@ type VideoParamPanelProps = {
 };
 
 const ACCEPT: Record<RefKind, string> = { image: "image/*", video: "video/*", audio: "audio/*" };
-
-const RATIO_RE = /^(\d+):(\d+)$/;
-const isRatioParam = (field: ParamEntry) =>
-  field.type === "enum" &&
-  (field.options ?? []).every(
-    (option) => RATIO_RE.test(String(option)) || /^auto$/i.test(String(option)),
-  );
-
-/** 比例：带比例图形的网格按钮 */
-function RatioGrid({
-  field,
-  value,
-  disabled,
-  onChange,
-}: {
-  field: ParamEntry;
-  value: unknown;
-  disabled?: boolean;
-  onChange: (value: unknown) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={paramDisplayLabel(field)} className="grid grid-cols-4 gap-1">
-      {(field.options ?? []).map((option) => {
-        const active = String(option) === String(value);
-        return (
-          <button
-            key={String(option)}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            disabled={disabled}
-            className={cn(
-              "flex flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-[11px] transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-              active
-                ? "border-foreground/60 bg-accent text-foreground"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            onClick={() => onChange(option)}
-          >
-            <RatioIcon ratio={String(option)} />
-            {paramDisplayValue(field, option)}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** 等宽分段按钮，一眼看全；选项很多时退回下拉 */
-function SegmentedControl({
-  label,
-  options,
-  value,
-  disabled,
-  invalid,
-  onChange,
-}: {
-  label: string;
-  options: Array<{ value: string | number | boolean; text: string }>;
-  value: unknown;
-  disabled?: boolean;
-  invalid?: boolean;
-  onChange: (value: unknown) => void;
-}) {
-  const { t } = useTranslation("generation");
-  if (options.length > 6) {
-    return (
-      <OptionSelect
-        aria-label={label}
-        invalid={invalid}
-        size="sm"
-        className="text-xs"
-        disabled={disabled}
-        value={value === undefined ? "" : String(value)}
-        placeholder={t("parameterPanel.select")}
-        options={options.map((item) => ({ value: String(item.value), label: item.text }))}
-        onValueChange={(next) => {
-          const option = options.find((item) => String(item.value) === next);
-          onChange(option?.value);
-        }}
-      />
-    );
-  }
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className={cn(
-        "bg-muted flex gap-0.5 rounded-lg p-0.5",
-        invalid && "ring-destructive/40 ring-1",
-      )}
-    >
-      {options.map((option) => {
-        const active = String(option.value) === String(value);
-        return (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            disabled={disabled}
-            className={cn(
-              "min-w-0 flex-1 truncate rounded-md px-2 py-1 text-xs transition-colors disabled:opacity-50",
-              active
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-            onClick={() => onChange(option.value)}
-          >
-            {option.text}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** 数字参数（如时长）：滑块 + 数字输入框 + 单位，滑块下标注最短 / 最长 */
-function NumberControl({
-  field,
-  value,
-  disabled,
-  invalid,
-  onChange,
-}: {
-  field: ParamEntry;
-  value: unknown;
-  disabled?: boolean;
-  invalid?: boolean;
-  onChange: (value: unknown) => void;
-}) {
-  const { t } = useTranslation("generation");
-  const min = field.min ?? 0;
-  const max = field.max ?? min;
-  const n = typeof value === "number" ? value : Number(value);
-  const current = Number.isFinite(n) ? n : min;
-  const unit = field.unit === "秒" ? t("parameterPanel.secondUnit") : field.unit;
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <input
-          type="range"
-          aria-label={paramDisplayLabel(field)}
-          min={min}
-          max={max}
-          step={field.step ?? 1}
-          value={Math.min(Math.max(current, min), max)}
-          disabled={disabled}
-          className="nodrag accent-foreground h-1.5 min-w-0 flex-1 cursor-pointer disabled:opacity-50"
-          onChange={(event) => onChange(Number(event.target.value))}
-        />
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          step={field.step ?? 1}
-          disabled={disabled}
-          aria-invalid={invalid}
-          aria-label={t("parameterPanel.numericValue", { label: paramDisplayLabel(field) })}
-          className="h-7 w-16 px-2 text-xs tabular-nums"
-          value={value === undefined || value === null ? "" : String(value)}
-          onChange={(event) => {
-            const raw = event.target.value;
-            onChange(raw === "" ? undefined : Number(raw));
-          }}
-        />
-        {unit && <span className="text-muted-foreground text-xs">{unit}</span>}
-      </div>
-      <div className="text-muted-foreground flex justify-between text-[10px]">
-        <span>{t("parameterPanel.min", { value: paramDisplayValue(field, min) })}</span>
-        <span>{t("parameterPanel.max", { value: paramDisplayValue(field, max) })}</span>
-      </div>
-    </div>
-  );
-}
-
-/** 一个生成参数的标题和控件；开拍设置的资产图片参数也用它，和画布节点的参数面板长得一样 */
-export function ParamRow({
-  field,
-  params,
-  error,
-  disabled,
-  onChange,
-}: {
-  field: ParamEntry;
-  params: Record<string, unknown>;
-  error?: string;
-  disabled?: boolean;
-  onChange: (name: string, value: unknown) => void;
-}) {
-  const { t } = useTranslation("generation");
-  const label = paramDisplayLabel(field);
-  const value = effectiveValue(field, params, field.name);
-  const invalid = !!error;
-  const set = (next: unknown) => onChange(field.name, next);
-  let control;
-  if (field.type === "number") {
-    control = (
-      <NumberControl
-        field={field}
-        value={value}
-        disabled={disabled}
-        invalid={invalid}
-        onChange={set}
-      />
-    );
-  } else if (field.type === "boolean") {
-    control = (
-      <SegmentedControl
-        label={label}
-        options={[
-          { value: true, text: t("parameterPanel.on") },
-          { value: false, text: t("parameterPanel.off") },
-        ]}
-        value={value === true}
-        disabled={disabled}
-        onChange={set}
-      />
-    );
-  } else if (isRatioParam(field)) {
-    control = <RatioGrid field={field} value={value} disabled={disabled} onChange={set} />;
-  } else {
-    control = (
-      <SegmentedControl
-        label={label}
-        options={(field.options ?? []).map((option) => ({
-          value: option,
-          text: paramDisplayValue(field, option),
-        }))}
-        value={value}
-        disabled={disabled}
-        invalid={invalid}
-        onChange={set}
-      />
-    );
-  }
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-muted-foreground text-xs">{label}</span>
-      {control}
-      {error && <p className="text-destructive text-xs">{error}</p>}
-    </div>
-  );
-}
 
 /** 一种参考素材：已连接 / 上限、来源、手动添加的素材，以及上传 / 选画布素材 */
 function RefCard({
@@ -529,8 +279,10 @@ export function VideoParamPanel({
   return (
     <div
       className={cn(
-        "nowheel flex flex-col gap-2.5 overflow-y-auto px-1 py-0.5",
-        section === "refs" ? "max-h-56" : "max-h-72",
+        "nowheel flex min-w-0 flex-col gap-3.5 px-1 py-1",
+        section !== "params" && "overflow-y-auto overscroll-contain",
+        section === "refs" && "max-h-56",
+        section === "all" && "max-h-72",
       )}
     >
       {textOnly && (

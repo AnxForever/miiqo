@@ -1,12 +1,12 @@
 /** 米可字标、双 i 表情和云层动效。坐标与设计样稿一致，时间单位为秒。 */
 export const scenes = ["sky", "sunset", "night"] as const;
 export type Scene = (typeof scenes)[number];
-export const inks = { sky: "#142246", sunset: "#392339", night: "#f9faff" } as const;
+export const inks = { sky: "#292721", sunset: "#392720", night: "#fffaf0" } as const;
 export const gestures = { sky: "catch", sunset: "love", night: "cool" } as const;
 export type Gesture = "intro" | "listen" | "idle" | (typeof gestures)[Scene];
 /** 鼠标方向、双 i 悬停幅度和最近一次输入的强度。 */
 type Look = { x?: number; y?: number; hover?: number; typing?: number };
-type Pose = ReturnType<typeof poseAt>;
+type Pose = ReturnType<typeof poseAt> & { /** 双爪遮眼的进度，0 到 1 */ cover?: number };
 type Palette = ReturnType<typeof paletteFor>;
 
 const tau = Math.PI * 2;
@@ -301,6 +301,32 @@ function drawEye(
   }
   ctx.restore();
 }
+/** 从两颊下面抬起的短爪，全程跟着双 i 的偏转和视线移动。 */
+function coverEyes(ctx: CanvasRenderingContext2D, amount: number, palette: Palette) {
+  for (const side of [-1, 1]) {
+    const lift = smooth(0, 1, amount);
+    ctx.save();
+    ctx.globalAlpha *= smooth(0, 0.35, amount);
+    ctx.translate(side * (32 - 15 * lift), 32 - 35 * lift);
+    ctx.rotate(side * (0.88 - 1.14 * lift));
+    ctx.beginPath();
+    ctx.moveTo(-13, 3);
+    ctx.bezierCurveTo(-13, -8, -9, -14, -3, -14);
+    ctx.bezierCurveTo(5, -17, 12, -10, 12, -2);
+    ctx.lineTo(13, 13);
+    ctx.bezierCurveTo(13, 29, -11, 29, -12, 15);
+    ctx.closePath();
+    ctx.fillStyle = palette.inner;
+    ctx.fill();
+    stroke(ctx, palette.ink, 3);
+    for (const x of [-6, 0, 6]) {
+      ellipse(ctx, x, x === 0 ? -8 : -5, 2.1, 2.7, palette.blush);
+    }
+    ellipse(ctx, 0, 4, 5.7, 4.8, palette.blush);
+    ctx.restore();
+  }
+}
+
 function drawShades(ctx: CanvasRenderingContext2D, pose: Pose, palette: Palette) {
   const { shades, shine } = pose;
   if (shades <= 0) return;
@@ -351,16 +377,21 @@ function drawDoubleI(ctx: CanvasRenderingContext2D, pose: Pose, palette: Palette
   ears(ctx, pose, palette);
   const fill = smooth(0.09, 0.91, reveal);
   if (fill > 0) {
-    const width = mix(40, 83, fill);
-    const height = mix(15, 62, fill);
+    /** 两笔各从自己的圆头长成半边脸，回落时也逐渐分开，避免底部横线突然断开。 */
+    const width = mix(18.6, 83, fill);
+    const height = mix(18.6, 62, fill);
+    const gap = 15 * (1 - fill);
+    const bottom = mix(22 - 29 * reveal + 9.3 + 1.3 * reveal, 31, smooth(0, 0.4, fill));
     ctx.fillStyle = palette.ink;
     ctx.beginPath();
-    ctx.roundRect(-width / 2, 31 - height, width, height, [
-      height * 0.53,
-      height * 0.53,
-      height * 0.41,
-      height * 0.41,
-    ]);
+    for (const center of gap > 0 ? [-gap, gap] : [0]) {
+      ctx.roundRect(center - width / 2, bottom - height, width, height, [
+        height * 0.53,
+        height * 0.53,
+        height * 0.41,
+        height * 0.41,
+      ]);
+    }
     ctx.fill();
   }
   const facial = smooth(0.64, 1, reveal);
@@ -392,6 +423,7 @@ function drawDoubleI(ctx: CanvasRenderingContext2D, pose: Pose, palette: Palette
       }
     }
     if (shades > 0) drawShades(ctx, pose, palette);
+    if (pose.cover) coverEyes(ctx, pose.cover, palette);
     ctx.restore();
   }
   ctx.restore();
@@ -481,15 +513,15 @@ function feelings(ctx: CanvasRenderingContext2D, pose: Pose, palette: Palette) {
   }
 }
 function paletteFor(ink: string) {
-  const dark = ink === "#f9faff";
+  const dark = ink === inks.night;
   return {
     ink,
-    eye: dark ? "#171e45" : "#fff",
-    inner: dark ? "#a29af9" : "#9ac5ff",
+    eye: dark ? "#2c2520" : "#fff",
+    inner: dark ? "#ea9c80" : "#ffc0a2",
     blush: dark ? "#ff765f" : "#ff988a",
     accent: dark ? "#ffaf51" : coral,
     heart: dark ? "#ff7399" : "#ff5079",
-    glass: dark ? "#619cff" : "#abecff",
+    glass: dark ? "#deaa69" : "#ffe0a6",
   };
 }
 /** 字形收回后再留出圆点落稳的时间，静止时只响应悬停。 */

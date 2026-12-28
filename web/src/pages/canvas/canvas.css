@@ -1,55 +1,26 @@
 /* 米可画布的色板只作用于独立工作区，素材预览沿用原色。 */
 .mq-canvas {
-  --mq-sky: var(--group-blue);
-  --mq-lilac: var(--group-purple);
-  --mq-highlight: var(--status-running);
+  --mq-highlight: #ffbb83;
   --mq-depth: var(--elevation-far);
   --mq-soft-shadow: 0 2px 5px var(--elevation-near), 0 10px 30px -12px var(--mq-depth);
-  --mq-gradient: linear-gradient(125deg, var(--mq-sky), var(--mq-lilac));
+  --preset: var(--mq-highlight);
 }
-
 :root:not(.dark) .mq-canvas {
-  --foreground: oklch(0.28 0.064 265);
-  --muted-foreground: oklch(0.478 0.05 263);
+  --foreground: #292721;
+  --muted-foreground: #68625a;
   --card-foreground: var(--foreground);
   --popover-foreground: var(--foreground);
-  --canvas-bg: oklch(0.976 0.013 251);
-  --canvas-dot: oklch(0.53 0.09 262 / 0.175);
-  --mq-sky: oklch(0.56 0.19 261);
-  --mq-lilac: oklch(0.58 0.19 298);
-  --mq-highlight: oklch(0.49 0.2 265);
-  --mq-depth: oklch(0.39 0.13 264 / 0.23);
-  --elevation-near: oklch(0.37 0.1 264 / 0.065);
-  --chrome: oklch(1 0 0 / 0.88);
-  --chrome-border: oklch(0.42 0.11 264 / 0.13);
-  --chrome-hover: oklch(0.58 0.19 266 / 0.095);
-  --node-ring: var(--mq-sky);
-  --edge: oklch(0.62 0.115 264 / 0.8);
+  --canvas-bg: #f7f6f2;
+  --canvas-dot: rgb(68 56 41 / 16%);
+  --mq-highlight: #a3441f;
+  --mq-depth: rgb(53 42 27 / 16%);
+  --elevation-near: rgb(53 42 27 / 6%);
+  --chrome: rgb(255 255 253 / 93%);
+  --chrome-border: rgb(58 44 28 / 13%);
+  --chrome-hover: rgb(58 44 28 / 6%);
+  --node-ring: var(--foreground);
+  --edge: rgb(112 104 91 / 78%);
   color: var(--foreground);
-}
-
-/* 色晕固定在视口，只有点阵和内容跟着拖动。 */
-:root:not(.dark) .mq-canvas .react-flow__background {
-  background-color: transparent;
-}
-
-:root:not(.dark) .mq-canvas .react-flow {
-  background-image:
-    radial-gradient(
-      ellipse at 0% 0%,
-      color-mix(in oklch, var(--mq-sky) 17%, transparent),
-      transparent 56%
-    ),
-    radial-gradient(
-      ellipse at 95% 95%,
-      color-mix(in oklch, var(--mq-lilac) 17%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
-      ellipse at 30% 80%,
-      color-mix(in oklch, var(--group-cyan) 6%, transparent),
-      transparent 45%
-    );
 }
 
 .mq-canvas [data-slot="chrome-pill"]:has(> [data-slot="canvas-header-controls"]:empty) {
@@ -75,8 +46,8 @@
 }
 
 .mq-canvas [data-canvas-edit-toolbar] > button:first-child {
-  color: var(--on-stage);
-  background: var(--mq-gradient);
+  color: var(--background);
+  background: var(--foreground);
   box-shadow: 0 3px 10px var(--mq-depth);
   border-radius: 0.95rem;
 }
@@ -150,11 +121,7 @@
 }
 
 .mq-canvas [data-slot="agent-user-message"] {
-  background: linear-gradient(
-    125deg,
-    color-mix(in srgb, var(--mq-sky) 12%, var(--popover)),
-    color-mix(in srgb, var(--mq-lilac) 11%, var(--popover))
-  );
+  background: var(--chrome-hover);
 }
 
 .mq-canvas .agent-composer {
@@ -177,16 +144,13 @@
   }
 }
 
-.mq-start-action:nth-child(2) .mq-node-icon {
-  color: var(--mq-lilac);
+.mq-start-action .mq-node-icon {
+  color: var(--foreground);
 }
 
-.mq-start-action:nth-child(3) .mq-node-icon {
-  color: var(--beam);
-}
-
-.mq-start-action:nth-child(4) .mq-node-icon {
-  color: var(--group-cyan);
+.mq-start-action:hover .mq-node-icon,
+.mq-start-action:focus-visible .mq-node-icon {
+  color: var(--mq-highlight);
 }
 
 .mq-shot-strip[data-open="true"] {

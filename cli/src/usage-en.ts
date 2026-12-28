@@ -121,7 +121,9 @@ Canvas Agent (Miiqo Agent)
   agent sessions CODE
   agent history SESSION [--before SEQ] [--limit N]
   agent events SESSION [--after SEQ]
-  agent approve APPROVAL [--session ID] [--items 0,1] [--reject] [--answer TEXT]
+  agent approve APPROVAL [--session ID] [--items 0,1] [--reject] [--answer TEXT | --answers JSON|@FILE]
+  agent growth CANVAS
+  agent withdraw RUN MESSAGE
     Preview approval items and confirm in the terminal.
   agent cancel RUN
   agent interject RUN --message MESSAGE [--attach ID]
