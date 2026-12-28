@@ -258,6 +258,8 @@
   },
   "composer": {
     "model": "Assistant model",
+    "callEstimate": "≈{{count}}/call",
+    "callEstimateHint": "Estimated {{count}} carrots per call based on context, input and maximum output. One turn can include multiple calls, billed by actual token use.",
     "locked": "Switch models after this run",
     "unselected": "Select model",
     "noVision": "Text only",

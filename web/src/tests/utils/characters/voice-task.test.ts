@@ -4,6 +4,7 @@ import type { Capabilities } from "@/api/model/type";
 import {
   applyVoiceResult,
   buildVoiceInput,
+  voiceCredits,
   VOICE_NODE_PREFIX,
   voiceNodeId,
   voiceAfterImageStep,
@@ -94,6 +95,24 @@ describe("voiceTaskView：节点上记着的声音任务此刻是什么状态", 
       refunded: false,
     });
   });
+});
+
+test("音色输入框用实际默认规格报价，空白和填写描述后金额一致", () => {
+  const model = {
+    capabilities: audioCaps({
+      params: {
+        style: { type: "enum", open: false, default: "studio", options: ["studio"], label: "音色" },
+      },
+    }),
+    pricing: {
+      billing: "per_call" as const,
+      unit: 2,
+      tiers: [{ on: true, when: { style: "studio" }, unit: 7 }],
+    },
+  };
+  expect(voiceCredits(model, "")).toBe(7);
+  expect(voiceCredits(model, "低沉男声", "12")).toBe(7);
+  expect(voiceCredits(undefined, "")).toBeUndefined();
 });
 
 describe("buildVoiceInput：按音频模型能力组装提交内容", () => {

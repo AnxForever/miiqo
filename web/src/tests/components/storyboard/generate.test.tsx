@@ -20,6 +20,7 @@ import type { useModelsStore as UseModelsStore } from "@/store/models";
 import type { useSettingsStore as UseSettingsStore } from "@/store/settings";
 import type { useStoryboardEditor as UseEditorStore } from "@/store/storyboard-editor";
 import type { CanvasEdge, CanvasNode, StoryboardShot } from "@/types";
+import { defaultCapabilities } from "@/utils/admin/model-template";
 
 /**
  * 分镜表按行生成分镜图（AC7、AC8）：用 jsdom 挂载真实弹窗和分镜图格，节点数据放在 ReactFlowProvider 里。
@@ -886,6 +887,43 @@ describe("批量生成分镜图", () => {
     imageNode("i2", { status: "error", error: "超时" }),
   ];
   const dialogText = () => body().querySelector('[role="alertdialog"]')?.textContent ?? "";
+
+  test("分镜图按所用模型和张数预估，批量确认只合计待生成的行", async () => {
+    const models = [2, 5].map((unit) => ({
+      key: "img-" + unit,
+      label: "Image",
+      kind: "image",
+      capabilities: defaultCapabilities("image"),
+      pricing: { billing: "per_call" as const, unit },
+    }));
+    useModels.setState({
+      byKind: {
+        ...useModels.getState().byKind,
+        image: { models, loadedAt: Date.now(), status: "ready" },
+      },
+    });
+    useSettings.setState({ defaultModels: { image: "img-5" } });
+    const m = await mount(
+      <Harness
+        shots={rows()}
+        nodes={[
+          nodes()[0],
+          imageNode("i2", { model: "img-2", params: { count: 4 }, status: "error" }),
+        ]}
+      />,
+    );
+    await dom.flush();
+    const price = (id: string) =>
+      body().querySelector(`[data-shot-id="${id}"] [data-slot="credit-mark"]`)?.parentElement
+        ?.textContent;
+    expect(price("a")).toBe("5");
+    expect(price("d")).toBe("8");
+    await dom.click(byTitle("批量生成分镜图"));
+    await dom.flush();
+    expect(dialogText()).toContain("预计消耗 13 根胡萝卜");
+    expect(newImageNodes(["i1", "i2"])).toHaveLength(0);
+    await m.unmount();
+  });
 
   test("表头有批量按钮；点了先确认，写明要生成几张、哪些行跳过", async () => {
     const m = await mount(<Harness shots={rows()} nodes={nodes()} />);

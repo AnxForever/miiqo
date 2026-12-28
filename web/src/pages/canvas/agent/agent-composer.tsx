@@ -6,6 +6,7 @@ import { ArrowUp, Check, ChevronDown, Square } from "lucide-react";
 import type { AgentMode, AgentModelDto } from "@/api/agent/type";
 import { AGENT_MODES } from "@/constants/agent";
 import { ChromeTooltip } from "@/components/canvas/chrome/chrome";
+import { CreditAmount } from "@/components/credit-mark";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ModelLogo } from "@/components/model-logo";
 import { vendorOf } from "@/constants/vendors";
@@ -197,6 +198,7 @@ export function AgentComposer({
   models,
   modelKey,
   context,
+  callCredits,
   mode,
   onMode,
   selection,
@@ -224,6 +226,8 @@ export function AgentComposer({
   modelKey: string;
   /** 当前会话的上下文用量和模型的上限（Token） */
   context: { tokens: number; window: number };
+  /** 选中模型单次调用的预估胡萝卜，后台助手和价格未知时省略。 */
+  callCredits?: number;
   mode?: AgentMode;
   onMode?: (mode: AgentMode) => void;
   /** 画布上选中的节点 id（含组）：输入框光标处显示浅色占位，激活输入框后变成引用 */
@@ -320,6 +324,16 @@ export function AgentComposer({
         >
           <AgentModelMenu models={models} modelKey={modelKey} busy={busy} />
           <ContextRing tokens={context.tokens} window={context.window} />
+          {callCredits !== undefined && !stopMode && (
+            <CreditAmount
+              data-slot="agent-cost"
+              title={t("composer.callEstimateHint", { count: callCredits })}
+              aria-label={t("composer.callEstimateHint", { count: callCredits })}
+              className="text-muted-foreground mx-1 text-xs font-medium whitespace-nowrap"
+            >
+              {t("composer.callEstimate", { count: callCredits })}
+            </CreditAmount>
+          )}
           <ChromeTooltip label={sendLabel} shortcut={stopMode ? "Esc" : "Enter"} side="top">
             <motion.button
               type="button"

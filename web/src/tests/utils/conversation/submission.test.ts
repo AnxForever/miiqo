@@ -67,7 +67,43 @@ describe("evaluateSend：能不能发、为什么、花多少积分", () => {
       const state = evaluateSend({ ...base, text });
       expect(state.canSend).toBe(false);
       expect(state.hint).toBeNull();
+      expect(state.creditsTotal).toBe(3);
     }
+  });
+
+  test("待上传图片按图生图档位报价，上传完成与清空草稿时重新核算", () => {
+    const image = model("image", {
+      billing: "per_call",
+      unit: 1,
+      tiers: [{ on: true, when: { op: "i2i" }, unit: 5 }],
+    });
+    const args = { ...base, model: image, params: { count: 2 } };
+    const pending = evaluateSend({
+      ...args,
+      refs: [{ id: "pending", kind: "image", name: "ref.png", status: "uploading" }],
+    });
+    expect(pending.canSend).toBe(false);
+    expect(pending.input).toEqual({});
+    expect(pending.creditsTotal).toBe(10);
+    expect(evaluateSend({ ...args, refs: [done("7")] }).creditsTotal).toBe(10);
+    expect(evaluateSend({ ...args, text: "" }).creditsTotal).toBe(2);
+  });
+
+  test("参考视频的按秒档位在空白、上传和提交期间保持一致", () => {
+    const video = model("video", {
+      billing: "per_second",
+      per_second: 2,
+      tiers: [{ on: true, when: { ref_video: true }, unit: 3 }],
+    });
+    const args = { ...base, model: video, params: { op: "omni", duration: 5 } };
+    const ref = done("17", "video");
+    expect(
+      evaluateSend({ ...args, refs: [{ ...ref, status: "local", assetId: undefined }] })
+        .creditsTotal,
+    ).toBe(15);
+    expect(evaluateSend({ ...args, refs: [ref], text: "" }).creditsTotal).toBe(15);
+    expect(evaluateSend({ ...args, refs: [ref], sending: true }).creditsTotal).toBe(15);
+    expect(evaluateSend({ ...args, refs: [ref] }).creditsTotal).toBe(15);
   });
 
   test("正在发送：不能再发，也不提示", () => {

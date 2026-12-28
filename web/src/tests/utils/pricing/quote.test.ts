@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Capabilities, Pricing } from "@/api/model/type";
-import { fanoutCount, priceLabel, quote, settle, type Usage } from "@/utils/pricing/quote";
+import { priceLabel, quoteBatch, settle, type Usage } from "@/utils/pricing/quote";
 
 type Vectors = {
   quote: Array<{
@@ -41,9 +41,8 @@ describe("quote：与后端共用的计价向量", () => {
         params: c.spec.params,
         promptChars: c.spec.prompt_chars,
       };
-      const one = quote(c.pricing, c.capabilities, spec);
-      const n = fanoutCount(c.capabilities, c.spec.params);
-      expect([one, n, one * n]).toEqual([c.one, c.n, c.total]);
+      const batch = quoteBatch(c.pricing, c.capabilities, spec);
+      expect(batch).toEqual({ one: c.one, count: c.n, total: c.total });
     });
   }
 });
