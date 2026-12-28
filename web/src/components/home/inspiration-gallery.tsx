@@ -1,4 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { getFeaturedWorks } from "@/api/creator";
+import type { CreatorWork } from "@/api/creator/type";
+import { creatorPath } from "@/utils/profile/creator";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight, Check, Copy, Film, ImageOff, Play, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -265,8 +269,37 @@ export function InspirationGallery({ showcase }: { showcase: ShowcaseDto | null 
   const opener = useRef<HTMLButtonElement | null>(null);
   const applied = useRef(false);
   const language = i18n.language.startsWith("zh") ? "zh" : "en";
+  const [curated, setCurated] = useState<CreatorWork[]>([]);
+  useEffect(() => {
+    let sequence = 0;
+    const load = () => {
+      if (document.hidden) return;
+      const current = ++sequence;
+      void getFeaturedWorks()
+        .then((items) => {
+          if (current === sequence) setCurated(items);
+        })
+        .catch(() => {
+          if (current === sequence) setCurated([]);
+        });
+    };
+    load();
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      sequence++;
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, []);
   const videos = publicIdeas(showcase);
   const keyword = query.trim().toLowerCase();
+  const featured = curated.filter(
+    (item) =>
+      item.authorId &&
+      (filter === "all" || (filter === "video" && item.kind === "video")) &&
+      [item.title, item.author, item.description, item.prompt].some((value) =>
+        value?.toLowerCase().includes(keyword),
+      ),
+  );
   const all: Idea[] = [...videos, ...catalog.items];
   const visible = all.filter((idea) => {
     if ("videoUrl" in idea)
@@ -291,7 +324,12 @@ export function InspirationGallery({ showcase }: { showcase: ShowcaseDto | null 
         <h2>{t("gallery.title")}</h2>
         <div className="mq-idea-filters" role="group" aria-label={t("gallery.filter")}>
           {filters
-            .filter((key) => key !== "video" || videos.length > 0)
+            .filter(
+              (key) =>
+                key !== "video" ||
+                videos.length > 0 ||
+                curated.some((item) => item.kind === "video"),
+            )
             .map((key) => (
               <button
                 type="button"
@@ -315,12 +353,31 @@ export function InspirationGallery({ showcase }: { showcase: ShowcaseDto | null 
           />
         </label>
       </div>
-      {!visible.length && (
+      {!visible.length && !featured.length && (
         <p role="status" className="mq-idea-empty">
           {t("gallery.empty")}
         </p>
       )}
       <div className="mq-gallery-grid">
+        {featured.map((item) => (
+          <Link
+            className="mq-idea-card mq-author-card"
+            key={item.id}
+            to={creatorPath(item.authorId!, item.id)}
+          >
+            {item.kind === "video" ? (
+              <video muted playsInline preload="metadata" src={item.src} />
+            ) : (
+              <img alt="" loading="lazy" src={item.src} />
+            )}
+            <span className="mq-idea-name">
+              <span>
+                {item.title} · {item.author}
+              </span>
+              <ArrowUpRight aria-hidden />
+            </span>
+          </Link>
+        ))}
         {visible.map((idea) => {
           const video = "videoUrl" in idea;
           const title = video ? idea.prompt.trim().slice(0, 60) : idea[language].title;

@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FolderInput,
   FolderPlus,
+  GalleryVerticalEnd,
   Library,
   Music2,
   Pencil,
@@ -180,6 +181,7 @@ export function HistoryAssetCard({
   onPreview,
   onAddToLibrary,
   onOpenCanvas,
+  onPublish,
   onDelete,
   select,
   natural,
@@ -189,6 +191,7 @@ export function HistoryAssetCard({
   onPreview?: () => void;
   onAddToLibrary?: () => void;
   onOpenCanvas?: (canvasId: string) => void;
+  onPublish?: () => void;
   onDelete?: () => void;
   select?: CardSelect;
 }) {
@@ -244,34 +247,43 @@ export function HistoryAssetCard({
             .join(" · ")}
         </span>
       </span>
-      {!select && onAddToLibrary && onOpenCanvas && (!inLibrary || canvas || onDelete) && (
-        <CardMenu>
-          {!inLibrary && (
-            <DropdownMenuItem onClick={onAddToLibrary}>
-              <FolderPlus />
-              {t("assetsUi.assetAdd")}
-            </DropdownMenuItem>
-          )}
-          {canvas &&
-            (canvas.deleted ? (
-              <DropdownMenuItem disabled>
-                <Unlink />
-                {t("assetsUi.deletedCanvas")}
+      {!select &&
+        onAddToLibrary &&
+        onOpenCanvas &&
+        (!inLibrary || canvas || onDelete || onPublish) && (
+          <CardMenu>
+            {onPublish && (
+              <DropdownMenuItem onClick={onPublish}>
+                <GalleryVerticalEnd />
+                {t("profile:creator.toPage")}
               </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={() => onOpenCanvas(canvas.id)}>
-                <ExternalLink />
-                {t("assetsUi.openCanvas")}
+            )}
+            {!inLibrary && (
+              <DropdownMenuItem onClick={onAddToLibrary}>
+                <FolderPlus />
+                {t("assetsUi.assetAdd")}
               </DropdownMenuItem>
-            ))}
-          {onDelete && (
-            <DropdownMenuItem variant="destructive" onClick={onDelete}>
-              <Trash2 />
-              {t("assetsUi.delete")}
-            </DropdownMenuItem>
-          )}
-        </CardMenu>
-      )}
+            )}
+            {canvas &&
+              (canvas.deleted ? (
+                <DropdownMenuItem disabled>
+                  <Unlink />
+                  {t("assetsUi.deletedCanvas")}
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onClick={() => onOpenCanvas(canvas.id)}>
+                  <ExternalLink />
+                  {t("assetsUi.openCanvas")}
+                </DropdownMenuItem>
+              ))}
+            {onDelete && (
+              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                <Trash2 />
+                {t("assetsUi.delete")}
+              </DropdownMenuItem>
+            )}
+          </CardMenu>
+        )}
     </motion.div>
   );
 }

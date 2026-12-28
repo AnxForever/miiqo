@@ -50,6 +50,8 @@ const DramaStudio = lazy(() => import("@/pages/drama/studio"));
 const DramaWorkspace = lazy(() => import("@/pages/drama/workspace"));
 const MarketingDetail = lazy(() => import("@/pages/marketing/detail"));
 const MarketingList = lazy(() => import("@/pages/marketing"));
+const CreatorEditor = lazy(() => import("@/pages/profile/creator-editor"));
+const CreatorPublicPage = lazy(() => import("@/pages/profile/creator-page"));
 const Profile = lazy(() => import("@/pages/profile"));
 const CLIDocsPage = lazy(() => import("@/pages/cli/docs"));
 
@@ -119,6 +121,10 @@ export const router = createBrowserRouter(
       element: <RootLayout />,
       children: [
         {
+          path: "/creator/:id",
+          element: <CreatorPublicPage />,
+        },
+        {
           path: "/login",
           element: <Login />,
         },
@@ -148,6 +154,7 @@ export const router = createBrowserRouter(
                 { path: "conversations/new", element: <Navigate to="/" replace /> },
                 { path: "conversations/:id", element: <Conversation /> },
                 { path: "profile", element: <Profile /> },
+                { path: "profile/creator", element: <CreatorEditor /> },
                 /** 命令行（CLI）：自己那页，用户与后台共用同一个组件 */
                 { path: "cli", element: <CLIPage /> },
                 { path: "cli/docs", element: <CLIDocsPage /> },

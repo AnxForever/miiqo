@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router";
+import { useMeStore } from "@/store/me";
 import { ArrowUpRight } from "lucide-react";
 import { useComposerStore } from "@/store/composer";
 
@@ -235,6 +236,14 @@ export function HistoryView() {
                 onAddToLibrary={() => setAdding(item)}
                 onOpenCanvas={(id) =>
                   window.open(`${import.meta.env.BASE_URL}canvas/${id}`, "_blank", "noopener")
+                }
+                onPublish={
+                  item.asset.kind === "audio"
+                    ? undefined
+                    : () =>
+                        void navigate("/profile/creator", {
+                          state: { item, owner: useMeStore.getState().me?.id },
+                        })
                 }
                 onDelete={() => setDeleting(item)}
               />

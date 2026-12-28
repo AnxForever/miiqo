@@ -223,6 +223,12 @@ var (
 	ErrAvatarTooLarge      = def(55006, "头像文件过大", http.StatusBadRequest) // 文件超过 2MB 或尺寸超过 2048×2048，原因写进 Msg
 )
 
+// 创作者主页沿用个人中心错误码段。
+var (
+	ErrCreatorMissing  = def(55007, "主页或作品未公开，或已被移除", http.StatusNotFound)
+	ErrCreatorConflict = def(55008, "主页已在其他页面更新，请刷新后再保存", http.StatusConflict)
+)
+
 // 画布 Agent 模块 6xxxx
 var (
 	ErrAgentRunActive      = def(60001, "这个画布上已有运行中的 Agent", http.StatusConflict)
