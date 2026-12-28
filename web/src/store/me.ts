@@ -43,33 +43,53 @@ export function createMeStore(overrides: Partial<MeApi> = {}) {
   const api: MeApi = { getMe, patchMe, uploadAvatar, deleteAvatar, ...overrides };
   let inflight: Promise<void> | null = null;
 
-  return create<MeState>((set) => ({
-    me: null,
-    status: "idle",
-    fetchMe: () => {
-      inflight ??= (async () => {
-        set((state) => ({ status: state.me ? state.status : "loading" }));
-        try {
-          set({ me: await api.getMe(), status: "ready" });
-        } catch {
-          set({ status: "error" });
-        } finally {
-          inflight = null;
-        }
-      })();
-      return inflight;
-    },
-    setMe: (me) => set({ me, status: "ready" }),
-    updateNickname: async (nickname) => {
-      set({ me: await api.patchMe({ nickname }), status: "ready" });
-    },
-    updateAvatar: async (file, fileName) => {
-      set({ me: await api.uploadAvatar(file, fileName), status: "ready" });
-    },
-    removeAvatar: async () => {
-      set({ me: await api.deleteAvatar(), status: "ready" });
-    },
-  }));
+  return create<MeState>((set, get) => {
+    /** 资料已更新，之前发出的读取不能再覆盖新值或把状态改为失败。 */
+    const publish = (me: MeDto) => {
+      inflight = null;
+      set({ me, status: "ready" });
+    };
+
+    /** 写接口返回完整快照，但只合并本次保存的字段，避免头像和昵称相互覆盖。 */
+    let sequence = 0;
+    const applied = { nickname: 0, avatarUrl: 0 };
+    const save = async (field: keyof typeof applied, request: Promise<MeDto>) => {
+      const version = ++sequence;
+      const updated = await request;
+      const current = get().me;
+      if (version < applied[field] || (current && current.id !== updated.id)) return;
+      applied[field] = version;
+      publish(current ? { ...current, [field]: updated[field] } : updated);
+    };
+
+    return {
+      me: null,
+      status: "idle",
+      fetchMe: () => {
+        if (inflight) return inflight;
+        if (!get().me) set({ status: "loading" });
+        const request: Promise<void> = api.getMe().then(
+          (me) => {
+            if (inflight === request) publish(me);
+          },
+          () => {
+            if (inflight !== request) return;
+            inflight = null;
+            set({ status: "error" });
+          },
+        );
+        inflight = request;
+        return request;
+      },
+      setMe: (me) => {
+        applied.nickname = applied.avatarUrl = ++sequence;
+        publish(me);
+      },
+      updateNickname: (nickname) => save("nickname", api.patchMe({ nickname })),
+      updateAvatar: (file, fileName) => save("avatarUrl", api.uploadAvatar(file, fileName)),
+      removeAvatar: () => save("avatarUrl", api.deleteAvatar()),
+    };
+  });
 }
 
 /** 全站共用的当前用户 store */

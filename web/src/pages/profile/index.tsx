@@ -272,7 +272,8 @@ export default function ProfilePage() {
         <TabsContent value="credits" className="profile-credits pt-2">
           <CreditsTab />
         </TabsContent>
-        <TabsContent value="profile" className="pt-2">
+        {/* 切换标签后仍保留待保存的昵称，网络失败时可以返回重试。 */}
+        <TabsContent value="profile" className="pt-2" keepMounted>
           <ProfileFormTab />
         </TabsContent>
         <TabsContent value="security" className="pt-2">

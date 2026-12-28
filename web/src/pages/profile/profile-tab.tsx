@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { LoaderCircle, Lock, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +28,7 @@ import {
   nicknameState,
   validateAvatarFile,
 } from "@/utils/profile/profile-rules";
+import { getCurrentUserId } from "@/utils/storage/user-id";
 import { ApiError } from "@/utils/requests/request";
 
 import { AvatarCropDialog, type CropSource } from "./avatar-crop-dialog";
@@ -38,43 +39,58 @@ const INVALID_PARAM_CODE = 10001;
 /** 卡片外框 */
 const CARD = "profile-surface grid min-w-0 gap-4";
 
-/**
- * 昵称表单：预填已保存的昵称，占位符与清空后的默认显示名一致；去掉首尾空白后 0–32 字，不能有控制字符；
- * 值有变化才能保存，保存中禁用并转圈。成功后身份卡与所有头像菜单同步刷新。
- */
+/** 离开昵称输入区时保存有效的新名字。清空需要明确提交，以免误删。 */
 function NicknameCard() {
   const { t } = useTranslation("profile");
   const me = useMeStore((state) => state.me);
   const updateNickname = useMeStore((state) => state.updateNickname);
-  const [value, setValue] = useState(me?.nickname ?? "");
+  const [draft, setDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState("");
-  const [prevNickname, setPrevNickname] = useState(me?.nickname);
+  const composing = useRef(false);
+  const value = draft ?? me?.nickname ?? "";
+  const changed = !!me && nicknameChanged(value, me.nickname);
 
-  /** 资料晚到或保存成功后，输入框跟着刷新 */
-  if (prevNickname !== me?.nickname) {
-    setPrevNickname(me?.nickname);
-    setValue(me?.nickname ?? "");
-  }
+  /** 输入框仍有焦点时直接刷新不会触发失焦提交。 */
+  useEffect(() => {
+    if (!changed && !saving) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [changed, saving]);
 
   if (!me) return <Skeleton className="h-56 rounded-xl" />;
 
   const state = nicknameState(value, me.username, me.id);
-  const message = serverError || state.message;
+  const canSave = state.ok && changed && !saving;
+  const hint =
+    changed && state.ok && value.trim()
+      ? t("nicknameUnsaved", { counter: state.message })
+      : state.message;
+  const message = saving ? t("saving") : serverError || hint;
   const invalid = !!serverError || !state.ok;
-  const canSave = !invalid && !saving && nicknameChanged(value, me.nickname);
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canSave) return;
+  const save = async () => {
+    if (!canSave || composing.current) return;
+    // 其他标签页可能已经换号，不能把旧页面的草稿写给新账号。
+    const account = getCurrentUserId();
+    if (account && account !== me.id) {
+      setServerError(t("nicknameAccountChanged"));
+      return;
+    }
     setSaving(true);
+    setServerError("");
     try {
       await updateNickname(value.trim());
+      if (useMeStore.getState().me?.id !== me.id) return;
+      setDraft(null);
       toast.success(t("nicknameUpdated"));
     } catch (error) {
-      if (error instanceof ApiError && error.code === INVALID_PARAM_CODE) {
-        setServerError(error.message);
-      }
+      setServerError(
+        error instanceof ApiError && error.code === INVALID_PARAM_CODE
+          ? error.message
+          : t("nicknameSaveFailed"),
+      );
     } finally {
       setSaving(false);
     }
@@ -83,7 +99,10 @@ function NicknameCard() {
   return (
     <form
       className={cn(CARD, "content-start grid-cols-1")}
-      onSubmit={submit}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
       noValidate
       aria-busy={saving}
     >
@@ -94,19 +113,41 @@ function NicknameCard() {
             {t("nicknameDescription")}
           </span>
         </div>
-        <Input
-          id="profile-nickname"
-          autoComplete="nickname"
-          placeholder={displayName({ id: me.id, username: me.username, nickname: "" })}
-          value={value}
-          disabled={saving}
-          aria-invalid={invalid}
-          aria-describedby="profile-nickname-description profile-nickname-hint"
-          onChange={(event) => {
-            setValue(event.target.value);
-            setServerError("");
+        <div
+          className="flex min-w-0 items-center gap-2"
+          onBlur={(event) => {
+            if (
+              event.relatedTarget instanceof Node &&
+              event.currentTarget.contains(event.relatedTarget)
+            )
+              return;
+            if (value.trim() && !serverError) void save();
           }}
-        />
+        >
+          <Input
+            onCompositionStart={() => {
+              composing.current = true;
+            }}
+            onCompositionEnd={() => {
+              composing.current = false;
+            }}
+            id="profile-nickname"
+            autoComplete="nickname"
+            placeholder={displayName({ id: me.id, username: me.username, nickname: "" })}
+            value={value}
+            readOnly={saving}
+            aria-invalid={invalid}
+            aria-describedby="profile-nickname-description profile-nickname-hint"
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setServerError("");
+            }}
+          />
+          <Button type="submit" className="h-10.5" disabled={!canSave}>
+            {saving && <LoaderCircle className="animate-spin" />}
+            {saving ? t("saving") : t("save")}
+          </Button>
+        </div>
         <p
           id="profile-nickname-hint"
           aria-live="polite"
@@ -136,10 +177,6 @@ function NicknameCard() {
           {t("usernameHint")}
         </p>
       </div>
-      <Button type="submit" className="justify-self-start" disabled={!canSave}>
-        {saving && <LoaderCircle className="animate-spin" />}
-        {saving ? t("saving") : t("save")}
-      </Button>
     </form>
   );
 }
@@ -273,12 +310,13 @@ function AvatarCard() {
 
 /** 资料 tab：昵称 + 头像 */
 export function ProfileTab() {
+  const userId = useMeStore((state) => state.me?.id);
   const failed = useMeStore((state) => !state.me && state.status === "error");
   if (failed) return null;
 
   return (
     <div className="profile-settings">
-      <NicknameCard />
+      <NicknameCard key={userId} />
       <AvatarCard />
     </div>
   );

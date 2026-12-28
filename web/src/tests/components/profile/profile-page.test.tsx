@@ -235,3 +235,95 @@ test("注册落点不拉取作品，进入概览才加载作品列表", async ()
     get.mockRestore();
   }
 });
+
+test("昵称失焦自动保存，未写入前提醒刷新，成功后身份卡和刷新读数一致", async () => {
+  const page = await openProfile(account);
+  const input = page.querySelector<HTMLInputElement>("#profile-nickname")!;
+  const saved = { ...account, nickname: "星河🐰" };
+  const patch = spyOn(service, "patch").mockResolvedValue(saved);
+  const refresh = () => window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  try {
+    input.focus();
+    await dom.type(input, " 星河🐰 ");
+    expect(refresh()).toBe(false);
+    await dom.act(async () => input.blur());
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(patch).toHaveBeenCalledWith("/me", { nickname: saved.nickname });
+    expect(page.querySelector("h1")?.textContent).toBe(saved.nickname);
+    expect(input.value).toBe(saved.nickname);
+    expect(refresh()).toBe(true);
+    input.focus();
+    await dom.act(async () => input.blur());
+    expect(patch).toHaveBeenCalledTimes(1);
+  } finally {
+    patch.mockRestore();
+  }
+});
+
+test("旧资料不覆盖昵称草稿，保存失败允许手动重试，清空须确认保存", async () => {
+  const page = await openProfile({ ...account, nickname: "旧名字" });
+  const input = page.querySelector<HTMLInputElement>("#profile-nickname")!;
+  const patch = spyOn(service, "patch")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce({ ...account, nickname: "新名字" })
+    .mockResolvedValueOnce(account);
+  try {
+    input.focus();
+    await dom.type(input, "新名字");
+    await dom.act(async () => useMeStore.getState().setMe(mapMe(account)));
+    expect(input.value).toBe("新名字");
+    await dom.act(async () => input.blur());
+    expect(page.querySelector("#profile-nickname-hint")?.textContent).toContain("保存失败");
+    expect(input.value).toBe("新名字");
+    await dom.click(button("保存"));
+    expect(page.querySelector("h1")?.textContent).toBe("新名字");
+    input.focus();
+    await dom.type(input, "");
+    await dom.act(async () => input.blur());
+    expect(patch).toHaveBeenCalledTimes(2);
+    await dom.click(button("保存"));
+    expect(patch).toHaveBeenLastCalledWith("/me", { nickname: "" });
+    expect(page.querySelector("h1")?.textContent).toBe(displayName(mapMe(account)));
+  } finally {
+    patch.mockRestore();
+  }
+});
+
+test("另一个标签页已切换账号时不会把草稿写给新账号", async () => {
+  const page = await openProfile(account);
+  const input = page.querySelector<HTMLInputElement>("#profile-nickname")!;
+  const patch = spyOn(service, "patch").mockResolvedValue({ ...account, id: 74 });
+  try {
+    input.focus();
+    await dom.type(input, "小风");
+    localStorage.setItem(
+      "video_design_token",
+      "demo." + btoa(JSON.stringify({ user_id: 74 })) + ".demo",
+    );
+    await dom.act(async () => input.blur());
+    expect(patch).not.toHaveBeenCalled();
+    expect(page.querySelector("#profile-nickname-hint")?.textContent).toContain("账号已切换");
+  } finally {
+    patch.mockRestore();
+  }
+});
+
+test("切换到安全页时保存失败，返回后保留草稿和重试提示", async () => {
+  const page = await openProfile(account);
+  const input = page.querySelector<HTMLInputElement>("#profile-nickname")!;
+  const request = Promise.withResolvers<BackendMeDto>();
+  const patch = spyOn(service, "patch").mockReturnValueOnce(request.promise);
+  try {
+    input.focus();
+    await dom.type(input, "小风");
+    await dom.act(async () => input.blur());
+    expect(patch).toHaveBeenCalledTimes(1);
+    await dom.click(button("安全"));
+    await dom.act(async () => request.reject(new Error("offline")));
+    await dom.click(button("资料"));
+    expect(page.querySelector<HTMLInputElement>("#profile-nickname")?.value).toBe("小风");
+    expect(page.querySelector("#profile-nickname-hint")?.textContent).toContain("保存失败");
+  } finally {
+    patch.mockRestore();
+  }
+});
