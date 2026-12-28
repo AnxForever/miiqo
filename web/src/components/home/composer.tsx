@@ -91,7 +91,8 @@ export function Composer({
   const drag = useFileInput(page && !covered && !media.editor && !sending, media.add);
   const disabled = sending || guest || !state.canSend;
   const actionLabel = sending ? t("miiqo.generating") : t("miiqo.generate");
-  const suggestReference = !refs.length && media.limits.accepted.length > 0;
+  const waitingForModel = page && !model && (status === "idle" || status === "loading");
+  const suggestReference = !refs.length && (waitingForModel || media.limits.accepted.length > 0);
   const placeholder =
     mode === "audio"
       ? t("composer.placeholder")
@@ -301,7 +302,11 @@ export function Composer({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {status === "error" && page ? (
+          {waitingForModel ? (
+            <span className="mq-pending-model" role="status">
+              <span className="sr-only">{t("modelMenu.loading")}</span>
+            </span>
+          ) : status === "error" && page ? (
             <button type="button" className={BAR_BUTTON} onClick={() => void generation.reload()}>
               <RotateCcw className="size-4" />
               <span className="truncate">{t("miiqo.loadError")}</span>
@@ -317,6 +322,7 @@ export function Composer({
             />
           )}
         </div>
+        {waitingForModel && <span className="mq-params mq-pending-params" aria-hidden="true" />}
         {model &&
           (page ? (
             <QuickParams
@@ -338,7 +344,7 @@ export function Composer({
           ))}
 
         <div className={page ? "mq-actions" : "ml-auto flex shrink-0 items-center gap-2"}>
-          {cost}
+          {waitingForModel ? <span className="mq-pending-cost" aria-hidden="true" /> : cost}
           <motion.button
             type="submit"
             whileTap={TAP}

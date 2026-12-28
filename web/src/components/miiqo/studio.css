@@ -542,6 +542,41 @@ body:has(.mq-sky) {
   gap: 12px;
   margin-inline-start: auto;
 }
+/** 模型未返回时沿用工具栏原有分栏，保留型号、参数和报价的位置。 */
+.mq-pending-model,
+.mq-pending-params {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+  height: var(--tool-size);
+  gap: 12px;
+  padding-inline: 8px;
+}
+.mq-pending-model::before,
+.mq-pending-model::after,
+.mq-pending-params::before,
+.mq-pending-params::after,
+.mq-pending-cost {
+  content: "";
+  width: 28px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--control);
+}
+.mq-pending-model::before {
+  width: 20px;
+  height: 20px;
+}
+.mq-pending-model::after {
+  width: 100px;
+}
+.mq-pending-params::before {
+  width: 74px;
+}
+.mq-pending-params::after {
+  width: 48px;
+}
 .mq .mq-cost {
   gap: 4px;
   font-weight: 550;

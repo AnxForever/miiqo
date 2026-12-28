@@ -198,6 +198,9 @@ export default function Login() {
             <button className="mq-login" type="button" onClick={openLogin}>
               {t("header.login")}
             </button>
+            {config === undefined && (
+              <span className="mq-register-placeholder" aria-hidden="true" />
+            )}
             {registerOpen && (
               <button
                 className="mq-register"

@@ -6,6 +6,54 @@
     <link rel="apple-touch-icon" href="/miiqo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Miiqo</title>
+    <script id="miiqo-home-preload">
+      (() => {
+        const assets = document.currentScript.dataset.assets;
+        if (!assets) return;
+        const { images, base, api } = JSON.parse(assets);
+        const query = new URLSearchParams(location.search);
+        if (
+          location.pathname !== new URL(base, location.href).pathname ||
+          query.has("create") ||
+          query.has("tab") ||
+          query.has("next")
+        )
+          return;
+        function preload(href, as = "image") {
+          if (!href) return;
+          const link = document.createElement("link");
+          link.rel = "preload";
+          link.as = as;
+          if (as === "fetch") link.crossOrigin = "anonymous";
+          link.href = href;
+          document.head.append(link);
+        }
+        // 只预取同源游客的公开数据，表单与报价仍由原请求层读取和校验。
+        try {
+          if (api === "/api/v1" && !localStorage.getItem("video_design_token")) {
+            const mode = JSON.parse(localStorage.getItem("vc.composer.prefs") || "null")?.mode;
+            const kind = mode === "video" || mode === "audio" ? mode : "image";
+            preload(api + "/auth/config", "fetch");
+            preload(api + "/preview-models?kind=" + kind, "fetch");
+          }
+        } catch {
+          // 禁止存储时沿用应用自己的请求。
+        }
+        preload(base + "miiqo.png");
+        preload(images["miiqo-sky"]);
+        if (innerHeight < 560) return;
+        // 按首页默认侧栏和边距估算画廊可用宽度，匹配两列、三列和四列的第一张图。
+        const width = innerWidth < 768 ? innerWidth - 40 : innerWidth * 0.938 - 248;
+        const row =
+          width > 920
+            ? ["vinyl", "harbin", "fitting"]
+            : width > 590
+              ? ["watchmaker", "cyanotype"]
+              : ["harbin"];
+        preload(images.lighthouse);
+        row.forEach((name) => preload(images[name]));
+      })();
+    </script>
     <meta
       name="description"
       content="Miiqo 是 AI 图片与视频创作平台，支持文字生成、参考素材、分镜和画布编辑。"

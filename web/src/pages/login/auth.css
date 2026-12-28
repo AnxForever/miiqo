@@ -188,6 +188,13 @@
   flex-shrink: 0;
   gap: 6px;
 }
+/** 和登录按钮共用等宽网格列，配置返回前保持按钮组宽度与登录配色。 */
+.mq-register-placeholder {
+  pointer-events: none;
+  border-radius: 999px;
+  background: var(--frost);
+  opacity: 0.5;
+}
 .mq-guest-auth button:is(.mq-login, .mq-register) {
   display: inline-flex;
   align-items: center;
@@ -267,7 +274,8 @@
   }
 }
 @media (max-width: 380px) {
-  [data-slot="site-header"]:has(.mq-register) :is([data-slot="guest-balance"], [role="separator"]) {
+  [data-slot="site-header"]:has(.mq-register, .mq-register-placeholder)
+    :is([data-slot="guest-balance"], [role="separator"]) {
     display: none;
   }
 }

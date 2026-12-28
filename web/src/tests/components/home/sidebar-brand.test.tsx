@@ -28,15 +28,24 @@ test("侧栏品牌链接展示 Miiqo Agent，折叠时只隐藏品牌文字", ()
 test("手机左上角兔子打开侧栏，桌面沿用独立折叠按钮", async () => {
   const dom = await installDom();
   try {
-    for (const width of [390, 1366]) {
+    for (const width of [390, 767, 768, 1366]) {
       Object.defineProperty(dom.win, "innerWidth", { value: width, configurable: true });
+      let firstFrame: boolean | undefined;
       const view = await dom.mount(
-        <SidebarProvider>
+        <SidebarProvider
+          ref={(node) => {
+            if (node)
+              firstFrame ??= !!node.querySelector(
+                '[data-slot="sidebar-trigger"] [data-variant="rabbit"]',
+              );
+          }}
+        >
           <HomeSidebarTrigger />
         </SidebarProvider>,
       );
       try {
         const trigger = view.container.querySelector('[data-slot="sidebar-trigger"]');
+        expect(firstFrame).toBe(width < 768);
         expect(trigger).not.toBeNull();
         expect(!!trigger?.querySelector('[data-variant="rabbit"]')).toBe(width < 768);
         if (width < 768) {

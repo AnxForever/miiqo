@@ -26,7 +26,9 @@ type Language = "zh" | "en";
 const filters = ["all", "photo", "design", "art", "miniature", "video"] as const;
 
 function imagePath(idea: Prompt, full: boolean) {
-  return import.meta.env.BASE_URL + "inspiration/" + idea.image + (full ? ".jpg" : ".webp");
+  /** 原图只在详情中加载。缩略图交给 Vite 生成带内容哈希的地址，复访无需重新验证。 */
+  if (full) return import.meta.env.BASE_URL + "inspiration/" + idea.image + ".jpg";
+  return new URL(`../../assets/inspiration/${idea.image}.webp`, import.meta.url).href;
 }
 
 function Artwork({ idea, full = false }: { idea: Idea; full?: boolean }) {

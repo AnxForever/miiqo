@@ -22,6 +22,58 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
+      name: "miiqo-entry-preloads",
+      apply: "build",
+      transformIndexHtml: {
+        order: "post",
+        handler(html, { path: page, bundle }) {
+          if (page !== "/index.html" || !bundle) return;
+          const files = Object.keys(bundle);
+          const base = process.env.VITE_PUBLIC_PATH ?? "/";
+          const locale = files.find((file) => /\/zh-CN-.*\.js$/.test(file));
+          /** 按瀑布流的列首取图，目录重排时一并核对两列、三列和四列的首行。 */
+          const images: Record<string, string> = {};
+          for (const name of [
+            "miiqo-sky",
+            "lighthouse",
+            "harbin",
+            "watchmaker",
+            "cyanotype",
+            "vinyl",
+            "fitting",
+          ]) {
+            const asset = files.find(
+              (file) => file.startsWith("assets/" + name + "-") && file.endsWith(".webp"),
+            );
+            if (asset) images[name] = base + asset;
+          }
+          /** 在样式表之前发现首屏资源。没有入口提示的页面仍由原组件按需加载。 */
+          const data = JSON.stringify({
+            images,
+            base,
+            api: process.env.VITE_API_BASE_URL,
+          }).replaceAll("<", "\\u003c");
+          return {
+            html: html.replace(
+              'id="miiqo-home-preload"',
+              () =>
+                'id="miiqo-home-preload" data-assets=\'' + data.replaceAll("'", "\\u0027") + "'",
+            ),
+            /** 每种界面语言都使用中文作为回退。 */
+            tags: locale
+              ? [
+                  {
+                    tag: "link",
+                    attrs: { rel: "modulepreload", crossorigin: true, href: base + locale },
+                    injectTo: "head" as const,
+                  },
+                ]
+              : [],
+          };
+        },
+      },
+    },
+    {
       name: "miiqo-public-contact",
       transformIndexHtml: {
         order: "pre",

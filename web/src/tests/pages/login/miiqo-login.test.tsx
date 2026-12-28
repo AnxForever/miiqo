@@ -1014,6 +1014,26 @@ test("直达注册页的新用户验证成功后只创建一次，无草稿时�
   );
 });
 
+test.each([true, false])(
+  "入口配置待定时登录可用且注册仅占位，返回后按开关展示（%s）",
+  async (register) => {
+    const gate = Promise.withResolvers<void>();
+    await open("/", { ...entryOptions, register, authReady: gate.promise });
+    const login = field(".mq-login");
+    expect(login).toHaveProperty("disabled", false);
+    expect(field(".mq-register")).toBeNull();
+    expect(field(".mq-guest-auth > span[aria-hidden=true]")).toBeTruthy();
+    expect(document.querySelectorAll(".mq-guest-auth button")).toHaveLength(1);
+    await dom.click(login);
+    expect(field('[data-slot="auth-stage"]')).toBeTruthy();
+    await dom.act(async () => gate.resolve());
+    expect(field(".mq-login") === login).toBe(true);
+    expect(field(".mq-guest-auth > span[aria-hidden=true]")).toBeNull();
+    expect(!!field(".mq-register")).toBe(register);
+    expect(post).not.toHaveBeenCalled();
+  },
+);
+
 test("入口配置返回前避免先弹密码框再丢掉用户已经输入的内容", async () => {
   const gate = Promise.withResolvers<void>();
   await open("/login", { ...entryOptions, authReady: gate.promise });
