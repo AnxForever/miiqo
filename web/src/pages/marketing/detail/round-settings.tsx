@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { Project, Round } from "@/api/marketing/type";
 import { ModelMenu } from "@/components/drama/video-model-menu";
 import { ChipPopover } from "@/components/drama/pickers";
+import { ModelLogo } from "@/components/model-logo";
 import { useRemoteModels } from "@/hooks/use-models";
 import { cn } from "@/lib/utils";
 import { modelSummary } from "@/utils/drama/video-models";
@@ -123,8 +124,14 @@ export function RoundSettingsMenus({
   return (
     <>
       {disabled ? (
-        <span className="ring-chrome-border text-foreground/85 inline-flex h-8 items-center rounded-full px-3 text-[13px] ring-1">
-          {current?.label ?? settings.videoModel}
+        <span className="ring-chrome-border text-foreground/85 inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full px-3 text-[13px] ring-1">
+          <ModelLogo
+            modelKey={settings.videoModel}
+            vendor={current?.vendor}
+            name={current?.label ?? settings.videoModel}
+            className="size-5 rounded-md"
+          />
+          <span className="truncate">{current?.label ?? settings.videoModel}</span>
         </span>
       ) : (
         <ModelMenu

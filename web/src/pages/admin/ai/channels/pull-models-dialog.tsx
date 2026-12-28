@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
+import { ModelLogo } from "@/components/model-logo";
 import { importChannelModels, pullChannelModels } from "@/api/admin/ai";
 import type { ChannelOption, PulledModel } from "@/api/admin/ai/type.d";
 import { Notice } from "@/components/admin-ui/notice";
@@ -274,7 +275,8 @@ function PulledChip({
       className="hover:bg-muted/60 flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 font-normal"
     >
       <Checkbox id={id} checked={checked} onCheckedChange={(next) => onChange(next === true)} />
-      <span className="font-mono text-xs break-all">{item.id}</span>
+      <ModelLogo modelKey={item.id} name={item.id} className="size-5 rounded-md" />
+      <span className="min-w-0 font-mono text-xs break-all">{item.id}</span>
       {item.exists && <Tag>已存在</Tag>}
     </Label>
   );

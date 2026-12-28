@@ -1,7 +1,7 @@
 import { FlaskConical } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { VendorAvatar } from "@/components/admin-ui/vendor-avatar";
+import { ModelLogo } from "@/components/model-logo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,10 +49,10 @@ export function ModelTestDialog({
     >
       <DialogContent className="flex h-[min(88svh,820px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <div className="flex items-start gap-3 border-b px-6 py-4 pr-12">
-          <VendorAvatar
+          <ModelLogo
             vendor={body ? readModelString(body, "vendor") : ""}
             name={label || "?"}
-            seed={ws.modelKey}
+            modelKey={ws.modelKey}
           />
           <div className="min-w-0 flex-1">
             <DialogTitle className="text-base font-semibold">

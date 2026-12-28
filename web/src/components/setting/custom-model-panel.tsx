@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { KeyRound, Pencil, Plus, Server, Trash2 } from "lucide-react";
 
+import { ModelLogo } from "@/components/model-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -219,6 +220,7 @@ export function CustomModelPanel({ kinds }: CustomModelPanelProps) {
             key={model.id}
             className="group flex items-center gap-3 rounded-xl border bg-muted/15 p-3 transition-colors hover:bg-muted/30"
           >
+            <ModelLogo modelKey={model.modelId} name={model.label} className="size-7" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{model.label}</div>
               <div className="text-muted-foreground truncate text-xs">

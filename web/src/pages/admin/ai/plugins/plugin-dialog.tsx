@@ -9,7 +9,6 @@ import {
   Plus,
   Sparkles,
   Trash2,
-  Boxes,
 } from "lucide-react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -37,6 +36,7 @@ import {
   FormSectionHeader,
   FormSectionTitle,
 } from "@/components/admin-ui/form-section";
+import { ModelLogo } from "@/components/model-logo";
 import { InitialAvatar } from "@/components/admin-ui/initial-avatar";
 import { Tag } from "@/components/admin-ui/tag";
 import { UnderlineTab, UnderlineTabs } from "@/components/admin-ui/underline-tabs";
@@ -518,7 +518,12 @@ function PluginDetailContent({
                               })}
                               className="bg-background hover:bg-accent inline-flex items-center gap-1 rounded-md border px-2 py-0.5"
                             >
-                              <Boxes className="size-3" />
+                              <ModelLogo
+                                modelKey={model.key}
+                                vendor={model.vendor}
+                                name={modelName(model)}
+                                className="size-4 rounded-[5px]"
+                              />
                               {modelName(model)}
                             </Link>
                           ))}

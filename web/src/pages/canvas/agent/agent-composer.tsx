@@ -50,6 +50,7 @@ function AgentModelMenu({
           )}
         >
           <ModelLogo
+            modelKey={current?.key}
             vendor={current?.vendor}
             name={current?.name ?? ""}
             className="size-4 rounded-[5px]"
@@ -88,7 +89,7 @@ function AgentModelMenu({
               }}
               className="hover:bg-chrome-hover focus-visible:ring-node-ring/60 flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] outline-none focus-visible:ring-2"
             >
-              <ModelLogo vendor={m.vendor} name={m.name} className="size-7" />
+              <ModelLogo modelKey={m.key} vendor={m.vendor} name={m.name} className="size-7" />
               <span className="min-w-0 flex-1">
                 <span className="block wrap-anywhere">{m.name}</span>
                 {vendorOf(m.vendor) && (
