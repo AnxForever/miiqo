@@ -90,6 +90,8 @@ docker compose logs agent plugin-runner | grep '<编号>'
 
 ## 接口
 
+米可部署（`server.miiqo_host=miiqo.cn`）的各注册入口共用域名限制。后台关闭「仅允许 Gmail」后，新账号使用 qq.com、163.com、126.com、gmail.com、outlook.com 或 hotmail.com 原始邮箱，不接受加号别名。已有账号的登录、邮箱验证码和找回密码仍使用原地址。
+
 米可站点（`server.miiqo_host=miiqo.cn`）启动时及每 5 分钟查询 11lab.cn 生图组和 v.11lab.cn 默认组的公开报价。仅已启用且渠道、型号、计费规则匹配的 GPT Image 2、2.5、2.6、Muse Image 2、Muse Video 2 参与同步。按站点汇率和分组倍率换算，1 元等于 100 根胡萝卜，不叠加助手默认加价。缺价、非整数、未知计费规则和订阅模型保留原价。售价变化与审计同事务写入。
 
 - `GET /api/v1/admin/settings/pricing/sync` 供管理员读取最近一次完成的核价报告。

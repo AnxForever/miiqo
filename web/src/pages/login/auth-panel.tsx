@@ -344,7 +344,7 @@ export function AuthPanel({
             <RegisterForm
               resumeDraft={showDraft}
               needCode={config?.email_verify_required ?? true}
-              emailDomain={config?.register_email_domain}
+              emailDomain={config?.register_email_domain ?? config?.register_email_domains}
               onSuccess={onRegistered}
               onSignIn={signInWithEmail}
               onSubmittingChange={setRegistering}

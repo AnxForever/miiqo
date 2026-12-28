@@ -32,6 +32,8 @@ export interface AuthConfig {
   email_verify_required: boolean;
   /** 当前站点注册允许的邮箱域名，省略时不限。 */
   register_email_domain?: string;
+  /** 公用注册域名列表，既有用户登录不受影响。 */
+  register_email_domains?: string[];
 }
 
 /** 注册请求参数 */

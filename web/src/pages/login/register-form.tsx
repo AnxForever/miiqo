@@ -44,7 +44,7 @@ export function RegisterForm({
 }: {
   needCode: boolean;
   resumeDraft?: boolean;
-  emailDomain?: string;
+  emailDomain?: string | string[];
   onSuccess: (firstUser: boolean) => void;
   onSignIn?: (email: string) => void;
   onSubmittingChange?: (busy: boolean) => void;
@@ -59,7 +59,7 @@ export function RegisterForm({
   const { emailInput, sending, remaining, switchAddress, isPending, isCurrent, send } =
     useEmailCode(values.email);
   const emailError = validateRegisterEmail(values.email, emailDomain);
-  const emailExample = emailDomain ? `you@${emailDomain}` : t("register.email");
+  const emailExample = typeof emailDomain === "string" ? `you@${emailDomain}` : t("register.email");
   const changeEmail = (input: string) => {
     const email = input.trim();
     if (!switchAddress(email)) {
@@ -166,7 +166,9 @@ export function RegisterForm({
               id="reg-domain"
               className="min-w-0 text-right text-xs leading-relaxed wrap-anywhere text-[color:var(--faint)]"
             >
-              {t("register.domainHint", { domain: emailDomain })}
+              {typeof emailDomain === "string"
+                ? t("register.domainHint", { domain: emailDomain })
+                : t("register.personalHint")}
             </span>
           )
         }

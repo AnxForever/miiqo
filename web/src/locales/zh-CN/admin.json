@@ -395,7 +395,7 @@
     "validRange": "范围 {{min}} 到 {{max}}",
     "nonnegative": "请输入不小于 0 的有效整数",
     "gmailPreview": "仅限 @gmail.com 邮箱",
-    "emailPreview": "已解除 Gmail 限制",
+    "emailPreview": "仅限 QQ、163、126、Gmail、Outlook 和 Hotmail",
     "activeCap": "进行中及排队任务上限",
     "capacityHint": "任务总上限为默认并发上限乘以排队倍数。达到上限后，需等已有任务结束才能继续提交。"
   },

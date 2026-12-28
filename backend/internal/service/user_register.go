@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
 
@@ -37,10 +38,11 @@ func WithRegistrationHost(ctx context.Context, host string) context.Context {
 
 // registerState 汇总注册开关、邮箱白名单和验证码要求。
 type registerState struct {
-	open           bool   // 当前是否开放注册
-	verifyRequired bool   // 注册是否需要邮箱验证码
-	smtpOn         bool   // SMTP 是否已启用
-	emailDomain    string // 当前入口允许的注册邮箱域名，空值表示不限
+	open           bool     // 当前是否开放注册
+	verifyRequired bool     // 注册是否需要邮箱验证码
+	smtpOn         bool     // SMTP 是否已启用
+	emailDomain    string   // 当前入口允许的注册邮箱域名，空值表示不限
+	emailDomains   []string // 共用账号库的入口同时执行
 }
 
 // loadRegisterState 读取注册开关、入口域名限制和邮箱验证要求：
@@ -62,14 +64,27 @@ func (s *UserService) loadRegisterState(ctx context.Context) (registerState, err
 	}
 	st := registerState{open: settings.RegisterEnabled, verifyRequired: smtpOn && n > 0, smtpOn: smtpOn}
 	isMiiqo := s.MiiqoHost != "" && ctx.Value(registrationHostKey{}) == s.MiiqoHost
+	// 米可与旧入口共用用户和赠送额度，域名策略不能由请求的 Host 决定。
+	if s.MiiqoHost == "miiqo.cn" {
+		st.emailDomains = []string{"qq.com", "163.com", "126.com", "gmail.com", "outlook.com", "hotmail.com"}
+		isMiiqo = true
+	}
 	if isMiiqo && (settings.MiiqoGmailOnly == nil || *settings.MiiqoGmailOnly) {
 		st.emailDomain = "gmail.com"
+		st.emailDomains = nil
 	}
 	return st, nil
 }
 
 // checkEmail 在发码和建号前都校验完整域名，避免旧验证码或免验证码路径绕过限制。
 func (st registerState) checkEmail(email string) error {
+	if len(st.emailDomains) > 0 {
+		local, domain, ok := strings.Cut(normalizeEmail(email), "@")
+		if !ok || local == "" || strings.Contains(local, "+") || !slices.Contains(st.emailDomains, domain) {
+			return errcode.ErrInvalidParams.WithText("errors.auth.personalEmail", "请使用 QQ、163、126、Gmail、Outlook 或 Hotmail 的原始邮箱地址注册，暂不支持加号别名", nil)
+		}
+		return nil
+	}
 	if st.emailDomain == "" {
 		return nil
 	}
@@ -91,7 +106,7 @@ func (s *UserService) AuthConfig(ctx context.Context) (*model.AuthConfigView, er
 		GoogleClientID:    s.googleClientID(ctx),
 		EmailEntryEnabled: s.emailEntryEnabled(ctx, st),
 		EmailLoginEnabled: st.smtpOn && s.LoginCodes != nil,
-		RegisterEnabled:   st.open, EmailVerifyRequired: st.verifyRequired, RegisterEmailDomain: st.emailDomain,
+		RegisterEnabled:   st.open, EmailVerifyRequired: st.verifyRequired, RegisterEmailDomain: st.emailDomain, RegisterEmailDomains: st.emailDomains,
 	}, nil
 }
 

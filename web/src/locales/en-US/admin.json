@@ -395,7 +395,7 @@
     "validRange": "Use an integer from {{min}} to {{max}}",
     "nonnegative": "Enter a valid non-negative integer",
     "gmailPreview": "Only @gmail.com addresses",
-    "emailPreview": "Gmail restriction off",
+    "emailPreview": "QQ, 163, 126, Gmail, Outlook and Hotmail only",
     "activeCap": "Active and queued tasks",
     "capacityHint": "The concurrent limit times the queue multiplier caps outstanding tasks. Once the cap is reached, a task must finish before another can start."
   },
