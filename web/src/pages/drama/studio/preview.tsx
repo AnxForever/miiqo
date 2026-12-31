@@ -1,10 +1,10 @@
 import { useSharedWorkspace } from "@/hooks/use-shared-workspace";
-import { AnimatePresence, motion } from "motion/react";
-import { Clapperboard } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Clapperboard } from "lucide-react";
 
 import { VideoPoster } from "@/components/canvas/media-preview";
-import { EASE_OUT } from "@/lib/motion";
+import { DURATION, EASE_OUT } from "@/lib/motion";
 import { TaskGenerationStatus } from "@/components/generation-status";
 import { cn } from "@/lib/utils";
 import { playableTake } from "@/utils/drama/segments";
@@ -29,6 +29,7 @@ const aspectValue = (ratio: string) => {
  * 换片段时淡入淡出；没有画面时只有一团琥珀色的暗光。
  */
 function Ambient({ src }: { src: string | null }) {
+  const reduced = useReducedMotion();
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       <div
@@ -42,11 +43,11 @@ function Ambient({ src }: { src: string | null }) {
         {src && (
           <motion.div
             key={src}
-            initial={{ opacity: 0 }}
+            initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 0.32 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.8, ease: EASE_OUT }}
-            className="absolute -inset-[15%] blur-[80px] saturate-150"
+            transition={{ duration: reduced ? 0 : DURATION.slow, ease: EASE_OUT }}
+            className="absolute -inset-[12%] will-change-[opacity] blur-3xl saturate-150"
           >
             <VideoPoster src={src} />
           </motion.div>
