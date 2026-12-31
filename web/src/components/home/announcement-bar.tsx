@@ -196,7 +196,7 @@ export function AnnouncementBar({
         <button
           type="button"
           data-rotation={items.length > 1 ? "multiple" : "single"}
-          className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/50 grid size-7 place-items-center rounded-full outline-none focus-visible:ring-2"
+          className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/50 grid size-7 place-items-center rounded-full transition-[background-color,color,transform] duration-[120ms] ease-[cubic-bezier(0.2,0,0,1)] outline-none focus-visible:ring-2 active:scale-[0.94] motion-reduce:transition-none"
           aria-label={t(stopped ? "announcement.play" : "announcement.pause")}
           title={t(stopped ? "announcement.play" : "announcement.pause")}
           onClick={() => {
@@ -215,7 +215,7 @@ export function AnnouncementBar({
           aria-label={t("announcement.close")}
           title={t("announcement.close")}
           onClick={close}
-          className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/50 grid size-7 shrink-0 place-items-center rounded-full outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2"
+          className="text-muted-foreground hover:bg-chrome-hover hover:text-foreground focus-visible:ring-ring/50 grid size-7 shrink-0 place-items-center rounded-full transition-[background-color,color,transform] duration-[120ms] ease-[cubic-bezier(0.2,0,0,1)] outline-none focus-visible:ring-2 active:scale-[0.94] motion-reduce:transition-none"
         >
           <X className="size-3.5" />
         </button>

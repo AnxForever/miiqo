@@ -9,6 +9,7 @@ import { LanguageSwitcher } from "@/components/language-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { HomeSidebarTrigger } from "@/components/home/sidebar-nav";
 import { useAnnouncements } from "@/hooks/use-announcements";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { CreditsMenu } from "@/components/canvas-workbench/canvas-account-toolbar";
 
@@ -23,6 +24,7 @@ import { CreditsMenu } from "@/components/canvas-workbench/canvas-account-toolba
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const announcements = useAnnouncements();
+  const isWide = useMediaQuery("(min-width: 1024px)");
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -33,32 +35,41 @@ export function SiteHeader() {
   }, []);
 
   return (
-    <header
-      data-slot="site-header"
-      className={cn(
-        "bg-background/80 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-transparent px-4 backdrop-blur-xl transition-colors duration-150 md:rounded-t-[22px] md:px-5",
-        scrolled && "border-border",
-      )}
-    >
-      <HomeSidebarTrigger />
-      <div
-        id={SITE_HEADER_CENTER_ID}
-        className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 justify-center"
-      />
-      {announcements.visible.length > 0 && (
-        <div className="announcement-float pointer-events-none absolute top-1/2 left-1/2 z-10 flex w-[min(36rem,calc(100%-22rem))] -translate-x-1/2 -translate-y-1/2 justify-center transition-[opacity,visibility] duration-150 max-md:top-[calc(100%+0.375rem)] max-md:w-[calc(100%-2rem)] max-md:translate-y-0">
-          <div className="pointer-events-auto flex max-w-full min-w-0">
+    <>
+      <header
+        data-slot="site-header"
+        className={cn(
+          "bg-background/80 sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-transparent px-4 backdrop-blur-xl transition-colors duration-150 motion-reduce:transition-none md:rounded-t-[22px] md:px-5",
+          scrolled && "border-border",
+        )}
+      >
+        <HomeSidebarTrigger />
+        <div
+          id={SITE_HEADER_CENTER_ID}
+          className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 justify-center"
+        />
+        {announcements.visible.length > 0 && isWide && (
+          <div className="announcement-float pointer-events-none absolute top-1/2 left-1/2 z-10 flex w-[min(36rem,calc(100%-24rem))] -translate-x-1/2 -translate-y-1/2 justify-center transition-[opacity,visibility] duration-150 motion-reduce:transition-none">
+            <div className="pointer-events-auto flex max-w-full min-w-0">
+              <AnnouncementBar items={announcements.visible} onClose={announcements.close} />
+            </div>
+          </div>
+        )}
+        <div className="flex-1" />
+        <ChromePill>
+          <LanguageSwitcher className="rounded-full max-sm:[&_span]:hidden" />
+          {pathname === "/" ? <SceneMenu /> : <ThemeToggle />}
+          <ChromeSeparator />
+          <CreditsMenu />
+        </ChromePill>
+      </header>
+      {announcements.visible.length > 0 && !isWide && (
+        <div className="flex justify-center px-4 pt-1.5 pb-1">
+          <div className="flex max-w-full min-w-0">
             <AnnouncementBar items={announcements.visible} onClose={announcements.close} />
           </div>
         </div>
       )}
-      <div className="flex-1" />
-      <ChromePill>
-        <LanguageSwitcher className="rounded-full max-sm:[&_span]:hidden" />
-        {pathname === "/" ? <SceneMenu /> : <ThemeToggle />}
-        <ChromeSeparator />
-        <CreditsMenu />
-      </ChromePill>
-    </header>
+    </>
   );
 }
