@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { DialogSession } from "@/components/dialog-session";
 import { OptionSelect } from "@/components/option-select";
@@ -12,14 +13,16 @@ import { shotImageState } from "@/utils/storyboard/shot-image";
 import { formatShotNumber } from "@/utils/storyboard/shots";
 
 function SharedMedia({ src, kind }: { src?: string | null; kind?: MediaType }) {
+  const { t } = useTranslation("canvas");
   const [failed, setFailed] = useState(false);
-  if (!src) return <span className="text-muted-foreground">素材不可用</span>;
+  if (!src)
+    return <span className="text-muted-foreground">{t("sharedDetails.mediaUnavailable")}</span>;
   if (failed)
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-muted-foreground">素材不可用</span>
+        <span className="text-muted-foreground">{t("sharedDetails.mediaUnavailable")}</span>
         <Button type="button" variant="ghost" size="sm" onClick={() => setFailed(false)}>
-          重试
+          {t("sharedDetails.retry")}
         </Button>
       </div>
     );
@@ -65,6 +68,7 @@ export function SharedNodeDetails({
 }
 
 function SharedNodeDetailsBody({ data }: { data: CanvasNodeData }) {
+  const { t } = useTranslation("canvas");
   const [selected, setSelected] = useState<string>();
   const outputs = readOutputs(data);
   const output =
@@ -81,16 +85,16 @@ function SharedNodeDetailsBody({ data }: { data: CanvasNodeData }) {
       </DialogHeader>
       {outputs.length > 1 && (
         <label className="flex items-center gap-2">
-          历史结果
+          {t("sharedDetails.outputs")}
           <OptionSelect
-            aria-label="历史结果"
+            aria-label={t("sharedDetails.outputs")}
             size="sm"
             className="w-auto"
             value={output?.id ?? outputs[0]!.id}
             onValueChange={setSelected}
             options={outputs.map((item, index) => ({
               value: item.id,
-              label: `第 ${index + 1} 版`,
+              label: t("sharedDetails.outputVersion", { index: index + 1 }),
             }))}
           />
         </label>
@@ -98,7 +102,7 @@ function SharedNodeDetailsBody({ data }: { data: CanvasNodeData }) {
       {src && <SharedMedia key={src} src={src} kind={output?.mediaType ?? data.mediaType} />}
       {prompt && (
         <div className="space-y-1">
-          <strong>提示词</strong>
+          <strong>{t("sharedDetails.prompt")}</strong>
           <p className="whitespace-pre-wrap break-words">{prompt}</p>
         </div>
       )}
@@ -119,26 +123,21 @@ function SharedNodeDetailsBody({ data }: { data: CanvasNodeData }) {
       )}
       {references.length > 0 && (
         <div className="space-y-2">
-          <strong>参考素材</strong>
+          <strong>{t("sharedDetails.references")}</strong>
           {references.map(([key, item]) => (
             <SharedMedia key={`${key}:${item.url}`} src={item.url} kind={item.mediaType} />
           ))}
         </div>
       )}
       {!src && !prompt && !character && references.length === 0 && (
-        <p className="text-muted-foreground">暂无已保存的内容</p>
+        <p className="text-muted-foreground">{t("sharedDetails.empty")}</p>
       )}
     </>
   );
 }
 
-export function SharedDetailsButton({
-  data,
-  label = "查看详情",
-}: {
-  data: CanvasNodeData;
-  label?: string;
-}) {
+export function SharedDetailsButton({ data, label }: { data: CanvasNodeData; label?: string }) {
+  const { t } = useTranslation("canvas");
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -149,7 +148,7 @@ export function SharedDetailsButton({
         className="nodrag nopan pointer-events-auto"
         onClick={() => setOpen(true)}
       >
-        {label}
+        {label ?? t("sharedDetails.viewDetails")}
       </Button>
       <SharedNodeDetails data={data} open={open} onClose={() => setOpen(false)} />
     </>
@@ -165,6 +164,7 @@ export function SharedStoryboardDialog({
   board: NodeStoryboard;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("canvas");
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -179,15 +179,15 @@ export function SharedStoryboardDialog({
             <thead className="bg-muted">
               <tr>
                 {[
-                  "镜号",
-                  "分镜图",
-                  "景别",
-                  "运镜",
-                  "画面描述",
-                  "动作 / 走位",
-                  "对白",
-                  "时长",
-                  "视频",
+                  t("sharedDetails.shotNo"),
+                  t("sharedDetails.storyboardImage"),
+                  t("sharedDetails.shotSize"),
+                  t("sharedDetails.cameraMove"),
+                  t("sharedDetails.sceneDesc"),
+                  t("sharedDetails.action"),
+                  t("sharedDetails.dialogue"),
+                  t("sharedDetails.duration"),
+                  t("sharedDetails.video"),
                 ].map((label) => (
                   <th key={label} scope="col" className="p-2">
                     {label}
@@ -208,6 +208,7 @@ export function SharedStoryboardDialog({
 }
 
 function SharedShotRow({ shot, number }: { shot: StoryboardShot; number: number }) {
+  const { t } = useTranslation("canvas");
   const linkedImage = useLinkedNodeView(shot.imageNodeId);
   const image = shotImageState(shot, linkedImage);
   const linkedVideo = useLinkedNodeView(shot.videoNodeId);
@@ -224,13 +225,18 @@ function SharedShotRow({ shot, number }: { shot: StoryboardShot; number: number 
       <td className="w-28 p-2">
         {imageSrc && <SharedMedia key={imageSrc} src={imageSrc} kind="image" />}
       </td>
-      {[shot.shot, shot.camera, shot.scene, shot.action, shot.dialogue, `${shot.duration} 秒`].map(
-        (value, column) => (
-          <td key={column} className="p-2 whitespace-pre-wrap">
-            {value || "—"}
-          </td>
-        ),
-      )}
+      {[
+        shot.shot,
+        shot.camera,
+        shot.scene,
+        shot.action,
+        shot.dialogue,
+        t("sharedDetails.seconds", { value: shot.duration }),
+      ].map((value, column) => (
+        <td key={column} className="p-2 whitespace-pre-wrap">
+          {value || "—"}
+        </td>
+      ))}
       <td className="w-36 p-2">
         {video?.phase === "done" && <SharedMedia key={video.src} src={video.src} kind="video" />}
       </td>

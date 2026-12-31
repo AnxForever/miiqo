@@ -100,4 +100,36 @@ describe("UI 基础组件打磨回归", () => {
     );
     expect(source).not.toContain("window.confirm(");
   });
+
+  test("SharedNodeDetails 在中英文下显示对应文案", async () => {
+    const { SharedNodeDetails } = await import("@/components/canvas-editor/shared-node-details");
+    await i18n.changeLanguage("zh-CN");
+    const zhView = await dom.mount(
+      <SharedNodeDetails
+        open
+        onClose={() => {}}
+        data={{ label: "节点 A", kind: "text" } as never}
+      />,
+    );
+    try {
+      expect(dom.win.document.body.textContent).toContain("暂无已保存的内容");
+    } finally {
+      await zhView.unmount();
+    }
+
+    await i18n.changeLanguage("en-US");
+    const enView = await dom.mount(
+      <SharedNodeDetails
+        open
+        onClose={() => {}}
+        data={{ label: "Node A", kind: "text" } as never}
+      />,
+    );
+    try {
+      expect(dom.win.document.body.textContent).toContain("No saved content yet");
+    } finally {
+      await enView.unmount();
+      await i18n.changeLanguage("zh-CN");
+    }
+  });
 });

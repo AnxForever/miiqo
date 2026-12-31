@@ -646,5 +646,25 @@
     "unknown": "无法读取打包结果",
     "archived": "{{n}} 个文件已打包",
     "tryLater": "请在画布重新选择素材打包。"
+  },
+  "sharedDetails": {
+    "mediaUnavailable": "素材不可用",
+    "retry": "重试",
+    "outputs": "历史结果",
+    "outputVersion": "第 {{index}} 版",
+    "prompt": "提示词",
+    "references": "参考素材",
+    "empty": "暂无已保存的内容",
+    "viewDetails": "查看详情",
+    "shotNo": "镜号",
+    "storyboardImage": "分镜图",
+    "shotSize": "景别",
+    "cameraMove": "运镜",
+    "sceneDesc": "画面描述",
+    "action": "动作 / 走位",
+    "dialogue": "对白",
+    "duration": "时长",
+    "video": "视频",
+    "seconds": "{{value}} 秒"
   }
 }

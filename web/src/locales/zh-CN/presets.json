@@ -245,5 +245,13 @@
     "skippedSeparator": "、",
     "episodeComposed": "第 {{episode}} 集已合成，跳过了没有采用视频的片段 {{skipped}}",
     "wholeComposed": "整集已合成，跳过了没有采用视频的片段 {{skipped}}"
+  },
+  "dramaLayout": {
+    "layoutChanged": "画布布局已变化，可再次整理",
+    "organizeNodes": "整理短剧节点"
+  },
+  "entityWall": {
+    "characterPending": "角色图待生成",
+    "locationPending": "场景图待生成"
   }
 }

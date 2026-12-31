@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Check, Plus, Search, Trash2, X } from "lucide-react";
 
 import {
@@ -47,6 +48,7 @@ function Slot({
   src?: string;
   onRatio: (ratio: number) => void;
 }) {
+  const { t } = useTranslation("presets");
   const [loaded, setLoaded] = useState(false);
   const hue = hueOf(name);
   return (
@@ -83,7 +85,7 @@ function Slot({
       ) : (
         <span className="text-on-stage-muted absolute bottom-2.5 left-2.5 inline-flex h-[22px] items-center gap-1.5 rounded-full bg-black/40 px-2.5 text-[11px] backdrop-blur-md">
           <i className="bg-on-stage-muted/70 size-[5px] rounded-full" />
-          {kind === "character" ? "角色图待生成" : "场景图待生成"}
+          {t(kind === "character" ? "entityWall.characterPending" : "entityWall.locationPending")}
         </span>
       )}
     </div>

@@ -646,5 +646,25 @@
     "unknown": "Couldn’t read the archive status.",
     "archived": "{{n}} files packaged",
     "tryLater": "Select media on the canvas to create a new ZIP."
+  },
+  "sharedDetails": {
+    "mediaUnavailable": "Media unavailable",
+    "retry": "Retry",
+    "outputs": "Versions",
+    "outputVersion": "Version {{index}}",
+    "prompt": "Prompt",
+    "references": "References",
+    "empty": "No saved content yet",
+    "viewDetails": "View details",
+    "shotNo": "Shot",
+    "storyboardImage": "Frame",
+    "shotSize": "Shot size",
+    "cameraMove": "Camera",
+    "sceneDesc": "Visual",
+    "action": "Action / blocking",
+    "dialogue": "Dialogue",
+    "duration": "Duration",
+    "video": "Video",
+    "seconds": "{{value}}s"
   }
 }

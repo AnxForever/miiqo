@@ -1,5 +1,6 @@
 import { useReactFlow } from "@xyflow/react";
 import { useCallback, useEffect, useRef, useState, createContext, useContext } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { previewDramaLayout } from "@/api/canvas";
@@ -14,6 +15,7 @@ const LayoutActions = createContext<{ run: () => void; disabled: boolean } | nul
 
 /** 在编辑器里应用一个布局事务。后台新建节点在入库时归组；这里也覆盖列表中新建的资产与提取的场次。 */
 export function DramaLayout({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation("presets");
   const { canvasId, readOnly } = useCanvasEditor();
   const nodes = useCanvasEditorNodes();
   const { getNodes, setNodes } = useReactFlow<FlowNode, CanvasEdge>();
@@ -52,7 +54,7 @@ export function DramaLayout({ children }: { children: React.ReactNode }) {
               );
               return;
             }
-            toast.info("画布布局已变化，可再次整理");
+            toast.info(t("dramaLayout.layoutChanged"));
           } finally {
             // 请求失败已由全局响应拦截器统一 toast，此处只恢复按钮可用状态
             if (alive.current) setBusy(false);
@@ -62,7 +64,7 @@ export function DramaLayout({ children }: { children: React.ReactNode }) {
           // 保持串行队列不被单次请求失败阻断
         });
     },
-    [canvasId, getNodes, setNodes],
+    [canvasId, getNodes, setNodes, t],
   );
   const seen = useRef(new Set(nodes.map((n) => n.id)));
   useEffect(() => {
@@ -83,11 +85,12 @@ export function DramaLayout({ children }: { children: React.ReactNode }) {
 
 /** 短剧画布共用的整理入口。 */
 export function DramaLayoutButton() {
+  const { t } = useTranslation("presets");
   const actions = useContext(LayoutActions);
   if (!actions) return null;
   return (
     <Button size="sm" variant="outline" disabled={actions.disabled} onClick={actions.run}>
-      整理短剧节点
+      {t("dramaLayout.organizeNodes")}
     </Button>
   );
 }
