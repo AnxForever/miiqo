@@ -58,7 +58,8 @@ export function SiteHeader() {
         <div className="flex-1" />
         <ChromePill>
           <LanguageSwitcher className="rounded-full max-sm:[&_span]:hidden" />
-          {pathname === "/" ? <SceneMenu /> : <ThemeToggle />}
+          {pathname === "/" && <SceneMenu />}
+          <ThemeToggle />
           <ChromeSeparator />
           <CreditsMenu />
         </ChromePill>
