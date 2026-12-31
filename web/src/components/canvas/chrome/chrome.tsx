@@ -179,6 +179,7 @@ export function ChromeSegment<T extends string>({
   orientation = "horizontal",
   tooltipSide = "top",
   disabled,
+  ariaLabel,
 }: {
   id: string;
   value: T;
@@ -188,11 +189,14 @@ export function ChromeSegment<T extends string>({
   orientation?: "horizontal" | "vertical";
   tooltipSide?: "top" | "bottom" | "left" | "right";
   disabled?: boolean;
+  /** 分段控件的可访问标签 */
+  ariaLabel?: string;
 }) {
   return (
     <LayoutGroup id={id}>
       <div
         role="radiogroup"
+        aria-label={ariaLabel}
         className={cn("flex items-center gap-0.5", orientation === "vertical" && "flex-col")}
       >
         {items.map((item) => {

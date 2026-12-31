@@ -1,6 +1,8 @@
+import { MotionConfig } from "motion/react";
 import { RouterProvider } from "react-router";
 
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { router } from "@/router";
 import { initTheme } from "@/store";
 
@@ -9,10 +11,12 @@ initTheme();
 
 function App() {
   return (
-    <>
-      <RouterProvider router={router} />
-      <Toaster />
-    </>
+    <MotionConfig reducedMotion="user">
+      <TooltipProvider delay={350}>
+        <RouterProvider router={router} />
+        <Toaster />
+      </TooltipProvider>
+    </MotionConfig>
   );
 }
 
