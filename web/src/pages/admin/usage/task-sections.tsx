@@ -115,8 +115,8 @@ function VerdictCard({ detail, now }: { detail: UsageDetail; now: number }) {
               className="bg-background/60 h-1.5 flex-1 overflow-hidden rounded-full"
             >
               <div
-                className="bg-status-running h-full rounded-full transition-[width] duration-500"
-                style={{ width: `${progress}%` }}
+                className="bg-status-running h-full w-full origin-left rounded-full transition-transform duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(100, progress)) / 100})` }}
               />
             </div>
             <span className="font-mono text-xs tabular-nums">{progress}%</span>

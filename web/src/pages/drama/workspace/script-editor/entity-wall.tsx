@@ -76,13 +76,13 @@ function Slot({
             setLoaded(true);
           }}
           className={cn(
-            "absolute inset-0 size-full scale-[1.04] object-contain opacity-0 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+            "absolute inset-0 size-full scale-[1.04] object-contain opacity-0 transition-[opacity,transform] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
             loaded && "scale-100 opacity-100",
           )}
         />
       ) : (
-        <span className="text-muted-foreground absolute bottom-2.5 left-2.5 inline-flex h-[22px] items-center gap-1.5 rounded-full bg-black/30 px-2.5 text-[11px] backdrop-blur-md">
-          <i className="bg-muted-foreground/60 size-[5px] rounded-full" />
+        <span className="text-on-stage-muted absolute bottom-2.5 left-2.5 inline-flex h-[22px] items-center gap-1.5 rounded-full bg-black/40 px-2.5 text-[11px] backdrop-blur-md">
+          <i className="bg-on-stage-muted/70 size-[5px] rounded-full" />
           {kind === "character" ? "角色图待生成" : "场景图待生成"}
         </span>
       )}

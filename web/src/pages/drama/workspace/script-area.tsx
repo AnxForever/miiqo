@@ -184,7 +184,7 @@ export function EpisodeDoc({
       <div
         className={cn(
           // 打开原著对照时内容区平滑变宽，和原著栏展开同时进行
-          "w-full min-w-0 transition-[max-width] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
+          "w-full min-w-0 transition-[max-width] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
           compare ? "max-w-[1240px]" : "max-w-[720px]",
           editing && "flex flex-col",
         )}

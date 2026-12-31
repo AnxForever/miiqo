@@ -290,28 +290,32 @@ export function TakeCarousel({
             roleAssetsHref={roleAssetsHref}
           />
         ))}
-      {/* 位置点：当前版本是长条，采用的标主色，失败的标红；点一下滑过去 */}
+      {/* 位置点：当前版本是长条，采用的标主色，失败的标红；点一下滑过去。外层保留 24px 命中区，支持键盘聚焦 */}
       {dots && (
-        <div className="absolute inset-x-0 bottom-0 z-30 flex justify-center gap-1.5">
+        <div className="absolute inset-x-0 bottom-0 z-30 flex justify-center gap-0.5">
           {takes.map((take, index) => (
             <button
               key={take.taskId}
               type="button"
-              tabIndex={-1}
               aria-label={t("studio.version", { number: index + 1 })}
+              aria-current={index === focus ? "true" : undefined}
               onClick={() => goTo(index, true)}
-              className={cn(
-                "h-1.5 rounded-full transition-all duration-200",
-                index === focus ? "w-5" : "w-1.5",
-                take.taskId === chosenTaskId
-                  ? "bg-primary"
-                  : isPlayable(take)
-                    ? "bg-white/50"
-                    : isRunning(take)
-                      ? "bg-white/25"
-                      : "bg-destructive/70",
-              )}
-            />
+              className="group focus-visible:ring-ring flex h-6 min-w-6 items-center justify-center rounded-full px-1 outline-none focus-visible:ring-2"
+            >
+              <span
+                className={cn(
+                  "block h-1.5 rounded-full transition-[width,background-color,opacity] duration-[180ms] ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none",
+                  index === focus ? "w-5" : "w-1.5 group-hover:opacity-90",
+                  take.taskId === chosenTaskId
+                    ? "bg-primary"
+                    : isPlayable(take)
+                      ? "bg-cover-foreground/60"
+                      : isRunning(take)
+                        ? "bg-cover-foreground/30"
+                        : "bg-destructive/80",
+                )}
+              />
+            </button>
           ))}
         </div>
       )}

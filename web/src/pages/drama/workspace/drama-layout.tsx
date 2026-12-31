@@ -32,32 +32,35 @@ export function DramaLayout({ children }: { children: React.ReactNode }) {
   }, [readOnly]);
   const run = useCallback(
     (only?: string[]) => {
-      serial.current = serial.current.then(async () => {
-        if (!alive.current || !editable.current) return;
-        setBusy(true);
-        try {
-          for (let attempt = 0; attempt < 3; attempt++) {
-            const snapshot = dramaLayoutInput(getNodes());
-            const { changes } = await previewDramaLayout(canvasId, snapshot, only);
-            if (!alive.current || !editable.current || !changes?.length) return;
-            if (!sameValue(snapshot, dramaLayoutInput(getNodes()))) continue;
-            setNodes((current) =>
-              sameValue(snapshot, dramaLayoutInput(current))
-                ? applyChanges({ nodes: current, edges: [] as CanvasEdge[] }, changes, {
-                    ...agentPatchMerge,
-                    guard: false,
-                  }).nodes
-                : current,
-            );
-            return;
+      serial.current = serial.current
+        .then(async () => {
+          if (!alive.current || !editable.current) return;
+          setBusy(true);
+          try {
+            for (let attempt = 0; attempt < 3; attempt++) {
+              const snapshot = dramaLayoutInput(getNodes());
+              const { changes } = await previewDramaLayout(canvasId, snapshot, only);
+              if (!alive.current || !editable.current || !changes?.length) return;
+              if (!sameValue(snapshot, dramaLayoutInput(getNodes()))) continue;
+              setNodes((current) =>
+                sameValue(snapshot, dramaLayoutInput(current))
+                  ? applyChanges({ nodes: current, edges: [] as CanvasEdge[] }, changes, {
+                      ...agentPatchMerge,
+                      guard: false,
+                    }).nodes
+                  : current,
+              );
+              return;
+            }
+            toast.info("画布布局已变化，可再次整理");
+          } finally {
+            // 请求失败已由全局响应拦截器统一 toast，此处只恢复按钮可用状态
+            if (alive.current) setBusy(false);
           }
-          toast.info("画布布局已变化，可再次整理");
-        } catch {
-          if (alive.current) toast.error("整理短剧节点失败，可再次整理");
-        } finally {
-          if (alive.current) setBusy(false);
-        }
-      });
+        })
+        .catch(() => {
+          // 保持串行队列不被单次请求失败阻断
+        });
     },
     [canvasId, getNodes, setNodes],
   );
