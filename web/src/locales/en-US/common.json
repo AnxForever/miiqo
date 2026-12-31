@@ -27,7 +27,9 @@
     "label": "Language"
   },
   "actions": {
-    "more": "More"
+    "more": "More",
+    "close": "Close",
+    "cancel": "Cancel"
   },
   "account": {
     "creatorNames": {

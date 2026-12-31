@@ -27,7 +27,9 @@
     "label": "语言"
   },
   "actions": {
-    "more": "更多"
+    "more": "更多",
+    "close": "关闭",
+    "cancel": "取消"
   },
   "account": {
     "creatorNames": {
