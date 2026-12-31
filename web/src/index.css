@@ -825,14 +825,6 @@ html:has([data-shell="home"]) {
     background-position: 50% 0;
   }
 }
-@keyframes home-flow {
-  from {
-    background-position: 50% 0;
-  }
-  to {
-    background-position: 0% 0;
-  }
-}
 @keyframes home-drift-a {
   0% {
     transform: translate(-12%, 6%) scale(0.9);
@@ -867,7 +859,7 @@ html:has([data-shell="home"]) {
   }
 }
 
-/* 标题里的「创作」：入场后扫一遍光（0.5s 起、0.9s），再在 foreground / beam 之间来回缓慢流动 */
+/* 标题里的「创作」：入场后扫一遍光（0.5s 起、0.9s），停在琥珀光色，不再常驻循环 */
 @utility home-glow-text {
   background: linear-gradient(
       90deg,
@@ -882,9 +874,7 @@ html:has([data-shell="home"]) {
   -webkit-background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  animation:
-    home-sweep 0.9s cubic-bezier(0.2, 0, 0, 1) 0.5s forwards,
-    home-flow 6s ease-in-out 1.4s infinite alternate;
+  animation: home-sweep 0.9s cubic-bezier(0.2, 0, 0, 1) 0.5s forwards;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
     background: none;
@@ -893,7 +883,7 @@ html:has([data-shell="home"]) {
   }
 }
 
-/* 标题后方的两团柔光：浓度由 --glow 给（浅色淡一点），周期不同所以不会同步 */
+/* 标题后方的两团柔光：浓度由 --glow 给（浅色淡一点），入场轻落到位后静止 */
 @utility home-aura-blob {
   position: absolute;
   inset: 0;
@@ -903,7 +893,7 @@ html:has([data-shell="home"]) {
     color-mix(in oklch, var(--beam) var(--glow, 14%), transparent),
     transparent
   );
-  animation: home-drift-a 7s ease-in-out infinite alternate;
+  animation: home-drift-a 1.2s cubic-bezier(0.2, 0, 0, 1) forwards;
   &[data-tone="bright"] {
     inset: 10% 20%;
     background: radial-gradient(
@@ -911,7 +901,7 @@ html:has([data-shell="home"]) {
       color-mix(in oklch, var(--beam-bright) var(--glow, 14%), transparent),
       transparent
     );
-    animation: home-drift-b 9s ease-in-out infinite alternate;
+    animation: home-drift-b 1.4s cubic-bezier(0.2, 0, 0, 1) forwards;
   }
   @media (prefers-reduced-motion: reduce) {
     animation: none;
@@ -947,7 +937,7 @@ html:has([data-shell="home"]) {
       color-mix(in oklch, var(--beam) 70%, transparent) 90%,
       transparent 100%
     );
-    animation: home-ring-spin 8s linear infinite;
+    animation: home-ring-spin 1.8s cubic-bezier(0.2, 0, 0, 1) 1 forwards;
   }
   @media (prefers-reduced-motion: reduce) {
     display: none;
