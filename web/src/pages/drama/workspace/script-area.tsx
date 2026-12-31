@@ -357,7 +357,7 @@ export function EpisodeDoc({
       >
         {!empty && !shared && (
           <>
-            <div className="text-muted-foreground mb-2 font-mono text-[10.5px] tracking-[0.14em]">
+            <div className="text-muted-foreground mb-2 font-mono text-xs tracking-[0.14em]">
               {t("scriptArea.scenes")}
             </div>
             {editor.scenes.length > 0 && editor.phase === "ready" ? (

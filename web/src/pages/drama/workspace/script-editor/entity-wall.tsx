@@ -83,7 +83,7 @@ function Slot({
           )}
         />
       ) : (
-        <span className="text-on-stage-muted absolute bottom-2.5 left-2.5 inline-flex h-[22px] items-center gap-1.5 rounded-full bg-black/40 px-2.5 text-[11px] backdrop-blur-md">
+        <span className="text-on-stage-muted absolute bottom-2.5 left-2.5 inline-flex h-6 items-center gap-1.5 rounded-full bg-black/50 px-2.5 text-xs">
           <i className="bg-on-stage-muted/70 size-[5px] rounded-full" />
           {t(kind === "character" ? "entityWall.characterPending" : "entityWall.locationPending")}
         </span>
@@ -221,7 +221,7 @@ function EntityCard({
       className="bg-card ring-border group relative flex flex-col overflow-hidden rounded-[22px] ring-1 transition-shadow duration-200 hover:shadow-[0_20px_40px_-24px_rgb(0_0_0/0.7)]"
     >
       <Slot name={entity.name} kind={kind} ratio={ratio} src={art ?? undefined} onRatio={onRatio} />
-      <div className="absolute top-2.5 right-2.5 z-10 flex gap-0.5 rounded-full bg-black/35 p-[3px] opacity-0 backdrop-blur-md transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
+      <div className="absolute top-2.5 right-2.5 z-10 flex gap-0.5 rounded-full bg-black/55 p-[3px] opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100">
         {!entity.confirmed && (
           <button
             type="button"
