@@ -279,6 +279,7 @@
  * 只换中性色（底、卡片、弹层、描边、半透明胶囊），强调色和主按钮不变；深色模式不受影响。
  * 侧栏比内容页深一档，浮起的内容页在米色里仍有层次。
  */
+:root.home-theme:not(.dark),
 :root:not(.dark) .home-theme,
 :root.admin-theme:not(.dark) {
   --background: oklch(0.95 0.007 85);
@@ -341,6 +342,7 @@
   --paper-foreground: oklch(0.26 0.012 85);
 }
 
+.dark.drama-theme,
 .dark .drama-theme {
   --background: oklch(0.145 0.002 286);
   --foreground: oklch(0.955 0.008 85);

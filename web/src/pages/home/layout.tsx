@@ -5,6 +5,7 @@ import { motion, MotionConfig } from "motion/react";
 import { AppSidebar } from "@/components/home/app-sidebar";
 import { SiteHeader } from "@/components/home/site-header";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { useDocumentThemeClass } from "@/hooks/use-document-theme";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { DURATION, EASE_OUT } from "@/lib/motion";
 import { homePageTitle } from "@/utils/page-title";
@@ -50,6 +51,7 @@ function PageTransition({ children }: { children: ReactNode }) {
  * （index.css 里据此给它们单独的 view-transition-name），让它们留在原地不跟着页面缩放。
  */
 export function HomeShell({ children, guest = false }: { children: ReactNode; guest?: boolean }) {
+  useDocumentThemeClass("home-theme");
   const [open, setOpen] = useState(readSidebarOpen);
   const transitioning = useViewTransitionState("/canvases");
   const { scene, mode } = useScene();

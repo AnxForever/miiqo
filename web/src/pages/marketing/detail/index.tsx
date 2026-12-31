@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import "./workbench.css";
+import { useDocumentThemeClass } from "@/hooks/use-document-theme";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useMarketingProject } from "@/hooks/use-marketing-project";
 import { useCreditsStore } from "@/store/credits";
@@ -415,6 +416,7 @@ function Workbench({ project }: { project: Project }) {
  * 数据读本地缓存，进页面拉一次，之后靠 WebSocket 推送；断线重连后重新拉详情对账。
  */
 export default function MarketingDetailPage() {
+  useDocumentThemeClass("home-theme");
   const { t } = useTranslation("home");
   const { id } = useParams();
   const { project, status, reload } = useMarketingProject(id);

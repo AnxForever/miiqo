@@ -9,6 +9,7 @@ import { FocusLoader } from "@/components/focus-loader";
 import { ProjectLoadError } from "@/components/home/project-load-error";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useDocumentThemeClass } from "@/hooks/use-document-theme";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { jobStage } from "@/utils/drama/jobs";
 import { stageHints, STAGES } from "@/utils/drama/stages";
@@ -39,6 +40,7 @@ const noop = () => {};
  * 当前工序、集号和剧本页打开的大纲 / 人物传记写在地址栏（?area=script&ep=3&doc=outline），刷新能回到原处。
  */
 export default function DramaWorkspacePage({ viewer = false }: { viewer?: boolean } = {}) {
+  useDocumentThemeClass("drama-theme");
   const { id = "" } = useParams();
   // 换一部短剧整页重来，不让上一部的状态残留
   return <Workspace key={`${id}:${viewer}`} id={id} viewer={viewer} />;
