@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { DialogSession } from "@/components/dialog-session";
 import { OptionSelect } from "@/components/option-select";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -42,11 +43,28 @@ function SharedMedia({ src, kind }: { src?: string | null; kind?: MediaType }) {
 
 export function SharedNodeDetails({
   data,
+  open = true,
   onClose,
 }: {
   data: CanvasNodeData;
+  open?: boolean;
   onClose: () => void;
 }) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent
+        className="max-h-[85dvh] overflow-auto sm:max-w-2xl"
+        onDoubleClick={(event) => event.stopPropagation()}
+      >
+        <DialogSession open={open}>
+          <SharedNodeDetailsBody data={data} />
+        </DialogSession>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SharedNodeDetailsBody({ data }: { data: CanvasNodeData }) {
   const [selected, setSelected] = useState<string>();
   const outputs = readOutputs(data);
   const output =
@@ -57,67 +75,60 @@ export function SharedNodeDetails({
   const references = Object.entries(data.paramAssets ?? {});
   const src = output?.src ?? data.src;
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="max-h-[85dvh] overflow-auto sm:max-w-2xl"
-        onDoubleClick={(event) => event.stopPropagation()}
-      >
-        <DialogHeader>
-          <DialogTitle>{data.label}</DialogTitle>
-        </DialogHeader>
-        {outputs.length > 1 && (
-          <label className="flex items-center gap-2">
-            历史结果
-            <OptionSelect
-              aria-label="历史结果"
-              size="sm"
-              className="w-auto"
-              value={output?.id ?? outputs[0]!.id}
-              onValueChange={setSelected}
-              options={outputs.map((item, index) => ({
-                value: item.id,
-                label: `第 ${index + 1} 版`,
-              }))}
-            />
-          </label>
-        )}
-        {src && <SharedMedia key={src} src={src} kind={output?.mediaType ?? data.mediaType} />}
-        {prompt && (
-          <div className="space-y-1">
-            <strong>提示词</strong>
-            <p className="whitespace-pre-wrap break-words">{prompt}</p>
-          </div>
-        )}
-        {character && (
-          <div className="space-y-2">
-            <strong>
-              {character.name} · {character.look}
-            </strong>
-            <p className="whitespace-pre-wrap">{character.description}</p>
-            {character.voicePrompt && (
-              <p className="whitespace-pre-wrap">{character.voicePrompt}</p>
-            )}
-            {character.voice && (
-              <SharedMedia key={character.voice.src} src={character.voice.src} kind="audio" />
-            )}
-            {character.extras.map((item) => (
-              <SharedMedia key={item.assetId} src={item.src} />
-            ))}
-          </div>
-        )}
-        {references.length > 0 && (
-          <div className="space-y-2">
-            <strong>参考素材</strong>
-            {references.map(([key, item]) => (
-              <SharedMedia key={`${key}:${item.url}`} src={item.url} kind={item.mediaType} />
-            ))}
-          </div>
-        )}
-        {!src && !prompt && !character && references.length === 0 && (
-          <p className="text-muted-foreground">暂无已保存的内容</p>
-        )}
-      </DialogContent>
-    </Dialog>
+    <>
+      <DialogHeader>
+        <DialogTitle>{data.label}</DialogTitle>
+      </DialogHeader>
+      {outputs.length > 1 && (
+        <label className="flex items-center gap-2">
+          历史结果
+          <OptionSelect
+            aria-label="历史结果"
+            size="sm"
+            className="w-auto"
+            value={output?.id ?? outputs[0]!.id}
+            onValueChange={setSelected}
+            options={outputs.map((item, index) => ({
+              value: item.id,
+              label: `第 ${index + 1} 版`,
+            }))}
+          />
+        </label>
+      )}
+      {src && <SharedMedia key={src} src={src} kind={output?.mediaType ?? data.mediaType} />}
+      {prompt && (
+        <div className="space-y-1">
+          <strong>提示词</strong>
+          <p className="whitespace-pre-wrap break-words">{prompt}</p>
+        </div>
+      )}
+      {character && (
+        <div className="space-y-2">
+          <strong>
+            {character.name} · {character.look}
+          </strong>
+          <p className="whitespace-pre-wrap">{character.description}</p>
+          {character.voicePrompt && <p className="whitespace-pre-wrap">{character.voicePrompt}</p>}
+          {character.voice && (
+            <SharedMedia key={character.voice.src} src={character.voice.src} kind="audio" />
+          )}
+          {character.extras.map((item) => (
+            <SharedMedia key={item.assetId} src={item.src} />
+          ))}
+        </div>
+      )}
+      {references.length > 0 && (
+        <div className="space-y-2">
+          <strong>参考素材</strong>
+          {references.map(([key, item]) => (
+            <SharedMedia key={`${key}:${item.url}`} src={item.url} kind={item.mediaType} />
+          ))}
+        </div>
+      )}
+      {!src && !prompt && !character && references.length === 0 && (
+        <p className="text-muted-foreground">暂无已保存的内容</p>
+      )}
+    </>
   );
 }
 
@@ -140,7 +151,7 @@ export function SharedDetailsButton({
       >
         {label}
       </Button>
-      {open && <SharedNodeDetails data={data} onClose={() => setOpen(false)} />}
+      <SharedNodeDetails data={data} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

@@ -1,9 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { NodeToolbar, Position, useReactFlow } from "@xyflow/react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { TrimPanel } from "@/components/canvas/trim-panel";
 import {
   PANEL_OFFSET,
@@ -39,7 +49,8 @@ async function sourceSize(src: string): Promise<number> {
  * 编码任务在模块级的 trimRunner 里，面板卸载（取消选中）不会中止它，只有 × 确认才会。
  */
 export function TrimOverlay({ id, data }: { id: string; data: CanvasNodeData }) {
-  const { t } = useTranslation("canvas");
+  const { t } = useTranslation(["canvas", "common"]);
+  const [abortOpen, setAbortOpen] = useState(false);
   const { getNode, getNodes, setNodes, setEdges, updateNodeData } = useReactFlow<
     CanvasNode,
     CanvasEdge
@@ -112,10 +123,13 @@ export function TrimOverlay({ id, data }: { id: string; data: CanvasNodeData }) 
       return;
     }
     // 编码中点 ×：二次确认后才中止
-    if (window.confirm(t("trimOverlay.confirmAbort"))) {
-      trimRunner.abort(id);
-      useTrimStore.getState().reset();
-    }
+    setAbortOpen(true);
+  };
+
+  const confirmAbort = () => {
+    setAbortOpen(false);
+    trimRunner.abort(id);
+    useTrimStore.getState().reset();
   };
 
   // Esc 退出（编码中无效，只有 × 能中止）
@@ -147,6 +161,20 @@ export function TrimOverlay({ id, data }: { id: string; data: CanvasNodeData }) 
           onClose={close}
         />
       </motion.div>
+      <AlertDialog open={abortOpen} onOpenChange={setAbortOpen}>
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("trimPanel.abortEncoding")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("trimOverlay.confirmAbort")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common:actions.cancel")}</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={confirmAbort}>
+              {t("trimPanel.abortEncoding")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </NodeToolbar>
   );
 }
