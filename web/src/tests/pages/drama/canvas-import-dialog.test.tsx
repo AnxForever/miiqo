@@ -180,7 +180,7 @@ test("关闭再打开，导入范围和画布名称从头开始，不带着上�
     await dom.click(inDialog("第 1 集"));
     expect(title()?.value).toBe("试播短剧 · 第 1 集");
 
-    await dom.click(inDialog("Close"));
+    await dom.click(inDialog("关闭"));
     await dom.click(trigger());
     expect(title()?.value).toBe("试播短剧 · 全剧");
   } finally {
